@@ -47,7 +47,7 @@ typedef struct EM37_FREE
 {
     UCHAR No;           // slot: G.pEnemy index - 3; tentacles 0..3, their Type 8 proxies 4..7
     UCHAR Nemoto_no;    // root follow mode in EM_MAIN: 0 body offset, 1 none, 2 half the offset, raised
-    SHORT Pos_x;        // Em37_mv0b: x where the length reaches 0 (enemy x + 0x2000); Em37_mv09: tip span, not read
+    SHORT Pos_x;        // Em37_mv0b: x where the length reaches 0 (enemy x + 8192); Em37_mv09: tip span, not read
     SHORT Size_x;       // parts[0] Size_x saved when the shake starts
     SHORT Px;           // parts[0] world x saved by Em37_mv09, not read
     SHORT etc_flg;      // EM37_SIZE_HOLD, EM37_ATK_HIT, EM37_ATK_HIT1

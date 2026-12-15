@@ -43,6 +43,7 @@
 #include "ITEM\ITEM.H"
 #include "INPUT\PAD_DEF.H"
 #include "SCE\SCE_OM.H"
+#include "SCE\SCE_SND.H"
 
 // forward declarations for EM2B_SUB.C: the tables below, and Blood_tbl which it defines
 static CODE_PTR Em2b_routine_0[4];
@@ -211,7 +212,7 @@ static VOID Em2b_fire_light_set(ENEMY_WORK* pEm)
     }
     pLc->Mode[2] = 0;
     pLc->Pos[2][0] = pEm->Pos_x;
-    pLc->Pos[2][1] = pEm->Pos_y - 0x1194;
+    pLc->Pos[2][1] = pEm->Pos_y - 4500;
     pLc->Pos[2][2] = pEm->Pos_z;
 }
 
@@ -428,15 +429,15 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (G.Player.Life >= 0 && !*(SCHAR*)&EF(pEm)->At_wait)
     {
-        Check_dis = 0x8FC;
+        Check_dis = 2300;
         if ((Rnd() & 0x3F) == 1)
         {
-            Check_dis = 0xA28;
+            Check_dis = 2600;
         }
 
         if (G.Player.Life < 81)
         {
-            Check_dis = 0x76C;
+            Check_dis = 1900;
         }
 
         if (pEm->L_pl < Check_dis)
@@ -469,10 +470,10 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        Check_dis = 0x1964;
+        Check_dis = 6500;
         if ((Rnd() & 0x3F) == 0x17)
         {
-            Check_dis = 0x157C;
+            Check_dis = 5500;
         }
 
         if (Check_dis < pEm->L_pl && pEm->L_pl < 7500 && abs(Dir) < 300)
@@ -484,14 +485,14 @@ static VOID Em2b_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
         }
 
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x20);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 32);
     }
 
     move: if (!pEm->Routine_2)
     {
         ;
         Mot_play_sp(pEm, 1, 15, JOINT_FWD);
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x20);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 32);
     }
 
     EF(pEm)->Old_dir = Dir;
@@ -532,7 +533,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         pEm->Routine_2 += Mot_play_sp(pEm, 2, 15, JOINT_FWD);
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
 
         if (EF(pEm)->Attribute & EM2B_ATTR_HOLD)
         {
@@ -541,7 +542,7 @@ static VOID Em2a_att_t(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 if (Dir > -150 && Dir < 300 && pEm->L_pl < 1800)
                 {
-                    Goto00((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 0x80);
+                    Goto00((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 128);
 
                     Rot_vector(pEm->Cdir_y, &Svec, &Svec);
                     Vec.vx = pEm->Pos_x + Svec.vx;
@@ -651,7 +652,7 @@ static VOID Em2a_att_w(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt == 30 && !pEm->Timer0)
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 32);
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM2B_R1_WALK, RNO_INIT);
             break;
         }
@@ -720,11 +721,11 @@ static VOID Em2b_dash(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt < 20)
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x40);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 64);
         }
         else
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
         }
     }
 }
@@ -772,7 +773,7 @@ static VOID Em2a_att_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         Mot_play_sp(pEm, 9, 3, JOINT_FWD);
-        Goto00(pEm, pPl->Pos_x, pPl->Pos_z, 0x20);
+        Goto00(pEm, pPl->Pos_x, pPl->Pos_z, 32);
 
         if (EF(pEm)->Attribute & EM2B_ATTR_HOLD)
         {
@@ -885,8 +886,8 @@ static VOID Em2a_critical(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Timer1 = Approach(&G.Player.Pos_x, &Vec, 400);
         }
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100);
-        Goto00((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 0x100);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 256);
+        Goto00((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 256);
         pEm->Move_cnt = 0;
         Mot_play(pEm, 2, 15, JOINT_FWD);
         break;
@@ -1157,9 +1158,9 @@ static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
         EF(pEm)->Bak_x = pEm->Pos_x;
         EF(pEm)->Bak_z = pEm->Pos_z;
-        pEm->Pos_x = -0x38D3;
-        pEm->Pos_z = -0x392C;
-        pEm->Cdir_y = 0x598;
+        pEm->Pos_x = -14547;
+        pEm->Pos_z = -14636;
+        pEm->Cdir_y = 1432;
         pEm->Timer1 = 0;
         pEm->Timer2 = 0;
         EF(pEm)->Attribute |= EM2B_ATTR_DEAD;
@@ -1333,7 +1334,7 @@ static VOID Em2b_dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Esp_kill2(ESP_ID2_EM2B_FLAME + 12);
         Esp_kill2(ESP_ID2_EM2B_FLAME + 13);
         Esp_kill2(ESP_ID2_EM2B_FLAME + 14);
-        Xa_play(0, 3);
+        Xa_play(XA_MODE_STAGE, 3);
         G.Status_flg |= STAT_VOICE_OVER; // cleared when the XA ends; EM2B_DEAD_SCATTER waits for it
 
         Em2b_parts_fly_init(pEm);
@@ -1624,7 +1625,7 @@ static VOID Em2b_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (*(SCHAR*)&pEm->Timer2)
     {
-        Goto00(pEm, pEnemy->Pos_x, pEnemy->Pos_z, 0x20);
+        Goto00(pEm, pEnemy->Pos_x, pEnemy->Pos_z, 32);
     }
 }
 
@@ -1705,7 +1706,7 @@ static VOID Em2b_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (*(SCHAR*)&pEm->Timer2)
     {
-        Goto01(pEm, Dir, 0x20);
+        Goto01(pEm, Dir, 32);
     }
 }
 

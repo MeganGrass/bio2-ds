@@ -349,7 +349,7 @@ typedef struct EM2E_FREE
     UCHAR Atck_type;    // not accessed
     UCHAR Flower_flg;   // flower bloom draw-active flag
     UCHAR Dmg_point;    // damage dealt by the current attack
-    SHORT Flower_rate;  // flower bloom amount, 0..0x100
+    SHORT Flower_rate;  // flower bloom amount, 0..256
     UCHAR No_atck;      // attack-cooldown counter
     UCHAR No_catch;     // catch-attack cooldown counter
     UCHAR No_poison;    // poison-attack cooldown counter

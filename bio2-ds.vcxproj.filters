@@ -2083,6 +2083,9 @@
     <ClInclude Include="Bio2\file\FILE_END.H">
       <Filter>bio2\file</Filter>
     </ClInclude>
+    <ClInclude Include="Bio2\file\FILE_OPEN.H">
+      <Filter>bio2\file</Filter>
+    </ClInclude>
     <ClInclude Include="Bio2\file\FILE_EX.H">
       <Filter>bio2\file</Filter>
     </ClInclude>

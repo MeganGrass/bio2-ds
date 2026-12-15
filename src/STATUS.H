@@ -28,6 +28,7 @@ typedef struct ITEM_WORK
 // ITEM_WORK must precede these includes: headers they lead to hold it by value (GAME.H PDEMO)
 #include "EM_SUB.H"
 #include "MD_SUB.H"
+#include "MOJIDISP.H"
 
 #define Inventory(i)                (G.SaveData.Item_work[(i)])        // slot i of the inventory
 #define Storage(i)                  (G.SaveData.Item_boxwork[(i)])     // slot i of the item box
@@ -74,6 +75,8 @@ typedef struct ITEM_WORK
 #define OT_LIST                     5       // item list, map rooms, file pages
 #define OT_PANEL                    6       // face, message box, frame, second menu
 #define OT_WALL                     7       // wallpaper
+
+#define MESS_ATTR_STATUS            (MESS_ATTR_SPEEDUP | MOJI_PROPORTIONAL | MESS_ATTR_SEL_SE | MESS_SRC_SUB)    // Mess_set Attr of the status screens' item messages
 
 #define ST_TYPE_MAIN                0   // St.St_type (screen the task was started for, first index of Status_proc_tbl; St_exit resets it here): inventory screen with its map and file pages
 #define ST_TYPE_ITEM_BOX            1   // item box
@@ -390,7 +393,7 @@ VOID Status(VOID);
 VOID St_exit(VOID);
 
 /*
-    starts a fade-out on fade slot 0 (step 0x1800) and sets Sub_rtn0 to ST_FADE_WAIT
+    starts a fade-out on fade slot 0 (step 6144) and sets Sub_rtn0 to ST_FADE_WAIT
  */
 VOID St_fade_out_set(VOID);
 
@@ -532,8 +535,8 @@ VOID Shift_item(register ULONG type);
 VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr);
 
 /*
-    uploads an icon image (20x30 VRAM units) to icon cell set_no: three cells per row, at VRAM x 0x280,
-    0x294 and 0x2A8, rows from y 0x100
+    uploads an icon image (20x30 VRAM units) to icon cell set_no: three cells per row, at VRAM x 640,
+    660 and 680, rows from y 256
 
     set_no       icon cell
     data_addr    image data
@@ -541,7 +544,7 @@ VOID Set_item(register ULONG id, register ULONG num, register ULONG* adr);
 VOID Pix_trans(register ULONG set_no, register ULONG* data_addr);
 
 /*
-    as Pix_trans, but into a second cell grid at VRAM x 0x1C0, 0x1D4 and 0x1E8 (the item-box screen calls
+    as Pix_trans, but into a second cell grid at VRAM x 448, 468 and 488 (the item-box screen calls
     this). for ids 0x0E..0x12 also fills cell set_no + 1: first with the same image, then with the one
     0x56 icons further on
 
@@ -560,7 +563,7 @@ VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data
 VOID Pix_move(register ULONG base, register ULONG object);
 
 /*
-    clears an icon cell of the Pix_trans grid by copying the 20x30 VRAM block at (0x2A8, 0x100), cell 2 of
+    clears an icon cell of the Pix_trans grid by copying the 20x30 VRAM block at (680, 256), cell 2 of
     that grid, over it
 
     set_no    icon cell
@@ -568,7 +571,7 @@ VOID Pix_move(register ULONG base, register ULONG object);
 VOID Pix_clear(register ULONG set_no);
 
 /*
-    saves or restores the VRAM rectangle (0x1C0, 0x100, 0x40 x 0x100) in ST_PLTEX_BUF
+    saves or restores the VRAM rectangle (448, 256, 64 x 256) in ST_PLTEX_BUF
 
     type    0: save; nonzero: restore
  */

@@ -19,6 +19,12 @@
 
 #define RoomFile(stage, room)       (((SHORT*)Rdt_tbl[stage])[room])    // RDT file number of a room in a stage
 
+#define RBJ_PLAYER                  0x1         // RBJ target mask: the player
+#define RBJ_ENEMY                   0x1         // RBJ target mask, shifted past the player bits: the next enemy slot
+#define RBJ_CH_PL0                  0x1         // RBJ target mask, extra battle: Leon or Chris as the player
+#define RBJ_CH_PL1                  0x2         // RBJ target mask, extra battle: Claire or Ada as the player
+#define RBJ_4TH_SURVIVOR            0x80000000  // RBJ target mask: the player in the 4th survivor game
+
 typedef struct RCUT
 {
     USHORT end_flg; // not used

@@ -668,7 +668,7 @@ VOID Em12a_Pldamage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     player reaction 0, chosen by Pl_dm_set when the player does not face away
     from the hit point: knockback on the enemy's sub1 motions 2 and 3 (Spd_x
-    starts at -0x258), then returns control
+    starts at -600), then returns control
 
     pEm  player work
     Kan  not used
@@ -678,7 +678,7 @@ static VOID Em2a_pl_dm(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     player reaction 1, chosen by Pl_dm_set when the player faces away from the
-    hit point: slides (Spd_x starts at 0x1F4) on sub1 motions 4, 1 and 6 (the
+    hit point: slides (Spd_x starts at 500) on sub1 motions 4, 1 and 6 (the
     last with the player's own tables), then returns control
 
     pEm  player work

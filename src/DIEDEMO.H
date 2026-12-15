@@ -80,7 +80,7 @@ VOID Die_move_fade_out(VOID);
 VOID Die_move_delay(VOID);
 
 /*
-    state 2: ramp the white fade up while Diedemo.Free < 0x7FFF (held at 0x7FFE
+    state 2: ramp the white fade up while Diedemo.Free < 32767 (held at 32766
     while the XA voice of SYS_TIMER_EXPIRED plays), setting G.Stop_flg bits and
     stopping the BGM every third frame. When the fade is done: load the death
     sprites, kill effects, hide the room objects, set the camera cut, start a fade

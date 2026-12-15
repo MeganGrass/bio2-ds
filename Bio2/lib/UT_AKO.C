@@ -19,12 +19,12 @@ void SsUtAllKeyOff(short mode)
 
     for (i = 0; i < _SsVmMaxVoice; i++)
     {
-        _svm_voice[i].unk2 = 0x18;
+        _svm_voice[i].unk2 = 24;
         _svm_voice[i].unk6 = 0;
-        _svm_voice[i].unke = 0xFF;
+        _svm_voice[i].unke = 255;
         _svm_voice[i].unk10 = 0;
         _svm_voice[i].prog = 0;
-        _svm_voice[i].tone = 0xFF;
+        _svm_voice[i].tone = 255;
         attr.voice = 1 << i;
         sub_8007F478(&attr);
         _svm_cur.voice = i;

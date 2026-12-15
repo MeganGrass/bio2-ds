@@ -734,17 +734,17 @@ void msg_show(const MsgTable* t, int entry, MsgShow* s)
     }
     else if (!strncmp(name, "mess_sub", 8))
     {
-        /* every caller passes attribute 0xE400: position given, proportional in both languages */
+        /* every caller passes MESS_ATTR_STATUS: position given, proportional in both languages */
         place(s, 0x10, 0xAF, 0);
         s->prop = !it;
         s->mark_x = it ? 0x44 : 0x6B;
         s->mark_dy = 0x2A;
-        s->note = "Status screen message: Mess_set(0xAF0010, 0xE400) from ST_SUB00-02.C.";
+        s->note = "Status screen message: MessageSet(16, 175, MESS_ATTR_STATUS) from ST_SUB00-02.C.";
     }
     else if (!strncmp(name, "mess_", 5))
     {
         place(s, MSG_ROOM_X, MSG_ROOM_Y, 0);
-        s->note = "Mess_set preset 0x100.";
+        s->note = "Mess_set preset MESS_PRESET_TBL.";
     }
     else if (!strncmp(name, "namelist", 8))
     {
@@ -827,13 +827,13 @@ void msg_show(const MsgTable* t, int entry, MsgShow* s)
     }
     else if (!strcmp(name, "opening"))
     {
-        /* TITLE.C: Mess_set(0xB40000, OPEN_MSG_ATTR, pointer); MSG_LANG_ITALIAN builds print every entry as 0x0C02 */
+        /* TITLE.C: MessageSet(0, 180, TI_MSG_ATTR, pointer); TI_MSG_ATTR has no MOJI_PROPORTIONAL under LOCALE_TEX_PAL */
         place(s, 0, 0xB4, 0);
         s->prop = !it;
         s->mark_x = it ? 0x44 : 0x6B;
         s->mark_dy = 0x2A;
-        s->note = it ? "Opening message: Mess_set(0xB40000, 0x0C02) from TITLE.C."
-                     : "Opening narration: Mess_set(0xB40000, 0x4C02) from TITLE.C.";
+        s->note = it ? "Opening message: MessageSet(0, 180, TI_MSG_ATTR) from TITLE.C."
+                     : "Opening narration: MessageSet(0, 180, TI_MSG_ATTR) from TITLE.C.";
     }
     else
     {

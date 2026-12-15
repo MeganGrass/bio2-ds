@@ -18,14 +18,15 @@
 #include "EM_SUB.H"
 #include "MAIN.H"
 #include "MD_SUB.H"
+#include "LIB\GTE_OPS.H"
 
 // base quad of Set_poly_eff and Sort_poly_eff
 SVECTOR Poly_test4[4] =
 {
-    { -1000, -1000, 0x0000, 0x0000 }, // 0 //
-    { 0x03E8, -1000, 0x0000, 0x0000 }, // 1 //
-    { -1000, 0x03E8, 0x0000, 0x0000 }, // 2 //
-    { 0x03E8, 0x03E8, 0x0000, 0x0000 } // 3 //
+    { -1000, -1000, 0,      0      }, // 0 //
+    { 1000,   -1000, 0,      0      }, // 1 //
+    { -1000, 1000,   0,      0      }, // 2 //
+    { 1000,   1000,   0,      0      } // 3 //
 };
 
 CHAR ascii_tbl2[20] = "123456789abcdefg";   // never read
@@ -73,7 +74,7 @@ VOID Poly_eff2_init(VOID)
 VOID Move_poly_eff2(VOID)
 {
     UCHAR rnd;              // random byte for the segment turn
-    LONG dir;               // turn offset (rnd & 0x7F) - 0x40
+    LONG dir;               // turn offset (rnd & 0x7F) - 64
     ULONG xx;               // segment length along local x
     ULONG i;
     POLY_EFF2* pPe;         // effect slot
@@ -99,10 +100,10 @@ VOID Move_poly_eff2(VOID)
             SetSemiTrans(&pPe->Prim0[1], 1);
             SetSemiTrans(pPe->Prim1, 1);
             SetSemiTrans(&pPe->Prim1[1], 1);
-            pPe->Prim0[0].tpage = GetTPage(2, 0, 0x40, 0xF0);
-            pPe->Prim0[0].clut = GetClut(0, 0x1E2);
-            pPe->Prim0[1].tpage = GetTPage(2, 0, 0x40, 0);
-            pPe->Prim0[1].clut = GetClut(0, 0x1E2);
+            pPe->Prim0[0].tpage = GetTPage(2, 0, 64, 240);
+            pPe->Prim0[0].clut = GetClut(0, 482);
+            pPe->Prim0[1].tpage = GetTPage(2, 0, 64, 0);
+            pPe->Prim0[1].clut = GetClut(0, 482);
             pPe->Prim0[0].u0 = 0x20;
             pPe->Prim0[0].v0 = 0x20;
             pPe->Prim0[0].u1 = 0xA0;
@@ -119,10 +120,10 @@ VOID Move_poly_eff2(VOID)
             pPe->Prim0[1].v2 = 0xA0;
             pPe->Prim0[1].u3 = 0xA0;
             pPe->Prim0[1].v3 = 0xA0;
-            pPe->Prim1[0].tpage = GetTPage(2, 0, 0, 0xF0);
-            pPe->Prim1[0].clut = GetClut(0, 0x1E2);
+            pPe->Prim1[0].tpage = GetTPage(2, 0, 0, 240);
+            pPe->Prim1[0].clut = GetClut(0, 482);
             pPe->Prim1[1].tpage = GetTPage(2, 0, 0, 0);
-            pPe->Prim1[1].clut = GetClut(0, 0x1E2);
+            pPe->Prim1[1].clut = GetClut(0, 482);
             pPe->Prim1[0].u0 = 0x20;
             pPe->Prim1[0].v0 = 0x20;
             pPe->Prim1[0].u1 = 0xA0;
@@ -164,7 +165,7 @@ VOID Move_poly_eff2(VOID)
     do
     {
         rnd = Rnd();
-        dir = (rnd & 0x7F) - 0x40;
+        dir = (rnd & 0x7F) - 64;
         pPe->Cdir_y = G.Player.Cdir_y + dir;
         RotMatrix((SVECTOR*)&pPe->Cdir_x, &M);
         Psv0.vx = xx;
@@ -230,9 +231,7 @@ VOID Sort_poly_eff2(VOID)
         gte_rtpt();
         gte_stsxy3_gt3(&pGt40->tag);
         *(ULONG*)&pGt41->x0 = *(ULONG*)&pGt40->x2;    // x0,y0 = x2,y2: one word copy
-        gte_ldv3((SVECTOR*)&pPe->Sv3, (SVECTOR*)&pPe->Sv4, (SVECTOR*)&pPe->Sv5);
-        gte_rtpt();
-        gte_stsxy3((LONG*)&pGt41->x1, (LONG*)&pGt41->x2, (LONG*)&pGt41->x3);
+        gte_RtptSxy3((SVECTOR*)&pPe->Sv3, (SVECTOR*)&pPe->Sv4, (SVECTOR*)&pPe->Sv5, (LONG*)&pGt41->x1, (LONG*)&pGt41->x2, (LONG*)&pGt41->x3);
         *(ULONG*)&pGt40->x3 = *(ULONG*)&pGt41->x1;    // x3,y3 = x1,y1: one word copy
         gte_avsz4();
         gte_stotz((LONG*)&otz);
@@ -292,10 +291,10 @@ VOID Set_poly_eff(VOID)
 {
     SetSemiTrans(Poly_eff[0].Prim, 1);
     SetSemiTrans(&Poly_eff[0].Prim[1], 1);
-    Poly_eff[0].Prim[0].tpage = GetTPage(2, 0, 0x40, 0xF0);
-    Poly_eff[0].Prim[0].clut = GetClut(0, 0x1E2);
-    Poly_eff[0].Prim[1].tpage = GetTPage(2, 0, 0x40, 0);
-    Poly_eff[0].Prim[1].clut = GetClut(0, 0x1E2);
+    Poly_eff[0].Prim[0].tpage = GetTPage(2, 0, 64, 240);
+    Poly_eff[0].Prim[0].clut = GetClut(0, 482);
+    Poly_eff[0].Prim[1].tpage = GetTPage(2, 0, 64, 0);
+    Poly_eff[0].Prim[1].clut = GetClut(0, 482);
     Poly_eff[0].Prim[0].u0 = 0x20;
     Poly_eff[0].Prim[0].v0 = 0x20;
     Poly_eff[0].Prim[0].u1 = 0xA0;
@@ -351,9 +350,7 @@ VOID Sort_poly_eff(VOID)
     gte_ldv3c((SVECTOR*)pPe->pSv4);
     gte_rtpt();
     gte_stsxy3_gt3(&pGt4->tag);
-    gte_ldv0(&pPe->pSv4[3]);
-    gte_rtps();
-    gte_stsxy((LONG*)&pGt4->x3);
+    gte_RtpsSxy(&pPe->pSv4[3], (LONG*)&pGt4->x3);
     gte_avsz4();
     gte_stotz((LONG*)&otz);
     if (otz > 0x1FFF)

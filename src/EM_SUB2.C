@@ -22,7 +22,7 @@
 #include "MATRIX.H"
 #include "LIB\DIV_CK.H"
 
-static const SVECTOR Super_front = { 0x7FFF, 0, 0, 0 };    // +x front vector, turned by the super matrix
+static const SVECTOR Super_front = { 32767,  0, 0, 0 };    // +x front vector, turned by the super matrix
 
 ULONG Approach(VECTOR* pPos, VECTOR* pDest, SHORT Spd)
 {

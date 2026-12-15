@@ -226,7 +226,7 @@ static JH_TBL Iv_jh0_tbl[10] =
 // joint-blend array 0, shared by every ivy part
 static JH_HEAD Iv_jh0_head[1] =
 {
-    { 0, 1, 0xA, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0, 0, 0, 0, { 0, -0x373, 0, 0 }, Iv_jh0_tbl }   // 0 //
+    { 0, 1, 0xA, 0, 0, 0, 0, { 0, 0, 0, 0 }, 0, 0, 0, 0, { 0, -883,   0, 0 }, Iv_jh0_tbl }   // 0 //
 };
 
 // joint-blend table of Iv_jh1_head
@@ -250,7 +250,7 @@ static JH_TBL Iv_jh1_tbl[13] =
 // joint-blend array 1, shared by every ivy part
 static JH_HEAD Iv_jh1_head[1] =
 {
-    { 1, 2, 0xD, 0, 0, 0, 0, { 0, -0x373, 0, 0 }, 0, 0, 0, 0, { 0, -0x6E6, 0, 0 }, Iv_jh1_tbl }   // 0 //
+    { 1, 2, 0xD, 0, 0, 0, 0, { 0, -883,   0, 0 }, 0, 0, 0, 0, { 0, -1766,  0, 0 }, Iv_jh1_tbl }   // 0 //
 };
 
 VOID EM_MAIN(ENEMY_WORK* pEm)
@@ -506,7 +506,7 @@ static VOID move_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer1 += (((EM2F_FREE*)EmFree(pEm))->Att & 2) ? ANGLE_90 : -ANGLE_90;
         }
 
-        pEm->Timer1 += Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x100);
+        pEm->Timer1 += Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 256);
     }
 
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
@@ -938,7 +938,7 @@ static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Dir = ANGLE_180 - ((EM2F_FREE*)EmFree(pEm))->Set_dirz;
         if (abs(Dir) > 0x100)
         {
-            ((EM2F_FREE*)EmFree(pEm))->Set_dirz += (Dir > 0) ? 0x100 : -0x100;
+            ((EM2F_FREE*)EmFree(pEm))->Set_dirz += (Dir > 0) ? 256 : -256;
             pEm->Timer2++;
         }
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
@@ -971,7 +971,7 @@ static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (*(SCHAR*)&pEm->Timer2)
         {
-            ((EM2F_FREE*)EmFree(pEm))->Set_dirz += (pEm->Timer1 > 0) ? -0x100 : 0x100;
+            ((EM2F_FREE*)EmFree(pEm))->Set_dirz += (pEm->Timer1 > 0) ? -256 : 256;
             pEm->Timer2--;
             break;
         }
@@ -1054,7 +1054,7 @@ static VOID Em2f_dmg_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Size < 0xA00)
         {
             pEm->Routine_2 = EM2F_ACID_DONE;
-            pEm->Size = 0xA00;
+            pEm->Size = 2560;
 
             for (i = 0; i < 3; i++)
             {

@@ -364,7 +364,7 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
             Dir &= ANGLE_MASK;
             if (Dir > ANGLE_180)
             {
-                // wraps by 0xFFF, one short of a full turn
+                // wraps by 4095, one short of a full turn
                 Dir -= ANGLE_MASK;
             }
             Dir /= 3;
@@ -455,10 +455,10 @@ static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 4;
     PartsNeck(pP_ptr)->N_rot_y = 0;
     PartsNeck(pP_ptr)->N_rot_z = 0;
-    PartsNeck(pP_ptr)->Add_dir_y = 0x20;
-    PartsNeck(pP_ptr)->Add_dir_z = 0x20;
-    PartsNeck(pP_ptr)->L_rot_y = 0x32C;
-    PartsNeck(pP_ptr)->L_rot_z = 0x138;
+    PartsNeck(pP_ptr)->Add_dir_y = 32;
+    PartsNeck(pP_ptr)->Add_dir_z = 32;
+    PartsNeck(pP_ptr)->L_rot_y = 812;
+    PartsNeck(pP_ptr)->L_rot_z = 312;
 
     EF->Ko_timer = 10;
     EF->Re_timer = 0;
@@ -566,7 +566,7 @@ static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Type |= EM_TYPE_SCE_FLG;
     pP_ptr = pEm->pSin_parts_ptr + 1;
-    ((SHORT*)pP_ptr->pSa_dat_head)[6] = 0x1000;
+    ((SHORT*)pP_ptr->pSa_dat_head)[6] = 4096;
     ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0;
     Sa_parts_allmv(pEm, pP_ptr);
     Sa_parts_offset_allmv(pEm, pP_ptr);
@@ -630,40 +630,40 @@ static VOID Em28_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pP_ptr = pEm->pSin_parts_ptr + 16;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE;
-    pP_ptr->Size_x = 0x400;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x400;
+    pP_ptr->Size_x = 1024;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 1024;
     pP_ptr = pEm->pSin_parts_ptr + 17;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x400;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x400;
+    pP_ptr->Size_x = 1024;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 1024;
 
     pP_ptr = pEm->pSin_parts_ptr + 18;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x800;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x800;
+    pP_ptr->Size_x = 2048;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 2048;
     pP_ptr = pEm->pSin_parts_ptr + 19;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x800;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x800;
+    pP_ptr->Size_x = 2048;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 2048;
     pP_ptr = pEm->pSin_parts_ptr + 20;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x800;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x800;
+    pP_ptr->Size_x = 2048;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 2048;
     pP_ptr = pEm->pSin_parts_ptr + 21;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x800;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x800;
+    pP_ptr->Size_x = 2048;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 2048;
     pP_ptr = pEm->pSin_parts_ptr + 22;
     pP_ptr->Be_flg |= EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE;
-    pP_ptr->Size_x = 0x800;
-    pP_ptr->Size_y = 0xC00;
-    pP_ptr->Size_z = 0x800;
+    pP_ptr->Size_x = 2048;
+    pP_ptr->Size_y = 3072;
+    pP_ptr->Size_z = 2048;
 
     pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW;
 }
@@ -690,7 +690,7 @@ static VOID Em28_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em28_mv00_br(ENEMY_WORK* pEm)
 {
     Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, ANGLE_90);
-    Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x320);
+    Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 800);
 
     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM28_R1_WALK, RNO_INIT);
 }
@@ -712,13 +712,13 @@ static VOID Em28_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_mv01_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 0x338 of the facing
+    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 824 of the facing
     register ULONG LL;      // distance to the player
     SVECTOR Sv;             // local-space probe offset (2000, 0, 0)
     VECTOR V;               // world-space probe point ahead of the enemy
     MATRIX M;               // enemy rotation matrix
-    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 0x4C8 off the facing
-    SHORT Ck1;              // Goto00_ck result: nonzero when more than 0x400 off (counts Re_timer)
+    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 1224 off the facing
+    SHORT Ck1;              // Goto00_ck result: nonzero when more than 1024 off (counts Re_timer)
 
     LL = pEm->L_pl;
 
@@ -1051,7 +1051,7 @@ static VOID Em28_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pKo->Pos_x = pP->Workm.t[0];
         pKo->Pos_y = pEm->Pos_y;
         pKo->Pos_z = pP->Workm.t[2];
-        pKo->Cdir_y = pEm->Cdir_y - (SHORT)(Rnd() - 0x80);
+        pKo->Cdir_y = pEm->Cdir_y - (SHORT)(Rnd() - 128);
         pKo->Type = TYPE_27_EMERGE;
 
         pEm->Timer0 = 120;
@@ -1092,9 +1092,9 @@ static VOID Em28_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Timer0 < 60 && !(pEm->Timer0 & 0xF))
         {
             pP = pEm->pSin_parts_ptr + 4;
-            Sv.vx = 0x80 - Rnd();
+            Sv.vx = 128 - Rnd();
             Sv.vy = 0;
-            Sv.vz = 0x80 - Rnd();
+            Sv.vz = 128 - Rnd();
             EspCall(0x00, 5, 2, ONE, pEm->Cdir_y, &pP->Workm, &Sv);
         }
 
@@ -1200,7 +1200,7 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 0;
         pEm->Timer1 = 1;
         pP_ptr = pEm->pSin_parts_ptr + 4;
-        pP_ptr->Size_x = 0x200;
+        pP_ptr->Size_x = 512;
         pEm->Timer3 = (Rnd() & 7) + 7;
         pEm->Timer2 = 5;
 
@@ -1329,13 +1329,13 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (pEm->Timer0 >= 2 && pEm->Timer0 < 15)
     {
         pP_ptr = pEm->pSin_parts_ptr + 1;
-        Sv.vx = 0x3F4 - (Rnd() << 2);
+        Sv.vx = 1012 - (Rnd() << 2);
         Sv.vy = -200;
-        Sv.vz = 0x200 - (Rnd() << 2);
+        Sv.vz = 512 - (Rnd() << 2);
         EspCall(0x00, 0, 1, (Rnd() << 3) + 0x17D0, Rnd() << 4, &pP_ptr->Workm, &Sv);
-        Sv.vx = 0x3F4 - (Rnd() << 2);
+        Sv.vx = 1012 - (Rnd() << 2);
         Sv.vy = -200;
-        Sv.vz = 0x200 - (Rnd() << 2);
+        Sv.vz = 512 - (Rnd() << 2);
         EspCall(0x00, 0, 2, (Rnd() << 3) + 0x17D0, Rnd() << 4, &pP_ptr->Workm, &Sv);
     }
 
@@ -1355,9 +1355,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!((SCHAR)pEm->Timer2 & 1))
         {
-            Sv.vx = 0x3F4 - (Rnd() << 2);
+            Sv.vx = 1012 - (Rnd() << 2);
             Sv.vy = -200;
-            Sv.vz = 0x200 - (Rnd() << 2);
+            Sv.vz = 512 - (Rnd() << 2);
             EspCallT(0x00, ESP_TYPE(0, 1) + ((Rnd() & 1) << ESP_TYPE_CLUT_SHIFT), (Rnd() << 3) + 0xC18, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
     }
@@ -1370,9 +1370,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr->Size_x += (pEm->Timer0 & 1) * 100 - 10;
             if ((SCHAR)pEm->Timer2 < 5)
             {
-                Sv.vx = 0x40 - (Rnd() & 0x7F);
-                Sv.vy = 0x40 - (Rnd() & 0x7F);
-                Sv.vz = 0x40 - (Rnd() & 0x7F);
+                Sv.vx = 64 - (Rnd() & 0x7F);
+                Sv.vy = 64 - (Rnd() & 0x7F);
+                Sv.vz = 64 - (Rnd() & 0x7F);
             }
 
             pP_ptr = pEm->pSin_parts_ptr + 2;
@@ -1399,12 +1399,12 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr->Size_x += (pEm->Timer0 & 1) * 70 + 10;
             pP_ptr[1].Size_x += (pEm->Timer0 & 1) * 70 + 10;
 
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40;
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64;
+            Sv.vz = 64 - (Rnd() & 0x7F);
             EspCall(0x00, 0, 1, (Rnd() << 2) + ONE, Rnd() << 4, &pP_ptr->Workm, &Sv);
 
-            Sv.vy = -0x40;
+            Sv.vy = -64;
             EspCallT(0x00, ESP_TYPE(0, 1) + ((Rnd() & 1) << ESP_TYPE_CLUT_SHIFT), (Rnd() << 2) + 0xC18, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
         else
@@ -1413,9 +1413,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr[1].Be_flg &= ~(EM28_PARTS_BE_SELF_SCALE | EM28_PARTS_BE_PARENT_SCALE);
             if (!(pEm->Timer0 & 7))
             {
-                Sv.vx = 0x40 - (Rnd() & 0x7F);
-                Sv.vy = 0x40 - (Rnd() & 0x7F);
-                Sv.vz = 0x40 - (Rnd() & 0x7F);
+                Sv.vx = 64 - (Rnd() & 0x7F);
+                Sv.vy = 64 - (Rnd() & 0x7F);
+                Sv.vz = 64 - (Rnd() & 0x7F);
                 EspCallT(0x00, ESP_TYPE(0, 1) + ((Rnd() & 1) << ESP_TYPE_CLUT_SHIFT), (Rnd() << 2) + 0xC18, Rnd() << 4, &pP_ptr->Workm, &Sv);
             }
         }
@@ -1449,9 +1449,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((SCHAR)pEm->Timer2 < 15 || !(pEm->Timer0 & 7))
         {
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
             EspCall(0x00, 0, 1, (Rnd() << 3) + 0x830, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
     }
@@ -1469,9 +1469,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr[2].Size_y += (pEm->Timer0 & 1) * 80 + 20;
             if (pEm->Timer0 & 1)
             {
-                Sv.vx = 0x40 - (Rnd() & 0x7F);
-                Sv.vy = 0x40 - (Rnd() & 0x7F);
-                Sv.vz = 0x40 - (Rnd() & 0x7F);
+                Sv.vx = 64 - (Rnd() & 0x7F);
+                Sv.vy = 64 - (Rnd() & 0x7F);
+                Sv.vz = 64 - (Rnd() & 0x7F);
             }
         }
         else
@@ -1490,9 +1490,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((SCHAR)pEm->Timer2 < 15)
         {
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
         }
     }
 
@@ -1504,9 +1504,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr->Size_y += Em28_mv08_hen[(SCHAR)pEm->Timer2] * 3;
             pP_ptr[1].Size_y += Em28_mv08_hen[(SCHAR)pEm->Timer2] * 3;
 
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
             EspCallT(0x00, ESP_TYPE(0, 1) + ((Rnd() & 1) << ESP_TYPE_CLUT_SHIFT), (Rnd() << 3) + 0xC18, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
         else
@@ -1524,9 +1524,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((SCHAR)pEm->Timer2 < 15 || !(pEm->Timer0 & 7))
         {
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
         }
 
         if (pP_ptr->Size_x < ONE && !(EF->Etc_flg & EM28_EF_GROW_16XZ))
@@ -1560,9 +1560,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr[3].Size_y += Em28_mv08_hen[(SCHAR)pEm->Timer2] * 3;
             pP_ptr[4].Size_y += Em28_mv08_hen[(SCHAR)pEm->Timer2] * 3;
 
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
         }
         else
         {
@@ -1583,9 +1583,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((SCHAR)pEm->Timer2 < 15 || !(pEm->Timer0 & 7))
         {
-            Sv.vx = 0x40 - (Rnd() & 0x7F);
-            Sv.vy = 0x40 - (Rnd() & 0x7F);
-            Sv.vz = 0x40 - (Rnd() & 0x7F);
+            Sv.vx = 64 - (Rnd() & 0x7F);
+            Sv.vy = 64 - (Rnd() & 0x7F);
+            Sv.vz = 64 - (Rnd() & 0x7F);
         }
 
         if (pP_ptr->Size_x < ONE && !(EF->Etc_flg & EM28_EF_GROW_18XZ))
@@ -1626,13 +1626,13 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em28_mv09_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 0x338 of the facing
+    register SHORT Dir1;    // Goto00_ck result: 0 when the player is within 824 of the facing
     register ULONG LL;      // distance to the player
     SVECTOR Sv;             // unused
     VECTOR V;               // unused
     MATRIX M;               // unused
-    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 0x5F4 off the facing
-    SHORT Ck1;              // Goto00_ck result: nonzero when more than 0x400 off (counts Re_timer)
+    SHORT Ck0;              // Goto00_ck result: nonzero when the player is more than 1524 off the facing
+    SHORT Ck1;              // Goto00_ck result: nonzero when more than 1024 off (counts Re_timer)
 
     LL = pEm->L_pl;
 
@@ -1776,43 +1776,43 @@ static VOID Em28_spdm(ENEMY_WORK* pEm, UCHAR Flg)
     register PARTS_W* pP_ptr;   // part emitting the effect
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = -0x368 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = -872 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x17D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x17D0, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr + 1;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = -0x368 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = -872 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x1BB8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr + 1;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x1BB8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr + 9;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x13E8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr + 5;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x13E8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr + 3;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x13E8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     if (Flg)
@@ -1862,8 +1862,8 @@ static VOID Em28_mgdm(ENEMY_WORK* pEm)
         EspCall(0x00, 1, 1, 0x1080 - (SCHAR)EF->Mg_timer0 * 160 - Rnd(), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
-        Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx - (SHORT)(Rnd() - 0x80);
-        Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz - (SHORT)(Rnd() - 0x80);
+        Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx - (SHORT)(Rnd() - 128);
+        Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz - (SHORT)(Rnd() - 128);
         EspCall(0x00, 1 - (Rnd() & 1), 1, 0x1080 - (SCHAR)EF->Mg_timer0 * 160 - Rnd(), Dir, &GsIDMATRIX, &Sv0);
 
         if ((SCHAR)EF->Mg_timer0 == 1)
@@ -1877,8 +1877,8 @@ static VOID Em28_mgdm(ENEMY_WORK* pEm)
         EspCall(0x00, 1, 1, 0x1080 - (SCHAR)EF->Mg_timer0 * 160 - Rnd(), Dir, &GsIDMATRIX, &Sv0);
 
         EF->Mg_timer0++;
-        Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 3 - (SHORT)(Rnd() - 0x80);
-        Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 3 - (SHORT)(Rnd() - 0x80);
+        Sv0.vx = Sv1.vx + pEm->Pos_x + Sv2.vx * 3 - (SHORT)(Rnd() - 128);
+        Sv0.vz = Sv1.vz + pEm->Pos_z + Sv2.vz * 3 - (SHORT)(Rnd() - 128);
         EspCall(0x00, 1 - (Rnd() & 1), 1, 0x1080 - (SCHAR)EF->Mg_timer0 * 160 - Rnd(), Dir, &GsIDMATRIX, &Sv0);
 
         if ((SCHAR)EF->Mg_timer0++ > 12)
@@ -1896,8 +1896,8 @@ static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     MATRIX M;                   // rotation toward the player
     register PARTS_W* pP;       // part the effect is spawned from
     SHORT Dir;                  // angle from enemy to player
-    SHORT Ck;                   // Goto00_ck result: 0 within 450 (angle) of the facing turned by -0x23E
-    LONG Ofs;                   // angular spread (0x200)
+    SHORT Ck;                   // Goto00_ck result: 0 within 450 (angle) of the facing turned by -574
+    LONG Ofs;                   // angular spread (512)
 
     if (!pEm->Routine_2)
     {
@@ -1912,7 +1912,7 @@ static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             Sv.vx = 0;
             Sv.vy = Dir;
-            Sv.vz = 0x80 - Rnd();
+            Sv.vz = 128 - Rnd();
             RotMatrix(&Sv, &M);
             Sv.vx = 800;
             Sv.vy = 0;
@@ -1928,7 +1928,7 @@ static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EspCall(0x00, 1, 1, (Rnd() << 3) + 0x1FA0, Dir, &GsIDMATRIX, &Sv);
             if (Em28_Dm_cnt[pEm->Routine_1 - 1][0] > 3)
             {
-                Sv.vy += 0x40 - (Rnd() & 0x3F);
+                Sv.vy += 64 - (Rnd() & 0x3F);
                 EspCall(0x00, 0, 1, (Rnd() << 3) + 0x1FA0, Dir, &GsIDMATRIX, &Sv);
             }
 
@@ -1947,9 +1947,9 @@ static VOID Em28_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 EF->Ude_life = 1;
             }
-            pEm->Cdir_y -= 0x23E;
+            pEm->Cdir_y -= 574;
             Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 450);
-            pEm->Cdir_y += 0x23E;
+            pEm->Cdir_y += 574;
             if (!Ck && S8(EF->Ude_life) == 1)
             {
                 EF->Ude_life = 0;
@@ -2089,16 +2089,16 @@ static VOID Em28_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Routine_2 = EM28_ARMLOSS_REGROW_INIT;
 
-            pEm->pSin_parts_ptr[9].Timer0 = 0xFF;
+            pEm->pSin_parts_ptr[9].Timer0 = 255;
         }
 
         if (!(pEm->Timer0 & 3))
         {
             pP = pEm->pSin_parts_ptr + 1;
 
-            Sv.vx = pP[8].Pos_x - (SHORT)((Rnd() & 0x7F) - 0x40);
-            Sv.vy = pP[8].Pos_y - (SHORT)((Rnd() & 0x7F) - 0x40);
-            Sv.vz = pP[8].Pos_z - (SHORT)((Rnd() & 0x7F) - 0x40);
+            Sv.vx = pP[8].Pos_x - (SHORT)((Rnd() & 0x7F) - 64);
+            Sv.vy = pP[8].Pos_y - (SHORT)((Rnd() & 0x7F) - 64);
+            Sv.vz = pP[8].Pos_z - (SHORT)((Rnd() & 0x7F) - 64);
             EspCall(0x00, 1, 1, (Rnd() << 3) + ONE, pEm->Cdir_y - ANGLE_90, &pP->Workm, &Sv);
         }
 
@@ -2164,9 +2164,9 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             pP_ptr->Timer2 = 4;
             pP_ptr->Timer1 = 0;
 
-            Sv.vx = pP_ptr->Pos_x - (SHORT)((Rnd() & 0x7F) - 0x40);
-            Sv.vy = pP_ptr->Pos_y - (SHORT)((Rnd() & 0x7F) - 0x40);
-            Sv.vz = pP_ptr->Pos_z - (SHORT)((Rnd() & 0x7F) - 0x40);
+            Sv.vx = pP_ptr->Pos_x - (SHORT)((Rnd() & 0x7F) - 64);
+            Sv.vy = pP_ptr->Pos_y - (SHORT)((Rnd() & 0x7F) - 64);
+            Sv.vz = pP_ptr->Pos_z - (SHORT)((Rnd() & 0x7F) - 64);
             EspCall(0x00, 1, 1, 0x1F40, pEm->Cdir_y - ANGLE_90, &pO->Workm, &Sv);
 
         case 1:
@@ -2176,14 +2176,14 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             {
                 if (!(pP_ptr->Timer1 & 3))
                 {
-                    Sv.vx = pP_ptr->Pos_x - (SHORT)((Rnd() & 0x7F) - 0x40);
-                    Sv.vy = pP_ptr->Pos_y - (SHORT)((Rnd() & 0x7F) - 0x40);
-                    Sv.vz = pP_ptr->Pos_z - (SHORT)((Rnd() & 0x7F) - 0x40);
+                    Sv.vx = pP_ptr->Pos_x - (SHORT)((Rnd() & 0x7F) - 64);
+                    Sv.vy = pP_ptr->Pos_y - (SHORT)((Rnd() & 0x7F) - 64);
+                    Sv.vz = pP_ptr->Pos_z - (SHORT)((Rnd() & 0x7F) - 64);
                     EspCall(0x00, 0, 1, (Rnd() << 3) + ONE, pEm->Cdir_y - ANGLE_90, &pO->Workm, &Sv);
 
-                    Sv.vx = 0x40 - (Rnd() & 0x7F);
-                    Sv.vy = 0x40 - (Rnd() & 0x7F);
-                    Sv.vz = 0x40 - (Rnd() & 0x7F);
+                    Sv.vx = 64 - (Rnd() & 0x7F);
+                    Sv.vy = 64 - (Rnd() & 0x7F);
+                    Sv.vz = 64 - (Rnd() & 0x7F);
                     EspCall(0x00, 0, 1, (Rnd() << 3) + ONE, 0, &pP_ptr->Workm, &Sv);
                 }
             }
@@ -2198,9 +2198,9 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 pP_ptr->Timer0 *= -1;
                 pP_ptr->Timer0 >>= 1;
 
-                Sv.vx = 0x40 - (Rnd() & 0x7F);
-                Sv.vy = 0x40 - (Rnd() & 0x7F);
-                Sv.vz = 0x40 - (Rnd() & 0x7F);
+                Sv.vx = 64 - (Rnd() & 0x7F);
+                Sv.vy = 64 - (Rnd() & 0x7F);
+                Sv.vz = 64 - (Rnd() & 0x7F);
                 EspCall(0x00, 0, 1, (Rnd() << 3) + ONE, 0, &pP_ptr->Workm, &Sv);
 
                 if (!S8(pP_ptr->Timer2))
@@ -2244,9 +2244,9 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
             if (!(pP_ptr->Timer0 & 1))
             {
-                Sv.vx = 0x80 - Rnd();
-                Sv.vy = 0x80 - Rnd();
-                Sv.vz = 0x80 - Rnd();
+                Sv.vx = 128 - Rnd();
+                Sv.vy = 128 - Rnd();
+                Sv.vz = 128 - Rnd();
                 EspCall(0x00, 0, 1, (Rnd() << 2) + 0x448, 0, &pP_ptr[(Rnd() & 1) + 1].Workm, &Sv);
             }
 
@@ -2340,14 +2340,14 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             pP_ptr->Timer0++;
             if (!(pP_ptr->Timer0 & 3))
             {
-                Sv.vx = 0x80 - Rnd();
-                Sv.vy = 0x80 - Rnd();
-                Sv.vz = 0x80 - Rnd();
+                Sv.vx = 128 - Rnd();
+                Sv.vy = 128 - Rnd();
+                Sv.vz = 128 - Rnd();
                 EspCall(0x00, 0, 1, (Rnd() << 3) + 0xC18, pEm->Cdir_y - ANGLE_90, &pP_ptr->Workm, &Sv);
 
-                Sv.vx = 0x80 - Rnd();
-                Sv.vy = 0x80 - Rnd();
-                Sv.vz = 0x80 - Rnd();
+                Sv.vx = 128 - Rnd();
+                Sv.vy = 128 - Rnd();
+                Sv.vz = 128 - Rnd();
                 EspCall(0x00, 1, 2, (Rnd() << 3) + 0x830, pEm->Cdir_y - ANGLE_90, &pP_ptr->Workm, &Sv);
             }
 
@@ -2364,7 +2364,7 @@ static VOID Em28_ude(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             }
 
             pO = &pP_ptr[(SCHAR)pP_ptr->Timer2] - 1;
-            pO->Size_y += 0xF0 + pP_ptr->Timer1 * 120;
+            pO->Size_y += 240 + pP_ptr->Timer1 * 120;
 
             pP_ptr->Timer1 *= -1;
             if (pO->Size_y > ONE)
@@ -2722,10 +2722,10 @@ static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if ((*(LONG*)&pKage->Prim[0].r0 & 0xFF00) != 0x1000)
         {
-            *(LONG*)&pKage->Prim[0].r0 -= 0x100;
-            *(LONG*)&pKage->Prim[1].r0 -= 0x100;
-            *(LONG*)&pKage->Prim[0].r0 += 0x10001;
-            *(LONG*)&pKage->Prim[1].r0 += 0x10001;
+            *(LONG*)&pKage->Prim[0].r0 -= RGB(0, 1, 0);
+            *(LONG*)&pKage->Prim[1].r0 -= RGB(0, 1, 0);
+            *(LONG*)&pKage->Prim[0].r0 += RGB(1, 0, 1);
+            *(LONG*)&pKage->Prim[1].r0 += RGB(1, 0, 1);
 
             pKage->Half_x += 5;
             pKage->Half_z += 5;
@@ -2733,7 +2733,7 @@ static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (((SHORT*)pP_ptr->pSa_dat_head)[8] > 0x1000)
         {
-            ((SHORT*)pP_ptr->pSa_dat_head)[8] = 0x1000;
+            ((SHORT*)pP_ptr->pSa_dat_head)[8] = 4096;
             pEm->Routine_2 = EM28_DIE_SPAWN;
         }
 
@@ -2769,9 +2769,9 @@ static VOID Em28_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 pP_ptr[3].Poly_rgb -= 0x100;
             }
 
-            Sv.vx = 0x400 - (Rnd() << 3);
+            Sv.vx = 1024 - (Rnd() << 3);
             Sv.vy = -200;
-            Sv.vz = 0x400 - (Rnd() << 3);
+            Sv.vz = 1024 - (Rnd() << 3);
             EspCall(0x00, 1, 1, (Rnd() << 3) + 0x830, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
         pEm->Timer0++;
@@ -3091,9 +3091,9 @@ static VOID Em28_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     Dt = (SCHAR)Em28_me_tate - Tmp_t;
     Tmp_y = (SCHAR)Em28_me_yoko - Tmp_y;
 
-    Texture_Move_GT3(&pP_ptr->Attribute, pEm->Tpage + 2, (Dt << 16) | (USHORT)Tmp_y, pEm->Clut + 0x1E2, Me3);
+    Texture_Move_GT3(&pP_ptr->Attribute, pEm->Tpage + 2, (Dt << 16) | (USHORT)Tmp_y, pEm->Clut + 482, Me3);
 
-    Texture_Move_GT4(&pP_ptr->Attribute, pEm->Tpage + 2, (Dt << 16) | (USHORT)Tmp_y, pEm->Clut + 0x1E2, Me4);
+    Texture_Move_GT4(&pP_ptr->Attribute, pEm->Tpage + 2, (Dt << 16) | (USHORT)Tmp_y, pEm->Clut + 482, Me4);
 }
 
 // trailing bytes of the overlay image; never referenced

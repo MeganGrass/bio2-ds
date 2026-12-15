@@ -328,15 +328,15 @@ ULONG Wframe_in_out(VOID)
     ULONG H;
     ULONG Key;    // state stored in Up_key_rtn before the Wframe_move call at Move
 
-    // states 6-8 share the Wframe_move call at Move
+    // the closing and console states share the Wframe_move call at Move
     switch (G.Up_key_rtn)
     {
-    case 1:
+    case WFRAME_KEY_OPEN:
         SoundEffect(SE_BANK_ROOM, 0x06, SE_2D, NULL);
         // fall through
-    case 5:
-        G.Up_wnd_rtn = 0;
-        G.Up_key_rtn = 5;
+    case WFRAME_KEY_OPENING:
+        G.Up_wnd_rtn = WFRAME_GROW;
+        G.Up_key_rtn = WFRAME_KEY_OPENING;
         X = Wframe_move(0x30, 0x8E, 0xF7, 0x57);
         if (X != 0)
         {
@@ -345,41 +345,41 @@ ULONG Wframe_in_out(VOID)
         Keyboard_set(1, 0xF7, 0x57, 0x80);
         goto Done;
 
-    case 2:
+    case WFRAME_KEY_CLOSE:
         SoundEffect(SE_BANK_ROOM, 0x07, SE_2D, NULL);
         // fall through
-    case 6:
+    case WFRAME_KEY_CLOSING:
         Keyboard_set(0, 0, 0, 0x80);
         X = 0x30;
         Y = 0x8E;
         W = 0xF7;
         H = 0x57;
-        G.Up_wnd_rtn = 1;
-        Key = 6;
+        G.Up_wnd_rtn = WFRAME_SHRINK;
+        Key = WFRAME_KEY_CLOSING;
         goto Move;
 
-    case 3:
+    case WFRAME_CON_OPEN:
         SoundEffect(SE_BANK_ROOM, 0x06, SE_2D, NULL);
         // fall through
-    case 7:
+    case WFRAME_CON_OPENING:
         X = 0x10;
         Y = 0x15;
         W = 0xF0;
         H = 0x78;
-        G.Up_wnd_rtn = 0;
-        Key = 7;
+        G.Up_wnd_rtn = WFRAME_GROW;
+        Key = WFRAME_CON_OPENING;
         goto Move;
 
-    case 4:
+    case WFRAME_CON_CLOSE:
         SoundEffect(SE_BANK_ROOM, 0x07, SE_2D, NULL);
         // fall through
-    case 8:
+    case WFRAME_CON_CLOSING:
         X = 0x10;
         Y = 0x15;
         W = 0xF0;
         H = 0x78;
-        G.Up_wnd_rtn = 1;
-        Key = 8;
+        G.Up_wnd_rtn = WFRAME_SHRINK;
+        Key = WFRAME_CON_CLOSING;
     Move:
         G.Up_key_rtn = Key;
         X = Wframe_move(X, Y, W, H);
@@ -391,7 +391,7 @@ ULONG Wframe_in_out(VOID)
 
     default:
     Done:
-        G.Up_key_rtn = 0;
+        G.Up_key_rtn = WFRAME_IDLE;
         return 0;
     }
 }
@@ -446,7 +446,7 @@ ULONG Wframe_move(ULONG X, ULONG Y, ULONG W, ULONG H)
     pCom = pCom_work;
     switch (G.Up_wnd_rtn)
     {
-    case 0:
+    case WFRAME_GROW:
         if (pCom->Key_timer < 13)
         {
             Wframe_set(X, Y, X + pCom->Key_timer * (W / 12), Y + pCom->Key_timer * (H / 12));
@@ -454,13 +454,13 @@ ULONG Wframe_move(ULONG X, ULONG Y, ULONG W, ULONG H)
             return 1;
         }
         pCom->Key_timer = 0;
-        G.Up_wnd_rtn = 0;
+        G.Up_wnd_rtn = WFRAME_GROW;
         return 0;
-    case 1:
+    case WFRAME_SHRINK:
         if (pCom->Key_timer >= 13)
         {
             pCom->Key_timer = 0;
-            G.Up_wnd_rtn = 0;
+            G.Up_wnd_rtn = WFRAME_GROW;
             return 0;
         }
         Wframe_set(X, Y, X + W - pCom->Key_timer * W / 12, Y + H - pCom->Key_timer * H / 12);

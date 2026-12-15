@@ -149,12 +149,12 @@ static VOID Ex_Battle_init(VOID)
         Mapping_tim(EX_BATTLE_TIM_BUF);
         Task_sleep(1);
     }
-    // voice: Stage_no 7 makes Xa_play use Xa_sector08, whose entry 2 is the briefing
+    // voice: STAGE_8 makes Xa_play use Xa_sector08, whose entry 2 is the briefing
     pCclut = &G.Cclut;
     stageNo_keep = G.SaveData.Stage_no;
-    G.SaveData.Stage_no = 7;
+    G.SaveData.Stage_no = STAGE_8;
     *pCclut -= 3;               // give back the three CLUT rows taken above
-    Xa_play(0, 2);
+    Xa_play(XA_MODE_STAGE, 2);
     G.SaveData.Stage_no = stageNo_keep;
     cbuf_keep = G.Cbuf_id;
     Cd.Vol = 0x6C;              // volume Change_volume ramps to and from
@@ -377,10 +377,10 @@ Ex_Battle_page_start:
         // START skips with a quick fade-out; ignored once the static has begun
         if (KeyTrgPad1(PAD_START) && (Ex_b_scene_phase == 0))
         {
-            Ex_b_fadeout_inc_val = 0x400;
+            Ex_b_fadeout_inc_val = 1024;
             Ex_b_exit_after_fade = 1;
         }
-        // the level is a SHORT: a fade-out ends when it wraps negative, after 32 steps of 0x400 or 256 of 0x80
+        // the level is a SHORT: a fade-out ends when it wraps negative, after 32 steps of 1024 or 256 of 128
         Ex_b_bg_fade_kido += Ex_b_fadeout_inc_val;
         FadeAdjust(0, (INT)Ex_b_bg_fade_kido, 0, 0, 0, NULL);
         fadeSt = Fade_status(0);
@@ -464,11 +464,11 @@ Ex_Battle_page_start:
                 {
                     if (Ex_b_exit_after_fade == 0)
                     {
-                        Ex_b_fadeout_inc_val = 0x400;
+                        Ex_b_fadeout_inc_val = 1024;
                     }
                     else
                     {
-                        Ex_b_fadeout_inc_val = 0x80;
+                        Ex_b_fadeout_inc_val = 128;
                     }
                 }
                 Ex_b_type_status = 5;
@@ -568,7 +568,7 @@ static VOID Ex_Battle_draw(VOID)
             // static: 8-bit page, palette shifted by the random offset; subtitle: 4-bit page
             if ((pObj->type & 0x10) != 0)
             {
-                pPoly->clut = GetClut((pSpr->clut_x + Ex_b_clut_rnd_ofs) * 0x10, pSpr->clut_y);
+                pPoly->clut = GetClut((pSpr->clut_x + Ex_b_clut_rnd_ofs) * 16, pSpr->clut_y);
                 pPoly->tpage = (pSpr->tpage & 0xF) | 0x80;
             }
             else

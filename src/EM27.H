@@ -179,7 +179,7 @@ static VOID Em27_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     branch check of the crawl: goes to the leap (EM27_R1_LEAP) when the player is
-    within 3000 and within 0x80 of the facing
+    within 3000 and within 128 of the facing
 
     pEm   enemy work
  */
@@ -187,7 +187,7 @@ static VOID Em27_mv01_br(ENEMY_WORK* pEm);
 
 /*
     crawl: pulsing speed and a swaying turn toward the route point, one frame in
-    four also Goto00 toward the player with limit 0 or -0x20; moves along the
+    four also Goto00 toward the player with limit 0 or -32; moves along the
     delayed facing Drf_0. Each time Timer0 expires it may switch to EM27_R1_APPROACH
     or EM27_R1_WAIT. Stomped (death routine with blood effects) when the player is
     within 400 with ROOM_PF_STATE_B or ROOM_PF_LOUD_STEP set

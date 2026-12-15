@@ -91,7 +91,7 @@ typedef struct MODEL_WORK
 extern SHORT Bomb_tbl[2][30];
 
 /*
-    build the double-buffered POLY_GT3 packets (2 * 0x28 bytes per polygon)
+    build the double-buffered POLY_GT3 packets (2 * 40 bytes per polygon)
     for pMw->pTmd at G_packet and set pMw->pPacket to it; transparency rate
     comes from pMw->Attribute bits 2-3
 
@@ -105,7 +105,7 @@ ULONG PresetObjectGT3_neo(MODEL_WORK* pMw, ULONG* G_packet, ULONG Flg);
 
 /*
     same as PresetObjectGT3_neo for the POLY_GT4 list (pTmd2 to pPacket2,
-    2 * 0x34 bytes per polygon); the first colour word carries the GT3 code 0x34
+    2 * 52 bytes per polygon); the first colour word carries the GT3 code 0x34
 
     pMw        model work; reads pTmd2 and Attribute, writes pPacket2
     G_packet   where the packets are built

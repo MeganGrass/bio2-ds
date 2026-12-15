@@ -36,7 +36,7 @@
 #define DOOR_ATTR2_FRAME_ANIM       (1 << 8)                              // Free / Free2 triangle-wave brightness animation
 #define DOOR_ATTR2_OT_SWITCH        (1 << 10)                             // at Ctr2 == Type: clears DOOR_ATTR2_OT_HI if the select is DOOR_ATTR2_OT_1, else sets it
 #define DOOR_ATTR2_EXIT_SOUND       (1 << 11)                             // Door_model_set sets Sound_flg, so Door_exit plays the door sound
-#define DOOR_ATTR2_BRIGHT_AMBIENT   (1 << 12)                             // ambient back colour 0x88 instead of 0x44
+#define DOOR_ATTR2_BRIGHT_AMBIENT   (1 << 12)                             // ambient back colour 136 instead of 68
 #define DOOR_ATTR2_PERSPECTIVE_WARP (1 << 13)                             // scales the vertex z by Sce_work[0] / 256 in the TMD vertex table
 #define DOOR_ATTR2_COLOR_ALT        (1 << 14)                             // semi-transparent polygon code 0x36 instead of 0x34
 #define DOOR_ATTR2_VLOOP_GATE       (1 << 15)                             // clear in slot 0: Door_move sets Main.Vloop to 0
@@ -173,7 +173,7 @@ typedef struct
     UCHAR cnt;        // frames left in the current phase
     UCHAR cnt_max;    // frames the camera ease runs over, set by Door_ex_init
     UCHAR rno;        // index into pDoor_proc_tbl_ex; Set_door (GAME.C) clears it and polls for 4
-    UCHAR flg;        // 0x40 stage hand-over, else bit 0 set if Stage_no != 5; 0x80 once the first result line is done
+    UCHAR flg;        // 0x40 stage hand-over, else bit 0 set if Stage_no != STAGE_6; 0x80 once the first result line is done
     LONG cx;          // orbit centre x
     LONG cz;          // orbit centre z
     ULONG clear_time; // clear time in frames

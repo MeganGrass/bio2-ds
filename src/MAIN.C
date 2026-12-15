@@ -11,6 +11,7 @@
 
 #include "TYPES.H"
 #include "VIDEO.H"
+#include <KERNEL.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
 #include <LIBGS.H>
@@ -38,6 +39,7 @@
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
 #include "FLAG\FLAG_SYSTEM.H"
+#include "STAGE\STAGE.H"
 #include "MEM_MAP.H"
 
 #define RDT_BSS_OFS (ROOM1000_RDT - ROOM100_BSS)
@@ -65,12 +67,12 @@ UCHAR Pad_act_align[6] =
 TILE Curtain[2][2] =
 {
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, 0x0018 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, 0x0018 }     // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      0,      ORTHO_X, 24     },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      0,      ORTHO_X, 24     }     // 1 //
     },    // row 0 //
     {
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, ORTHO_Y - 0x18, ORTHO_X, 0x0018 },    // 0 //
-        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, ORTHO_Y - 0x18, ORTHO_X, 0x0018 }     // 1 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      ORTHO_Y - 24,   ORTHO_X, 24     },    // 0 //
+        { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      ORTHO_Y - 24,   ORTHO_X, 24     }     // 1 //
     }     // row 1 //
 };
 
@@ -79,8 +81,8 @@ MAIN Main; // main work area
 // pause overlay tiles, per display buffer
 TILE Pause[2] =
 {
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, ORTHO_Y },   // 0 //
-    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0x0000, 0x0000, ORTHO_X, ORTHO_Y }    // 1 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      0,      ORTHO_X, ORTHO_Y },   // 0 //
+    { 0x00000000, 0x00, 0x00, 0x00, 0x00, 0,      0,      ORTHO_X, ORTHO_Y }    // 1 //
 };
 
 GLOBAL G; // global work area
@@ -126,12 +128,9 @@ VOID main(VOID)
         ClearOTagR(pG->pOt1, OT1_LEN);
         ClearOTagR(pG->pOt2, OT2_LEN);
 
-        if (pG->Padd_data[0][0] == 0xFF)
+        if (pKeyPad1(PAD_BUF_STAT) == PAD_BUF_NO_PAD)
         {
-            pG->Padd_data[0][3] = 0xFF;
-            pG->Padd_data[0][2] = 0xFF;
-            pG->Padd_data[1][3] = 0xFF;
-            pG->Padd_data[1][2] = 0xFF;
+            pKeyRelease();
         }
 
         if (SysFlag(SYS_RESET))
@@ -149,7 +148,7 @@ VOID main(VOID)
                 !StopFlag(STOP_PAD) &&
                 !SysFlag(SYS_DOOR | SYS_ENDING | SYS_DEMO_MODE | SYS_MOVIE) &&
                 !StatFlag(STAT_CINESCO | STAT_CAM_CHANGE) &&
-                (GamePause != FALSE || pG->Padd_data[0][0] == 0xFF))
+                (GamePause != FALSE || pKeyPad1(PAD_BUF_STAT) == PAD_BUF_NO_PAD))
             {
                 if (pPauseCnt < 2)
                 {
@@ -182,7 +181,7 @@ VOID main(VOID)
                 {
 #ifndef LOCALE_JA_JP
                     KeyPausePressed = KeyPauseHeld;
-                    KeyPauseHeld = ~((pG->Padd_data[0][2] << 8) | pG->Padd_data[0][3]);
+                    KeyPauseHeld = ~((pKeyPad1(PAD_BUF_BTN_HI) << 8) | pKeyPad1(PAD_BUF_BTN_LO));
 
                     if ((KeyPauseHeld & PAD_R3) != 0)
                     {
@@ -206,7 +205,7 @@ VOID main(VOID)
                 frame_reset:
                     {
                         // soft reset, reached only from the SYS_RESET test above
-                        RECT rect = { 0x0000, 0x0000, SCREEN_X, SCREEN_Y * 2 };    // VRAM area handed to ClearImage
+                        RECT rect = { 0,      0,      SCREEN_X, SCREEN_Y * 2 };    // VRAM area handed to ClearImage
 
                         pG->Padd1 = 0;
 
@@ -354,7 +353,7 @@ VOID Init_system(VOID)
     StartCARD();
     _bu_init();
     pG = &G;
-    PadInitDirect((CHAR*)pG->Padd_data, (CHAR*)pG->Padd_data[1]);
+    PadInitDirect((CHAR*)&pKeyPad1(PAD_BUF_STAT), (CHAR*)&pKeyPad2(PAD_BUF_STAT));
     PadStartCom();
     SetDrawMode((DR_MODE*)&pMain->Db[0].Curtain_Dm, 0, 0, 0xC0, NULL);
     SetDrawMode((DR_MODE*)&pMain->Db[1].Curtain_Dm, 0, 0, 0xC0, NULL);
@@ -434,7 +433,7 @@ VOID Init_main(VOID)
 #endif
     SetTexturePage(28, 0);
     Mapping_tim(TEX_TIM_BUF);
-    G.Font_stage_no = 0;
+    G.Font_stage_no = STAGE_1;
     G.Sound_mode = 0;
     Snd_sys_stereo(0);
     PadSetMainMode(0, 1, 2);
@@ -625,7 +624,7 @@ tim_desld:
         pBuf = (UCHAR*)i;
         do
         {
-            memcpy16((ULONG*)SCRATCHPAD, (ULONG*)(pBuf + BG_BS_BUF), 0x400);
+            memcpy16((ULONG*)SCRATCHPAD, (ULONG*)(pBuf + BG_BS_BUF), 1024);
             pBuf += 0x400;
         } while (!Desld_proc());
         {
@@ -641,7 +640,7 @@ redraw:
     Rect.y = Main.Rect.y = Main.pDb->Draw.ofs[1];
 
     DecDCTReset(0);
-    DecDCToutCallback((CODE_PTR)0x0);
+    DecDCToutCallback(NULL);
     DecDCTvlc((ULONG*)BG_BS_BUF, (ULONG*)BG_DCT_IN_BUF);
     DecDCTin((ULONG*)BG_DCT_IN_BUF, 0);
 
@@ -815,8 +814,8 @@ VOID Init_global(VOID)
     Moji.Mess_flg = 0;
 #endif
     // the first four bytes of each pad data block become {0, 0, 0xFF, 0xFF}
-    *(ULONG*)&G.Padd_data[0][0] = 0xFFFF0000;
-    *(ULONG*)&G.Padd_data[1][0] = 0xFFFF0000;
+    *(ULONG*)&KeyPad1(PAD_BUF_STAT) = 0xFFFF0000;
+    *(ULONG*)&KeyPad2(PAD_BUF_STAT) = 0xFFFF0000;
 #ifndef LOCALE_JA_JP
     Moji.Mess_flg = 0;
 #endif
@@ -922,13 +921,13 @@ ULONG Hit_ck_box(VECTOR* p, BOX* q)
 VOID Card_event_set(VOID)
 {
     EnterCriticalSection();
-    Ev0 = OpenEvent(0xF4000001, 4, 0x2000, NULL);
-    Ev1 = OpenEvent(0xF4000001, 0x100, 0x2000, NULL);
-    Ev2 = OpenEvent(0xF4000001, 0x2000, 0x2000, NULL);
-    Ev3 = OpenEvent(0xF4000001, 0x8000, 0x2000, NULL);
-    Ev10 = OpenEvent(0xF0000011, 4, 0x2000, NULL);
-    Ev11 = OpenEvent(0xF0000011, 0x100, 0x2000, NULL);
-    Ev13 = OpenEvent(0xF0000011, 0x8000, 0x2000, NULL);
+    Ev0 = OpenEvent(SwCARD, EvSpIOE, EvMdNOINTR, NULL);
+    Ev1 = OpenEvent(SwCARD, EvSpTIMOUT, EvMdNOINTR, NULL);
+    Ev2 = OpenEvent(SwCARD, EvSpNEW, EvMdNOINTR, NULL);
+    Ev3 = OpenEvent(SwCARD, EvSpERROR, EvMdNOINTR, NULL);
+    Ev10 = OpenEvent(HwCARD, EvSpIOE, EvMdNOINTR, NULL);
+    Ev11 = OpenEvent(HwCARD, EvSpTIMOUT, EvMdNOINTR, NULL);
+    Ev13 = OpenEvent(HwCARD, EvSpERROR, EvMdNOINTR, NULL);
     ExitCriticalSection();
     EnableEvent(Ev0);
     EnableEvent(Ev1);

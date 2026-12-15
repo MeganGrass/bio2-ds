@@ -70,15 +70,15 @@ void _SsVmInit(unsigned char voiceCount)
     attr.adsr2 = 0x4000;
     for (i = 0; i < _SsVmMaxVoice; i++)
     {
-        _svm_voice[i].unk2 = 0x18;
+        _svm_voice[i].unk2 = 24;
         _svm_voice[i].unke = -1;
-        _svm_voice[i].unk0 = 0xFF;
+        _svm_voice[i].unk0 = 255;
         _svm_voice[i].unk1b = 0;
         _svm_voice[i].unk04 = 0;
         _svm_voice[i].unk6 = 0;
         _svm_voice[i].unk10 = 0;
         _svm_voice[i].prog = 0;
-        _svm_voice[i].tone = 0xFF;
+        _svm_voice[i].tone = 255;
         _svm_voice[i].unk8 = 0;
         _svm_voice[i].unkc = 0;
         _svm_voice[i].unka = 0x40;
@@ -97,8 +97,8 @@ void _SsVmInit(unsigned char voiceCount)
         _svm_cur.voice = i;
         _SsVmKeyOffNow(1);
     }
-    _svm_rattr.depth.left = 0x3FFF;
-    _svm_rattr.depth.right = 0x3FFF;
+    _svm_rattr.depth.left = 16383;
+    _svm_rattr.depth.right = 16383;
     _svm_okon1 = 0;
     _svm_okon2 = 0;
     _svm_okof1 = 0;
@@ -108,6 +108,6 @@ void _SsVmInit(unsigned char voiceCount)
     _svm_rattr.mode = 0;
     _svm_auto_kof_mode = 0;
     _svm_stereo_mono = 0;
-    kMaxPrograms = 0x80;
+    kMaxPrograms = 128;
     _SsVmFlush();
 }

@@ -23,6 +23,35 @@
 #define WEP_AT(wep_no, jtg)    ((((wep_no) - 1) << 16) | (jtg))    // Weapon_at_ck W_no: damage-table row wep_no - 1 in bits 16 up, aim index jtg low
 #define WEP_AT_NO_DAMAGE       0x8000                                // W_no flag: find the enemy hit without damaging it
 
+#define WEP_BAND_GE_DN2         0   // Set_MinMax band number: Ge band moved down 2/3 of its height
+#define WEP_BAND_GE_DN1         1   // Set_MinMax band number: Ge band moved down 1/3
+#define WEP_BAND_GE             2   // Set_MinMax band number: Ge band
+#define WEP_BAND_TYU            3   // Set_MinMax band number: Tyu band; also selects W_at_ck row 1
+#define WEP_BAND_JYO            4   // Set_MinMax band number: Jyo band
+#define WEP_BAND_JYO_UP1        5   // Set_MinMax band number: Jyo band moved up 1/3
+#define WEP_BAND_JYO_UP2        6   // Set_MinMax band number: Jyo band moved up 2/3
+
+#define WEP_CK_NONE             0x00    // ATTACK_WORK3 Ck_* bits: box not tested
+#define WEP_CK_GE_DN2           (1 << WEP_BAND_GE_DN2)
+#define WEP_CK_GE_DN1           (1 << WEP_BAND_GE_DN1)
+#define WEP_CK_GE               (1 << WEP_BAND_GE)
+#define WEP_CK_TYU              (1 << WEP_BAND_TYU)
+#define WEP_CK_JYO              (1 << WEP_BAND_JYO)
+#define WEP_CK_JYO_UP1          (1 << WEP_BAND_JYO_UP1)
+#define WEP_CK_JYO_UP2          (1 << WEP_BAND_JYO_UP2)
+#define WEP_CK_UNSET            0x80    // selects no band: Set_MinMax sets no output
+
+// W_at_ck row of a box from its Ck_* bits
+#define SetWepCkRow(row, ck)    \
+    if ((ck) & WEP_CK_TYU)      \
+    {                           \
+        row = 1;                \
+    }                           \
+    else                        \
+    {                           \
+        row = 0;                \
+    }
+
 typedef struct ATTACK_WORK
 {
     SHORT Off_x;        // local X of the box's near edge
@@ -40,7 +69,7 @@ typedef struct ATTACK_SEQ
 typedef struct ATTACK_WORK3
 {
     UCHAR Status;       // not read by any code
-    UCHAR Ck_kin;       // near box: Set_MinMax height-band bits (bit 3: W_at_ck row 1); 0 = box not tested
+    UCHAR Ck_kin;       // near box: WEP_CK_* height-band bits for Set_MinMax
     UCHAR Ck_tyu;       // mid box, as Ck_kin
     UCHAR Ck_en;        // far box, as Ck_kin
     SHORT Off0_x;       // near box Off_x
@@ -126,7 +155,7 @@ VOID Plw02_init(ENEMY_WORK* pEm);
 
 /*
     set-up for weapons 9-11: hang two weapon parts (from 20; from 17 for Id 14) under body part 11,
-    the first shown with Timer3 = 0xFF, the second hidden
+    the first shown with Timer3 = 255, the second hidden
 
     pEm    player work
  */
@@ -198,12 +227,13 @@ VOID init_Weapon_at(ENEMY_WORK* pEm, ATTACK_WEAPON_TBL* At_tbl_top);
 ULONG Weapon_at_ck(ENEMY_WORK* pEm, ULONG W_no, ATTACK_WEAPON_TBL* At_tbl_top);
 
 /*
-    get the height band selected by the lowest set bit of Ck_flg: bits 0-2 the Ge band moved down by
-    2/3, 1/3 and 0 of its height, bit 3 the Tyu band, bits 4-6 the Jyo band moved up by 0, 1/3 and 2/3.
-    Ck_flg 0 never ends; bit 7 alone sets no output and leaves the return value undefined
+    get the height band selected by the lowest set bit of Ck_flg: WEP_CK_GE_DN2, _DN1 and _GE are the
+    Ge band moved down by 2/3, 1/3 and 0 of its height, WEP_CK_TYU the Tyu band, WEP_CK_JYO, _UP1
+    and _UP2 the Jyo band moved up by 0, 1/3 and 2/3. WEP_CK_NONE never ends; WEP_CK_UNSET alone
+    sets no output and leaves the return value undefined
 
     pAwe      damage-table row holding the bands
-    Ck_flg    height-band bits, see above
+    Ck_flg    WEP_CK_* bits, see above
     pMax      receives the top y of the band
     pMin      receives the bottom y of the band
     returns   (top - bottom) / 3 of the unmoved band, a negative value
@@ -281,8 +311,8 @@ VOID Mag_down(ENEMY_WORK* pEm);
 VOID G_rot_st(ENEMY_WORK* pEm);
 
 /*
-    for weapons 9-11: unless the part's Timer3 is 0xFF, set Cdir_z of part 20 (17 for Id 14) to the
-    next G_rot_data_z entry; the 0x8000 entry sets the angle to 0 and Timer3 to 0xFF
+    for weapons 9-11: unless the part's Timer3 is 255, set Cdir_z of part 20 (17 for Id 14) to the
+    next G_rot_data_z entry; the 0x8000 entry sets the angle to 0 and Timer3 to 255
 
     pEm    player work
  */
@@ -297,7 +327,7 @@ VOID G_rot(ENEMY_WORK* pEm);
 VOID Gat_lp_st(ENEMY_WORK* pEm);
 
 /*
-    for weapon 18: raise the spin speed by 0x20 (max 0x200) if Gat_lp_st was called, else lower it
+    for weapon 18: raise the spin speed by 32 (max 512) if Gat_lp_st was called, else lower it
     by 8 (min 0), turn the part's Cdir_y by it and clear the request
 
     pEm    player work

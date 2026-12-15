@@ -50,6 +50,7 @@
 #include "PL\PL_ID.H"
 #include "SCE\SCE_FADE.H"
 #include "SCE\SCE_SND.H"
+#include "STAGE\STAGE.H"
 
 UCHAR Ending_inittbl_area_0[INIT_TBL_NUM * sizeof(SAVE_DATA)];    // INIT_TBL.DAT (savegame data) load area
 POLY_FT4 Ending_ft4_l[2][200];           // double-buffered textured quad pool
@@ -981,7 +982,7 @@ static VOID Ending_draw_score(VOID)
     UINT row_no;            // row counter while scanning Ending_glyph_idx_tbl for 0xFF row ends
     INT scroll_pos;         // pRec->colour after a fade step, tested against the end thresholds
     INT col_word;           // primitive colour word (RGBC)
-    INT rem_cnt;            // result records left to draw (starts at 0x21)
+    INT rem_cnt;            // result records left to draw (starts at 33)
     USHORT x_pos;           // draw x, advanced by each glyph's width
     ENDING_RESULT* pRec;    // current result record
     T_SPR_TBL* pGlyph;      // glyph metrics
@@ -992,7 +993,7 @@ static VOID Ending_draw_score(VOID)
     pRec = Ending_result_rec_tbl;
     tpage_ofs = 0x80;
     Ending_packet_ptr = Ending_ft4_l[G.Cbuf_id];
-    rem_cnt = 0x21;
+    rem_cnt = 33;
     do
     {
         rem_cnt = rem_cnt + -1;
@@ -1634,13 +1635,13 @@ static VOID Ending_next_set(VOID)
         do
         {
             cnt--;
-            pG->SaveData.Ex_rec[cnt].Chara_no = EX_CHARA_LEON;
+            pG->SaveData.Ex_rec[cnt].Chara_no = EX_PL_LEON;
             pG->SaveData.Ex_rec[cnt].Recorded = 0;
             pG->SaveData.Ex_rec[cnt].Time[0] = 0;
             pG->SaveData.Ex_rec[cnt].Time[1] = 0;
             pG->SaveData.Ex_rec[cnt].Time[2] = 0;
             pG->SaveData.Ex_run_time[cnt] = 0;
-            pG->Ex_battle.Rec[cnt].Chara_no = EX_CHARA_LEON;
+            pG->Ex_battle.Rec[cnt].Chara_no = EX_PL_LEON;
             pG->Ex_battle.Rec[cnt].Recorded = 0;
             pG->Ex_battle.Rec[cnt].Time[0] = 0;
             pG->Ex_battle.Rec[cnt].Time[1] = 0;
@@ -1655,7 +1656,7 @@ static VOID Ending_next_set(VOID)
     {
         if (SysFlag(SYS_4TH_SURVIVOR))
         {
-            pG->SaveData.Stage_no = 2;
+            pG->SaveData.Stage_no = STAGE_3;
             pG->SaveData.Room_no = 4;
             pG->Next_cut_no = 3;
             pG->SaveData.Cut_no = 3;
@@ -1688,7 +1689,7 @@ static VOID Ending_next_set(VOID)
                 pG->SaveData.Room_no = 4;
                 pG->Player.Pos_x = -17920;
                 pG->Player.Pos_z = -21722;
-                pG->SaveData.Stage_no = 0;
+                pG->SaveData.Stage_no = STAGE_1;
                 pG->Next_cut_no = 0;
                 pG->SaveData.Cut_no = 0;
                 pG->Player.Pos_y = 0;
@@ -1698,7 +1699,7 @@ static VOID Ending_next_set(VOID)
             {
                 pG->Player.Pos_x = 18802;
                 pG->Player.Pos_z = -3164;
-                pG->SaveData.Stage_no = 0;
+                pG->SaveData.Stage_no = STAGE_1;
                 pG->SaveData.Room_no = 0;
                 pG->Next_cut_no = 0;
                 pG->SaveData.Cut_no = 0;
@@ -2010,11 +2011,11 @@ top:
                     {
                         if (Ending_ex_req != 0)
                         {
-                            Ending_scroll_step_0 = 0x80;
+                            Ending_scroll_step_0 = 128;
                         }
                         else
                         {
-                            Ending_scroll_step_0 = 0x400;
+                            Ending_scroll_step_0 = 1024;
                         }
                     }
                     Ending_msg_state_tbl0 = 5;
@@ -2073,7 +2074,7 @@ out:
 
 static VOID Ending_moji_draw(VOID)
 {
-    LONG rem_cnt;               // stat records left to draw (starts at 0xC)
+    LONG rem_cnt;               // stat records left to draw (starts at 12)
     ENDING_STAT_REC* pStat;     // current stat record
     POLY_FT4* pPrim;            // next primitive slot
     T_PSPR_TBL* pGlyph;         // glyph metrics
@@ -2084,7 +2085,7 @@ static VOID Ending_moji_draw(VOID)
     UCHAR u_end;                // glyph's right texel u
     UCHAR v_end;                // glyph's bottom texel v
 
-    rem_cnt = 0xC;
+    rem_cnt = 12;
     pPrim = Ending_ft4_l[G.Cbuf_id];
     pStat = (ENDING_STAT_REC*)Ending_stat_work;
     do

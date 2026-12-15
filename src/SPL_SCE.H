@@ -242,7 +242,7 @@ static VOID Spl_sce20(register ENEMY_WORK* pEm);
 static VOID Spl_sce_mv00(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    while pEm's heading is more than 0x15E from the direction to Dest, turns toward it by
+    while pEm's heading is more than 350 from the direction to Dest, turns toward it by
     Sce_free0, plays the motion and footstep sounds and returns 0; else returns 1. does
     not change the position
 
@@ -265,13 +265,13 @@ static UCHAR Spl_sce_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register
 static UCHAR Spl_sce_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    while pEm's heading is more than 0x80 from the angle Dest_x, turns toward it by the
+    while pEm's heading is more than 128 from the angle Dest_x, turns toward it by the
     step Dest_z, plays the motion and footstep sounds and returns 0; else returns 1
 
     pEm       enemy to move
     Kan       joint table address passed to Joint_move
     Seq       sequence table address passed to Joint_move
-    returns   0 while turning, 1 once within 0x80 of the angle
+    returns   0 while turning, 1 once within 128 of the angle
  */
 static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 

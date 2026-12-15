@@ -12,6 +12,7 @@
 #include "EM\EM_BE.H"
 #include "PL\PL_BE.H"
 #include "TYPES.H"
+#include <GTEMAC.H>
 #include <INLINE_C.H>
 #include <LIBETC.H>
 #include <LIBGPU.H>
@@ -29,11 +30,13 @@
 #include "SUB.H"
 #include "MATRIX.H"
 #include "LIB\DIV_CK.H"
+#include "LIB\GTE_OPS.H"
 #include "FLAG\FLAG_ANIM.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_SYSTEM.H"
 #include "INPUT\PAD_DEF.H"
 #include "SCE\SCE_OM.H"
+#include "STAGE\STAGE.H"
 
 #define PKT_GET8(p)     (*(CHAR*)(p))                                                                 // signed byte of a packet (UV, CLUT, tpage fields)
 #define PKT_SET8(p, v)  (*(CHAR*)(p) = (CHAR)(v))                                                     // stores that byte
@@ -527,7 +530,7 @@ VOID Tex_Ani_move(TEX_MOVE_DATA* T_data, TEX_MOVE_SEQ* T_seq, DR_MOVE* Prim, UCH
             Off_v = 0x100;
         }
         Tpage <<= 6;
-        Rect.x = (USHORT)Td->Mo_u + (SHORT)(Tpage + (USHORT)Td->Moto_tpage * 0x40);
+        Rect.x = (USHORT)Td->Mo_u + (SHORT)(Tpage + (USHORT)Td->Moto_tpage * 64);
         Rect.y = (USHORT)Td->Mo_v + (SHORT)Off_v;
         Rect.w = (SHORT)Td->Mo_w;
         Rect.h = (SHORT)Td->Mo_h;
@@ -588,15 +591,15 @@ VOID Kage_work_init(VOID)
         *(ULONG*)&p->r0 = 0x808080;
         SetPolyFT4(p);
         SetSemiTrans(p, 1);
-        Vram_id = GetTPage(1, 2, (pTpage[0] - 0xE) * 0x40, 0x100);
+        Vram_id = GetTPage(1, 2, (pTpage[0] - 14) * 64, 256);
         p->tpage = Vram_id;
-        Vram_id = GetClut(0, pTpage[1] + 0x1E2);
+        Vram_id = GetClut(0, pTpage[1] + 482);
         p->clut = Vram_id;
         p->u0 = 0x62;  p->v0 = 0xE1;
         p->u1 = 0x7E;  p->v1 = 0xE1;
         p->u2 = 0x62;  p->v2 = 0xFF;
         p->u3 = 0x7E;  p->v3 = 0xFF;
-        Memcpy(&pK->Prim[1], p, 0x28);
+        Memcpy(&pK->Prim[1], p, 40);
         pK++;
         i--;
     } while (i != 0);
@@ -624,7 +627,7 @@ VOID Kage_work_set(ULONG* pK, ULONG Off, ULONG Half, ULONG Color, VECTOR* pPos)
 
     // first free slot; Left_cnt reaches 0 when all 50 are in use
     pKw = G.Kage;
-    Left_cnt = 0x32;
+    Left_cnt = 50;
     while (pKw->Be_flg != 0)
     {
         Left_cnt--;
@@ -1242,7 +1245,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
     SHORT Sin_y;           // pPm's root Cdir_y
     ENEMY_WORK* pEm;       // look-at target (pPm->pEnemy_neck)
     VECTOR V_point;        // look-at point: the target's neck, or a custom point
-    LONG yaw_base;         // YAW_TURN_AWAY retarget: Cdir_y + 0x80
+    LONG yaw_base;         // YAW_TURN_AWAY retarget: Cdir_y + 128
     LONG yaw_offset;       // YAW_TURN_AWAY retarget: Neck_point_y - yaw_base
     LONG mirror_yaw;       // YAW_TURN_AWAY retarget: Sin_y - yaw_offset
 
@@ -1292,7 +1295,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
         if (pPm->Neck_point_z == 0)
         {
             pPm->Neck_point_z = 1;
-            pPm->Neck_point_y = Sin_y + (PartsNeck(pP_ptr)->L_rot_y + (SHORT)(Cdir_y - 0x80));
+            pPm->Neck_point_y = Sin_y + (PartsNeck(pP_ptr)->L_rot_y + (SHORT)(Cdir_y - 128));
         }
         Rot.vy = pPm->Neck_point_y;
     }
@@ -1360,7 +1363,7 @@ void Rot_neck(ENEMY_WORK* pPm, SHORT Cdir_y)
             do
             {
                 yaw_offset = pPm->Neck_point_y;
-                yaw_base += 0x80;
+                yaw_base += 128;
                 yaw_offset -= yaw_base;
             } while (0);
             do
@@ -1670,7 +1673,7 @@ VOID Op_PartsSort00(ENEMY_WORK* pEm)
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, pTmp_m);
     rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
     pP_ptr->Cdir_z &= ANGLE_MASK;
-    Kami_rot05(pKami_parts, pTmp_m, 400, 0, 0x28, 4, 0, 400, 0, 0x18, 4, 0, rot_y);
+    Kami_rot05(pKami_parts, pTmp_m, 400, 0, 40, 4, 0, 400, 0, 24, 4, 0, rot_y);
 }
 
 VOID Op_PartsSort05(ENEMY_WORK* pEm)
@@ -1700,10 +1703,10 @@ VOID Op_PartsSort05(ENEMY_WORK* pEm)
         rot_y = PartsNeck(pP_ptr8)->N_rot_y + rot_y;
     }
     now_y = (INT)rot_y;
-    Kami_rot05(pKami_parts, &pP_ptr8->Workm, 400, 100, 0x28, 2, 0, 400, 100, 0x18, 4, 0, now_y);
-    Kami_rot05(pKami_parts + 1, &pKami_parts->Workm, 0x15E, 0, 0x30, 4, 0x96, 0x96, 0, 0x18, 6, 0, now_y);
-    Kami_rot05(pKami_parts + 2, &pKami_parts[1].Workm, 300, 0, 0x30, 4, 0, 0x96, 0, 0x18, 6, 0, now_y);
-    Kami_rot05(pKami_parts + 3, &pKami_parts[2].Workm, 0xFA, 0, 0x30, 4, 0, 100, 0, 0x18, 6, 0, now_y);
+    Kami_rot05(pKami_parts, &pP_ptr8->Workm, 400, 100, 40, 2, 0, 400, 100, 24, 4, 0, now_y);
+    Kami_rot05(pKami_parts + 1, &pKami_parts->Workm, 350, 0, 48, 4, 150, 150, 0, 24, 6, 0, now_y);
+    Kami_rot05(pKami_parts + 2, &pKami_parts[1].Workm, 300, 0, 48, 4, 0, 150, 0, 24, 6, 0, now_y);
+    Kami_rot05(pKami_parts + 3, &pKami_parts[2].Workm, 250, 0, 48, 4, 0, 100, 0, 24, 6, 0, now_y);
 }
 
 VOID Op_PartsSort06(ENEMY_WORK* pEm)
@@ -1723,7 +1726,7 @@ VOID Op_PartsSort06(ENEMY_WORK* pEm)
     CompM((MATRIX*)pEm->M, (MATRIX*)pP_ptr->M, &pP_ptr->Workm);
     rot_y = pEm->Cdir_y + pP_ptr->Cdir_y;
     pP_ptr->Cdir_z &= ANGLE_MASK;
-    Kami_rot05(pKami_parts, &pP_ptr->Workm, 400, 100, 0x30, 4, 0, 0x32, 0, 0x30, 6, 0, rot_y);
+    Kami_rot05(pKami_parts, &pP_ptr->Workm, 400, 100, 48, 4, 0, 50, 0, 48, 6, 0, rot_y);
 }
 
 void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHORT air_u, SHORT z_under, SHORT jyu_x, SHORT mg_x, SHORT ow_x, SHORT air_u_x, SHORT x_under, SHORT now_y)
@@ -1751,10 +1754,7 @@ void Kami_rot05(PARTS_W* pP_ptr, MATRIX* opw, SHORT jyu, SHORT mg, SHORT ow, SHO
     Wm = &pP_ptr->Workm;
     *(LONG*)&Sv.vx = (ULONG)(USHORT)jyu << 16;
     Sv.vz = 0;
-    gte_SetRotMatrix(&M1);
-    gte_ldv0(&Sv);
-    gte_rtv0();
-    gte_stlvnl(&Pa);
+    gte_ApplyMatrix(&M1, &Sv, &Pa);
 
     // second lag offset: (0, jyu_x, 0) through the same rotation
     Sv.vy = jyu_x;
@@ -1922,17 +1922,17 @@ VOID Rbj_set(VOID)
                 // Leon and Chris take the first record bit, Claire and Ada the second
                 switch (G.SaveData.Player_life)
                 {
-                case EX_CHARA_LEON:
-                case EX_CHARA_CHRIS:
-                    if ((Flg_bits & 1) != 0)
+                case EX_PL_LEON:
+                case EX_PL_CHRIS:
+                    if ((Flg_bits & RBJ_CH_PL0) != 0)
                     {
                         G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
                         G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
                     }
                     break;
-                case EX_CHARA_CLAIRE:
-                case EX_CHARA_ADA:
-                    if ((Flg_bits & 2) != 0)
+                case EX_PL_CLAIRE:
+                case EX_PL_ADA:
+                    if ((Flg_bits & RBJ_CH_PL1) != 0)
                     {
                         G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
                         G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
@@ -1944,13 +1944,13 @@ VOID Rbj_set(VOID)
             }
             else if (StatFlag(STAT_4TH_SURVIVOR))
             {
-                if ((INT)Flg_bits < 0)
+                if ((Flg_bits & RBJ_4TH_SURVIVOR) != 0)
                 {
                     G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
                     G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
                 }
             }
-            else if ((Flg_bits & 1) != 0)
+            else if ((Flg_bits & RBJ_PLAYER) != 0)
             {
                 G.Player.pRoom_kan_t_ptr = pRbj_rec + 1;
                 G.Player.pRoom_seq_t_ptr = (ULONG*)((INT)pRbj + *pSeq_ofs);
@@ -1960,7 +1960,7 @@ VOID Rbj_set(VOID)
             {
                 do
                 {
-                    if ((Flg_bits & 1) != 0)
+                    if ((Flg_bits & RBJ_ENEMY) != 0)
                     {
                         pEm = G.pEnemy[(Em_no & 0xFF) + 1];
                         if ((pEm->Be_flg & EM_BE_ENABLED) != 0)
@@ -1982,7 +1982,7 @@ VOID Rbj_set(VOID)
 
 VOID Em_dead_flg_on(ENEMY_WORK* pEm)
 {
-    if (G.SaveData.Stage_no >= 3)
+    if (G.SaveData.Stage_no >= STAGE_4)
     {
         Flg_on(G.SaveData.Enemy_flg2, pEm->Em_set_flg);
     }
@@ -2340,8 +2340,7 @@ VOID Aida_Jh_sort(ENEMY_WORK* pEm)
     Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
     if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
     {
-        gte_SetRotMatrix((MATRIX*)&M);
-        gte_SetTransMatrix((MATRIX*)&M);
+        gte_SetRotTransMatrix((MATRIX*)&M);
         gte_SetLightMatrix((MATRIX*)m2);
         pP_ptr = pEm->pSin_parts_ptr;
         rgb   = pP_ptr->Poly_rgb;
@@ -2422,8 +2421,7 @@ VOID Jh_sort(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         Hit_flg = Hit_ck_point4((VECTOR*)&pEm->Pos_x, G.Cccut);
         if ((Hit_flg != 0) && (pEm->Be_flg & DISP_OFF) == 0)
         {
-            gte_SetRotMatrix((MATRIX*)&M);
-            gte_SetTransMatrix((MATRIX*)&M);
+            gte_SetRotTransMatrix((MATRIX*)&M);
             gte_SetLightMatrix((MATRIX*)m2);
             rgb = pP_ptr->Poly_rgb;
             tmd2 = pP_ptr->pPacket2;

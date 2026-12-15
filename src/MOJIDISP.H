@@ -35,6 +35,29 @@
 #define BRANCH_SE           (1 << 6)        // confirm plays a sound
 #define BRANCH_AT_TEXT_END  (1 << 7)        // entries drawn where the text ended; else on the second text line from the table's Mess_ofs
 
+#define MSG_OP_GLYPH_EE         0xEE    // text code: the next byte is a glyph of set 0xEE
+#define MSG_OP_GLYPH_EF         0xEF    // the next byte is a glyph of set 0xEF
+#define MSG_OP_GLYPH_F0         0xF0    // the next byte is a glyph of set 0xF0
+#define MSG_OP_FIRST            0xEE    // lowest control code; smaller non-zero bytes are glyphs
+#define MSG_OP_NO_GLYPH         0xF5    // nothing drawn
+#define MSG_OP_HALF_SPACE       0xF6    // half a cell of space (Mess_print)
+#define MSG_OP_NAME_END         0xF7    // end of an item name
+#define MSG_OP_ITEM             0xF8    // item name; operand: item id, 0 = Moji.Mess_item
+#define MSG_OP_COLOR            0xF9    // operand: text colour
+#define MSG_OP_SPEED            0xFA    // operand: character delay * 2; 0: skip to the next SPEED code, whose operand follows
+#define MSG_OP_BRANCH           0xFB    // choice; operand: branch byte, BRANCH_*
+#define MSG_OP_NEWLINE          0xFC    // next line
+#define MSG_OP_PAGE             0xFD    // next page; operand: pause length, 0 = wait for confirm
+#define MSG_OP_END              0xFE    // end of message; operand: close delay, 0 = wait for a button
+
+#define MESS_R0_INIT            0       // MOJIDISP Mess_r_no0: set up the message
+#define MESS_R0_TEXT            1       // reveal the text
+#define MESS_R0_KEY_WAIT        2       // page end, wait for confirm
+#define MESS_R0_PAUSE           3       // page end, timed pause
+#define MESS_R0_BRANCH          4       // choice
+#define MESS_R0_END_KEY         5       // message end, wait for confirm or cancel
+#define MESS_R0_END_TIMED       6       // message end, close after a delay
+
 #define MESS_POS(x, y)      ((x) | ((y) << 16))    // Mess_set Pos_xy: left x, top y; used only without a MESS_PRESET_*
 
 #define MESS_PRESET_MASK    (3 << 8)        // Mess_set Attr bits 8-9: preset sets position and draw attribute, Pos_xy ignored
@@ -50,8 +73,6 @@
 #define MESS_SRC_PTR        (3 << 10)       // text pointer
 #define MESS_ATTR_SEL_SE    (1 << 13)       // confirming a branch choice plays a sound
 #define MESS_ATTR_SPEEDUP   (1 << 15)       // holding confirm or cancel speeds up the text
-
-#define MESS_ATTR_STATUS    (MESS_ATTR_SPEEDUP | MOJI_PROPORTIONAL | MESS_ATTR_SEL_SE | MESS_SRC_SUB)    // Mess_set Attr of the status screens' item messages
 
 #define MessageSet(x, y, attr, no, stop)    Mess_set(MESS_POS(x, y), attr, no, stop)    // Mess_set with x, y as position
 
@@ -272,8 +293,8 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 
 /*
     14-dot counterpart of moji_trans_8: a character code selects its cell in an
-    18-column sheet; MOJI_PROPORTIONAL spaces codes 0x24-0x7A through Prop_tbl
-    (indexed from 0x24) and spaces. With LOCALE_TEX_PAL the cells are 8 pixels
+    18-column sheet; MOJI_PROPORTIONAL spaces codes 36-122 through Prop_tbl
+    (indexed from 36) and spaces. With LOCALE_TEX_PAL the cells are 8 pixels
     wide and MOJI_PROPORTIONAL is ignored.
 
     pBuff0    packet attribute halfword
@@ -284,12 +305,12 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji);
 
 /*
-    clears the 0x300-byte Moji_buff and resets its write pointer
+    clears the 768-byte Moji_buff and resets its write pointer
  */
 VOID Moji_buff_init(VOID);
 
 /*
-    sets up every draw mode pair (texture pages at x 0x300 and 0x340, y 0x100)
+    sets up every draw mode pair (texture pages at x 768 and 832, y 256)
     and the tag and colour/code words of all glyph sprites, then calls
     Moji_buff_init and Moji_mode_init
  */

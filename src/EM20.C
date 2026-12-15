@@ -290,13 +290,13 @@ static CODE_PTR em20_move_tbl[17] =
 // Yori_fx and Yori_fz offsets, by Rnd() & 7
 static LONG yori_ofs[8] =
 {
-    0x400,     // 0 //
+    1024,      // 0 //
     0,         // 1 //
-    -0x200,    // 2 //
+    -512,      // 2 //
     0,         // 3 //
-    -0x400,    // 4 //
+    -1024,     // 4 //
     0,         // 5 //
-    0x200,     // 6 //
+    512,       // 6 //
     0          // 7 //
 };
 
@@ -424,14 +424,14 @@ static CODE_PTR dmg_nml_tbl[5] =
 // random offset of the knockback direction in Timer0, by Rnd() & 7
 static SHORT dir_hosei[8] =
 {
-    0x80,      // 0 //
-    -0xC0,     // 1 //
-    -0x80,     // 2 //
-    0xC0,      // 3 //
-    -0x100,    // 4 //
-    0x100,     // 5 //
-    0x100,     // 6 //
-    -0x100     // 7 //
+    128,       // 0 //
+    -192,      // 1 //
+    -128,      // 2 //
+    192,       // 3 //
+    -256,      // 4 //
+    256,       // 5 //
+    256,       // 6 //
+    -256       // 7 //
 };
 
 // Routine_2 dispatch for Em20_Dmg_combo
@@ -656,10 +656,10 @@ static VOID Em20_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = &pEm->pSin_parts_ptr[i];
         PartsNeck(pP_ptr)->N_rot_y = 0;
         PartsNeck(pP_ptr)->N_rot_z = 0;
-        PartsNeck(pP_ptr)->Add_dir_y = 0x20;
+        PartsNeck(pP_ptr)->Add_dir_y = 32;
         PartsNeck(pP_ptr)->Add_dir_z = 0;
-        PartsNeck(pP_ptr)->L_rot_y = 0x180;
-        PartsNeck(pP_ptr)->L_rot_z = 0x80;
+        PartsNeck(pP_ptr)->L_rot_y = 384;
+        PartsNeck(pP_ptr)->L_rot_z = 128;
     }
 
     pEm->Spd_x = 0;
@@ -770,7 +770,7 @@ static ULONG Em20_rndwalk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM20_WANDER_AREA:
         ck = Root_ck(pEm, 0, pFp->Area_keep, 1);
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
         Add_speedXZ(pEm, 0);
         if (!(pEm->Sca_info & SCA_HIT_SOLID))
         {
@@ -843,7 +843,7 @@ static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     targ.vy = pTg->Pos_y;
     targ.vz = pTg->Pos_z + ((EM20_FREE*)EmFree(pEm))->Yori_fz;
     Root_ck(pEm, &targ, 0, 0);
-    d = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+    d = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 16);
     pEm->Cdir_y += d;
     Add_speedXZ(pEm, 0);
 
@@ -856,7 +856,7 @@ static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer2 += 20;
         }
 
-        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 0x80) && pEm->L_pl > 600)
+        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 128) && pEm->L_pl > 600)
         {
             pEm->Routine_1 = EM20_R1_ATTACK;
             *(USHORT*)&pEm->Routine_2 = RNO_INIT;
@@ -869,7 +869,7 @@ static VOID Em20_Move_yori(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer2--;
         }
 
-        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 0x80) && (G.Room_player_flg & ROOM_PF_LOUD_STEP))
+        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 128) && (G.Room_player_flg & ROOM_PF_LOUD_STEP))
         {
             pEm->Timer2 += 20;
         }
@@ -924,7 +924,7 @@ static VOID Em20_Mv_run00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg &= ~EM_BE_HIT_PART2;
     pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
 
-    ((EM20_FREE*)EmFree(pEm))->Dash_turn = 0x60;
+    ((EM20_FREE*)EmFree(pEm))->Dash_turn = 96;
     if (Ck_em_id(pEm, 0, 0x20, 0))
     {
         ((EM20_FREE*)EmFree(pEm))->Dash_turn = dash_turn_rnd[Rnd() & 7];
@@ -1027,7 +1027,7 @@ static VOID Em20_Mv_run20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pTg = Get_target_pl(pEm);
     Root_ck(pEm, &pTg->Pos_x, 0, 0);
-    dir = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 0x60);
+    dir = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 96);
 
     Add_speedXZ(pEm, -pEm->Timer0);
     Set_run_motion(pEm, dir);
@@ -1073,8 +1073,8 @@ static VOID Em20_Mv_run30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     ck = Root_ck(pEm, 0, pFp->Area_keep, 1);
 
-    d0 = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 0x40);
-    d1 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_y, 0x80);
+    d0 = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 64);
+    d1 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_y, 128);
 
     if (pEm->Timer1)
     {
@@ -1135,19 +1135,19 @@ static VOID Em20_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Routine_3 = EM20_WINDUP_RUN;
 
-        Jump_set(pEm, 0x41, -0x118);
+        Jump_set(pEm, 65, -280);
 
         pEm->Neck_flg |= NECK_FLG_LOCK_BODY_YAW;
 
         if (pEm->Move_no == EM20_MOT_RUN_TURN_P)
         {
-            pEm->Cdir_y -= 0x20;
+            pEm->Cdir_y -= 32;
         }
         else
         {
             if (pEm->Move_no == EM20_MOT_RUN_TURN_N)
             {
-                pEm->Cdir_y += 0x20;
+                pEm->Cdir_y += 32;
             }
         }
     }
@@ -1160,7 +1160,7 @@ static VOID Em20_Mv_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM20_ATCK_FLIGHT, RNO_INIT);
 
-        pEm->Spd_x = 0x118;
+        pEm->Spd_x = 280;
         ((EM20_FREE*)EmFree(pEm))->Jump_flg = 1;
         ((EM20_FREE*)EmFree(pEm))->Bang_ok = 1;
 
@@ -1277,7 +1277,7 @@ static LONG Em20_Mv_jump20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     else
     {
         Add_speedXZ(pEm, 0);
-        Rate_speed_down(pEm, 0x40, 240);
+        Rate_speed_down(pEm, 64, 240);
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
@@ -1336,8 +1336,8 @@ static VOID Em20_Mv_atck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Timer0 < ANGLE_180)
     {
-        pEm->Cdir_y += 0x80;
-        pEm->Timer0 += 0x80;
+        pEm->Cdir_y += 128;
+        pEm->Timer0 += 128;
     }
 }
 
@@ -1471,7 +1471,7 @@ static VOID Em20_Move_back(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         Add_speedXZ(pEm, ANGLE_180);
-        Goto00(pEm, pTg->Pos_x, pTg->Pos_z, 0x40);
+        Goto00(pEm, pTg->Pos_x, pTg->Pos_z, 64);
     }
 
     if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400))
@@ -1736,9 +1736,9 @@ static VOID Em20_Move_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM20_DIED_WALK:
         Root_ck(pEm, &pTg->Pos_x, 0, 0);
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
         Add_speedXZ(pEm, 0);
-        if ((!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 0x100) && pEm->L_pl < 2500) || pEm->At_em_no != 0xFF)
+        if ((!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 256) && pEm->L_pl < 2500) || pEm->At_em_no != 0xFF)
         {
             pEm->Routine_2 = EM20_DIED_STAND;
             SetMove(pEm, 0, 0, 15);
@@ -1888,7 +1888,7 @@ static VOID Em20_mv_house10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Spd_x = 240;
         pEm->Timer0 = em20_time_tbl01[Rnd() & 7];
-        pEm->Timer1 = (Rnd() & 1) ? 0x7F : -0x7F;
+        pEm->Timer1 = (Rnd() & 1) ? 127 : -127;
         if (Rnd() & 1)
         {
             pEm->Timer1 = -pEm->Timer1;
@@ -1956,7 +1956,7 @@ static VOID Em20_Mv_rush00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM20_RUSH_SET:
         pEm->Routine_3 = EM20_RUSH_WINDUP;
-        Jump_set(pEm, 0x41, -0x140);
+        Jump_set(pEm, 65, -320);
         pEm->Neck_flg &= ~NECK_FLG_LOCK_BODY_YAW;
 
     case EM20_RUSH_WINDUP:
@@ -1968,7 +1968,7 @@ static VOID Em20_Mv_rush00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM20_RUSH_FLIGHT, RNO_INIT);
 
-            pEm->Spd_x = 0x118;
+            pEm->Spd_x = 280;
             ((EM20_FREE*)EmFree(pEm))->Jump_flg = 1;
             Snd_se_enem(3, pEm);
         }
@@ -2073,8 +2073,8 @@ static VOID Em20_Mv_bodyatck30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Timer0 < ANGLE_90)
     {
-        pEm->Cdir_y += 0x100;
-        pEm->Timer0 += 0x100;
+        pEm->Cdir_y += 256;
+        pEm->Timer0 += 256;
     }
 }
 
@@ -2089,7 +2089,7 @@ static VOID Em20_Mv_jumpin00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Routine_3 = EM20_JUMPIN_WINDUP;
 
-        Jump_set(pEm, 0x41, -0x140);
+        Jump_set(pEm, 65, -320);
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
         pEm->Neck_flg &= ~NECK_FLG_LOCK_BODY_YAW;
         pEm->Be_flg |= SC_AT;
@@ -2102,7 +2102,7 @@ static VOID Em20_Mv_jumpin00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!--pEm->Timer0)
     {
         *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM20_RUSH_FLIGHT, RNO_INIT);
-        pEm->Spd_x = 0x118;
+        pEm->Spd_x = 280;
         ((EM20_FREE*)EmFree(pEm))->Jump_flg = 1;
         Snd_se_enem(3, pEm);
     }
@@ -2182,7 +2182,7 @@ static VOID Em20_Dmg_nml00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pFp->Em_next = 0;
     ((EM20_FREE*)EmFree(pEm))->Combo_flg = 1;
     SetMove(pEm, 17, 0, 7);
-    pEm->Timer1 = 0x200;
+    pEm->Timer1 = 512;
 
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
 
@@ -2198,7 +2198,7 @@ static VOID Em20_Dmg_nml10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (pEm->Pos_y >= pEm->Ground)
     {
         pEm->Pos_y = pEm->Ground;
-        pEm->Timer1 = 0x200;
+        pEm->Timer1 = 512;
         ((EM20_FREE*)EmFree(pEm))->Jump_flg = 0;
         ((EM20_FREE*)EmFree(pEm))->Em_next = 1;
         Set_dmghit(pEm, 0);
@@ -2247,7 +2247,7 @@ static VOID Em20_Dmg_nml20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         case EM20_DOWN_LIE:
             pEm->Routine_3 = EM20_DOWN_RISE;
             SetMove(pEm, 7, 0, 15);
-            pEm->Timer1 = 0x100;
+            pEm->Timer1 = 256;
             break;
 
         case EM20_DOWN_RISE:
@@ -2363,8 +2363,8 @@ static VOID Em20_Dmg_combo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (!pEm->Routine_3)
     {
         pEm->Routine_3 = EM20_CMB_MOVED;
-        Add_speedXZ(pEm, pEm->Timer0 + (Rnd() << 1) - 0x100, 0);
-        pEm->Cdir_y += (Rnd() & 0xFF) - 0x80;
+        Add_speedXZ(pEm, pEm->Timer0 + (Rnd() << 1) - 256, 0);
+        pEm->Cdir_y += (Rnd() & 0xFF) - 128;
     }
 
     Em20_Dmg_nml10(pEm, Kan, Seq);
@@ -2382,7 +2382,7 @@ static VOID Em20_Dmg_combo20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (!pEm->Routine_3)
         {
             pEm->Routine_3 = EM20_CMB_TURNED;
-            pEm->Cdir_y += (Rnd() & 0xFF) - 0x80;
+            pEm->Cdir_y += (Rnd() & 0xFF) - 128;
         }
     }
 
@@ -2405,7 +2405,7 @@ static VOID Em20_Dmg_combo30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Spd_x = 40;
             Add_speedXZ(pEm, pEm->Timer0);
-            pEm->Cdir_y += (Rnd() & 0xFF) - 0x80;
+            pEm->Cdir_y += (Rnd() & 0xFF) - 128;
         }
     }
 
@@ -2491,8 +2491,8 @@ static VOID Em20_Dmg_nml2_00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if ((pEm->Be_flg & (EM_BE_HIT_PART1 | EM_BE_HIT_PART2)) && !((EM20_FREE*)EmFree(pEm))->Jump_flg)
     {
         ((EM20_FREE*)EmFree(pEm))->Jump_flg = 1;
-        pEm->Spd_y = -0x8C;
-        pEm->Spd_x = 0xF0;
+        pEm->Spd_y = -140;
+        pEm->Spd_x = 240;
     }
     Em20_Dmg_nml00(pEm, Kan, Seq);
 }
@@ -2930,7 +2930,7 @@ static LONG Atck_range_ck(ENEMY_WORK* pEm)
     dist = (pFp->Target_pl) ? SplDist(pEm) : pEm->L_pl;
     if (dist < 4000 && pTg->nFloor == pEm->nFloor)
     {
-        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 0x100))
+        if (!Dir_pos_ck(&pEm->Pos_x, &pTg->Pos_x, pEm->Cdir_y, 256))
         {
             if (pTg->Damage_cnt & DAMAGE_CNT_HOLD)
             {

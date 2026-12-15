@@ -53,9 +53,24 @@
 #define XA_RTN_PLAY         2   // Xa_control_play: playing
 #define XA_RTN_END          3   // Xa_control_end: stop the drive, then XA_RTN_STOP
 
+#define XA_SEG_CHAN         0   // XA segment table entry: channel
+#define XA_SEG_START        1   // start, in XA_SEG_UNIT sectors
+#define XA_SEG_LEN          2   // length, in XA_SEG_UNIT sectors
+#define XA_SEG_WORDS        3   // USHORTs per entry
+#define XA_SEG_UNIT         16  // sectors per unit of start and length
+#define XA_END_MARGIN       30  // sectors End_sector stops short of the segment end
+
 #define CD_TYPE_XA          0   // Cd.Type, Xa_play: XA audio, nothing for Cd_ready_cb to copy
 #define CD_TYPE_DIRECT      1   // Cd_read: sectors are copied to Read_adr
 #define CD_TYPE_RING        2   // Cd_read_s: sectors are copied to the ring slots at Buff_adr
+
+#define CD_RAMP_DOWN        0   // Change_volume: from Cd.Vol down to 0
+#define CD_RAMP_UP          1   // from 0 up to Cd.Vol (any nonzero value)
+
+#define CD_MONO             0   // Cd.Stereo_flg, Cd_set_stereo mode (any value but CD_STEREO)
+#define CD_STEREO           1
+
+#define CD_SUM_STEP         512 // bytes between the words XORed into Cd.Sum
 
 #define CD_SUM_CHECK        0   // Cd.Check_sum_flg: verify the checksum (the value outside the background image read)
 #define CD_SUM_IGNORE       1   // accept a mismatch (nothing sets it)
@@ -88,7 +103,7 @@ typedef struct CD
     UCHAR Status;                       // CD_STATUS_*
     UCHAR Result[12];                   // [0..7] last callback result; [5..8] read as a DslLOC by Xa_ready_cb
     UCHAR Param[4];                     // not used
-    UCHAR Work_buf[2048];               // sector read scratch buffer
+    UCHAR Work_buf[CD_SECTOR];          // sector read scratch buffer
     DslFILTER Filter;                   // XA channel filter
     DslATV Cdvol;                       // CD audio mix levels
     ULONG Vol;                          // CD mix volume used by Cd_set_stereo/Change_volume, 120 after Cd_init
@@ -96,7 +111,7 @@ typedef struct CD
     UCHAR Read_ctr;                     // ring-buffer write head (sector intake)
     UCHAR Write_ctr;                    // ring-buffer read head (SPU output)
     UCHAR First_flg;                    // 0 until the first ring slot is consumed
-    UCHAR Stereo_flg;                   // 1=stereo output, 0=mono
+    UCHAR Stereo_flg;                   // CD_STEREO or CD_MONO
     UCHAR Ring_status[CD_RING_BUFFERS]; // per-slot state, CD_RING_EMPTY or CD_RING_FULL
     USHORT Ring_size[CD_RING_BUFFERS];  // byte count of data in each ring slot
 } CD;
@@ -125,9 +140,9 @@ VOID Cd_system_control(VOID);
     start XA playback of one segment and queue the CD-ROM commands; sets
     STAT_VOICE_OVER and ramps the volume up
 
-    mode      0 = XA file Xa_no[Stage_no + 1] with table G.pXa_sector
-                  (Stage_no 7: Xa_no[8] with Xa_sector08)
-              nonzero = Xa_no[0] with Xa_sector00
+    mode      XA_MODE_STAGE: XA file Xa_no[Stage_no + 1] with table G.pXa_sector
+                  (STAGE_8: Xa_no[8] with Xa_sector08)
+              XA_MODE_OTHER (any nonzero): Xa_no[0] with Xa_sector00
     no        segment index in the table; an entry is {channel, start, length},
               start and length in units of 16 sectors, the channel is also added
               to the sector position, the end is set 30 sectors short of the segment end
@@ -237,7 +252,7 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result);
 /*
     select stereo or mono output, then apply the current Cd.Vol
 
-    mode      1 = stereo, anything else = mono
+    mode      CD_STEREO; anything else (CD_MONO) = mono
  */
 VOID Cd_set_stereo(ULONG mode);
 
@@ -252,7 +267,8 @@ VOID Set_volume(ULONG vol);
 /*
     ramp the CD mix volume in steps without delay; Cd.Vol is not changed
 
-    mode      nonzero = from 0 up to Cd.Vol, 0 = from Cd.Vol down to 0
+    mode      CD_RAMP_UP (any nonzero): from 0 up to Cd.Vol
+              CD_RAMP_DOWN: from Cd.Vol down to 0
  */
 VOID Change_volume(ULONG mode);
 

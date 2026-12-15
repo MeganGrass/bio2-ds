@@ -157,7 +157,7 @@ VOID Result_score_main(VOID)
         Snd_bgm_fade_ON(0x5A, 0x18);
         FadeSet(0, FADE_BLEND_SUB, 1024, FADE_MASK_RGB, 1);
         Result_ctl.Sel = RESULT_SEL_BGM_END;
-        Result_ctl.Timer = 0x5A;
+        Result_ctl.Timer = 90;
     }
 }
 
@@ -384,12 +384,12 @@ VOID Result_moji_draw(VOID)
                 pPrim->y0 = y;
                 pPrim->u0 = pGlyph[0];
                 pPrim->v0 = pGlyph[1];
-                pPrim->clut = GetClut(0, 0x1FB);
+                pPrim->clut = GetClut(0, 507);
                 pPrim->x1 = x2;
                 pPrim->y1 = y;
                 pPrim->u1 = u2;
                 pPrim->v1 = pGlyph[1];
-                pPrim->tpage = GetTPage(1, 0, 0x140, 0x100);
+                pPrim->tpage = GetTPage(1, 0, 320, 256);
                 pPrim->x2 = x;
                 pPrim->y2 = y2;
                 pPrim->u2 = pGlyph[0];
@@ -563,19 +563,19 @@ ULONG Result_score_timeline(VOID)
         run_total += pG->Ex_battle.Run_time[i];
     }
 
-    // no default case: run_chara_glyph stays unset when Chara_no > EX_CHARA_CHRIS
+    // no default case: run_chara_glyph stays unset when Chara_no > EX_PL_CHRIS
     switch (G.Ex_battle.Chara_no)
     {
-    case EX_CHARA_LEON:
+    case EX_PL_LEON:
         run_chara_glyph = RESULT_STR_LEON;
         break;
-    case EX_CHARA_CLAIRE:
+    case EX_PL_CLAIRE:
         run_chara_glyph = RESULT_STR_CLAIRE;
         break;
-    case EX_CHARA_ADA:
+    case EX_PL_ADA:
         run_chara_glyph = RESULT_STR_ADA;
         break;
-    case EX_CHARA_CHRIS:
+    case EX_PL_CHRIS:
         run_chara_glyph = RESULT_STR_CHRIS;
         break;
     }

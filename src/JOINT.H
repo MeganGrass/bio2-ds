@@ -361,7 +361,7 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg);
 
 /*
     interpolates angle vectors into sv2 with weights ONE - late for sv0 and
-    late for sv1. first reduces sv0 to 12 bits and shifts sv1 by 0x1000 where
+    late for sv1. first reduces sv0 to 12 bits and shifts sv1 by 4096 where
     needed so each difference is within half a turn; both inputs are modified
 
     sv0       first angles, weight ONE - late

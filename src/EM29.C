@@ -374,7 +374,7 @@ static VOID Em29_run(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     switch (pEm->Routine_2)
     {
     case RNO_INIT:
-        EF->R = Direction_ck(-0x6270, -0x708, pEm->Pos_z, pEm->Pos_y);
+        EF->R = Direction_ck(-25200, -1800, pEm->Pos_z, pEm->Pos_y);
         pEm->Spd_x = 0;
         pEm->Routine_2++;
 
@@ -923,7 +923,7 @@ static VOID Em29_Pl0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em29_Dir_set(ENEMY_WORK* pEm)
 {
-    EF->R = Direction_ck(-0x6270, -0x708, pEm->Pos_z, pEm->Pos_y);
+    EF->R = Direction_ck(-25200, -1800, pEm->Pos_z, pEm->Pos_y);
 
     pEm->Pos_z = rcos(EF->R) * 1800 / ONE - 25200;
     pEm->Pos_y = -(rsin(EF->R) * 1800) / ONE - 1800;

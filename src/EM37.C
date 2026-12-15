@@ -209,10 +209,10 @@ static SHORT Em37_mv0b_tbl[16][4] =
 // Em37_mv0d per slot: motion number, start Cdir_z, third value unused
 static SHORT Em37_mv0d_tbl[4][3] =
 {
-    { 0x17, -0x80, 0x22 },   // 0 //
-    { 0x15, -0x100, 0x20 },  // 1 //
-    { 0x15, -0x100, 0x20 },  // 2 //
-    { 0x17, -0x80, 0x22 }    // 3 //
+    { 23,   -128,  34   },   // 0 //
+    { 21,   -256,   32   },  // 1 //
+    { 21,   -256,   32   },  // 2 //
+    { 23,   -128,  34   }    // 3 //
 };
 // damage handlers by [Routine_1 - 1][Damage_no], empty
 static CODE_PTR Em37_dm[][9] = { };
@@ -685,7 +685,7 @@ static VOID Em37_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_REACH_HALF:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x100;
+        pP_ptr->Size_x += 256;
         if (pP_ptr->Size_x > 0x800)
         {
             pEm->Routine_2 = EM37_REACH_FULL;
@@ -697,7 +697,7 @@ static VOID Em37_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_REACH_FULL:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
 
-        pP_ptr->Size_x += 0x100;
+        pP_ptr->Size_x += 256;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -716,7 +716,7 @@ static VOID Em37_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_REACH_RETRACT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x7D);
-        pP_ptr->Size_x -= 0x200;
+        pP_ptr->Size_x -= 512;
         if (pP_ptr->Size_x < 0)
         {
             pP_ptr->Size_x = 0;
@@ -751,8 +751,8 @@ static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pTa = G.Player.pSin_parts_ptr;
         Goto00(pEm, pTa->Workm.t[0], pTa->Workm.t[2], ANGLE_180);
 
-        pEm->Cdir_z = -0x40;
-        pEm->Timer1 = 0x28;
+        pEm->Cdir_z = -64;
+        pEm->Timer1 = 40;
         pEm->Timer2 = 0;
         pEm->Timer0 = 0;
         pEm->Cdir_x = 0;
@@ -815,7 +815,7 @@ static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2 = EM37_CURL_COIL;
             pEm->Timer0 = (Rnd() & 0xF) + 30;
             pEm->Timer2 = 1;
-            pEm->Timer1 = 0x40;
+            pEm->Timer1 = 64;
         }
 
         if ((EF->etc_flg & EM37_ATK_HIT) && !G.Player.Damage_cnt)
@@ -829,12 +829,12 @@ static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (Sv0.vz < -27000)
         {
-            pEm->Cdir_y -= 0x20;
+            pEm->Cdir_y -= 32;
         }
 
         if (Sv0.vz > -19800)
         {
-            pEm->Cdir_y += 0x20;
+            pEm->Cdir_y += 32;
         }
 
         break;
@@ -857,18 +857,18 @@ static VOID Em37_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (Sv0.vz < -27000)
         {
-            pEm->Cdir_y -= 0x20;
+            pEm->Cdir_y -= 32;
         }
 
         if (Sv0.vz > -19800)
         {
-            pEm->Cdir_y += 0x20;
+            pEm->Cdir_y += 32;
         }
 
         if (Sv0.vy > -400 && !S8(pEm->Timer2))
         {
             pEm->Timer2 = 1;
-            pEm->Timer1 = 0x40;
+            pEm->Timer1 = 64;
             pEm->Timer0 = (Rnd() & 0xF) + 20;
             pEm->Routine_2 = EM37_CURL_COIL;
         }
@@ -967,7 +967,7 @@ static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_STRIKE_REACH:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > 0xC00)
         {
             pEm->Routine_2 = EM37_STRIKE_EXTEND;
@@ -990,7 +990,7 @@ static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_STRIKE_EXTEND:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1058,7 +1058,7 @@ static VOID Em37_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_STRIKE_RETRACT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
-        pP_ptr->Size_x -= 0x40;
+        pP_ptr->Size_x -= 64;
         if (pP_ptr->Size_x < 0)
         {
             pP_ptr->Size_x = 0;
@@ -1119,7 +1119,7 @@ static VOID Em37_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pP_ptr->Be_flg |= PARTS_BE_PRESENT;
 
-        pEm->Cdir_z = -0x20;
+        pEm->Cdir_z = -32;
         pEm->Cdir_y = 0;
         pTa = G.Player.pSin_parts_ptr;
         pEm->Cdir_x = Direction_ck(pEm->Pos_y, -pEm->Pos_z, pTa->Workm.t[1], -pTa->Workm.t[2]);
@@ -1127,7 +1127,7 @@ static VOID Em37_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_STRETCH_HALF:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > 0x800)
         {
             pEm->Routine_2 = EM37_STRETCH_FULL;
@@ -1139,7 +1139,7 @@ static VOID Em37_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_STRETCH_FULL:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1166,7 +1166,7 @@ static VOID Em37_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_SHRINK_LOOP:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
-        pP_ptr->Size_x -= 0x40;
+        pP_ptr->Size_x -= 64;
         if (pP_ptr->Size_x < 0)
         {
             pP_ptr->Size_x = 0;
@@ -1191,7 +1191,7 @@ static VOID Em37_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_TURN_LOOP:
         pTa = G.Player.pSin_parts_ptr;
-        Goto00_x(pEm, pTa->Workm.t[1] - 500, pTa->Workm.t[2], 0x40);
+        Goto00_x(pEm, pTa->Workm.t[1] - 500, pTa->Workm.t[2], 64);
 
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80))
         {
@@ -1247,7 +1247,7 @@ static VOID Em37_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_BOOT_STRETCH:
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
 
-        pP_ptr->Size_x += 0x100;
+        pP_ptr->Size_x += 256;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1317,15 +1317,15 @@ static VOID Em37_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_BOOT_SHRINK:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
-        pP_ptr->Size_x -= 0x40;
+        pP_ptr->Size_x -= 64;
 
         if (EF->No >= 2)
         {
-            pEm->Cdir_y += 0x10;
+            pEm->Cdir_y += 16;
         }
         else
         {
-            pEm->Cdir_y -= 0x10;
+            pEm->Cdir_y -= 16;
         }
         if (pP_ptr->Size_x < 0x800)
         {
@@ -1359,7 +1359,7 @@ static VOID Em37_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_x = Em37_mv08_tbl[EF->No][3];
         pEm->Cdir_y = Em37_mv08_tbl[EF->No][4];
         pEm->Cdir_z = Em37_mv08_tbl[EF->No][5];
-        pEm->Timer1 = 0x40;
+        pEm->Timer1 = 64;
         pEm->Timer2 = 0;
         pEm->Timer0 = 0;
         EF->Nemoto_no = 2;
@@ -1390,7 +1390,7 @@ static VOID Em37_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         pP_ptr->Size_x += pEm->Timer0;
-        pEm->Timer0 += 0x10;
+        pEm->Timer0 += 16;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1438,7 +1438,7 @@ static VOID Em37_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM37_WHIP_COIL_SETUP:
-        pEm->Timer1 = 0x40;
+        pEm->Timer1 = 64;
         pEm->Timer0 = 60;
         pEm->Routine_2 = EM37_WHIP_COIL;
         pEm->Timer2 = 1;
@@ -1575,7 +1575,7 @@ static VOID Em37_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_SWAY_HALF:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > 0x800)
         {
             pEm->Routine_2 = EM37_SWAY_FULL;
@@ -1587,7 +1587,7 @@ static VOID Em37_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_SWAY_FULL:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1643,7 +1643,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y = Em37_mv0b_tbl[EF->No + Ck][1];
         pEm->Cdir_z = Em37_mv0b_tbl[EF->No + Ck][2];
 
-        pEm->Timer1 = 0x40;
+        pEm->Timer1 = 64;
         pEm->Timer2 = 0;
         pEm->Timer0 = 0;
 
@@ -1675,7 +1675,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
 
         pP_ptr->Size_x += pEm->Timer0;
-        pEm->Timer0 += 0x10;
+        pEm->Timer0 += 16;
         if (pP_ptr->Size_x > ONE)
         {
             pP_ptr->Size_x = ONE;
@@ -1739,7 +1739,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM37_SWING_COIL_SETUP:
-        pEm->Timer1 = 0x40;
+        pEm->Timer1 = 64;
         pEm->Timer0 = 60;
         pEm->Routine_2 = EM37_SWING_COIL;
         pEm->Timer2 = 1;
@@ -1756,7 +1756,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             SetMove(pEm, 0, 0, 63);
             pEm->Timer0 = 8;
 
-            EF->Pos_x = pEm->Pos_x + 0x2000;
+            EF->Pos_x = pEm->Pos_x + 8192;
             EF->Size_x = pP_ptr->Size_x;
         }
 
@@ -1799,7 +1799,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr[1].Be_flg &= ~EM37_PARTS_BE_POS_SCALE_PARENT;
 
         X = EF->Pos_x - pEm->Pos_x;
-        pP_ptr->Size_x = ((X << 8) / 0x2000 * EF->Size_x) >> 8;
+        pP_ptr->Size_x = ((X << 8) / 8192 * EF->Size_x) >> 8;
 
         pEm->Timer0 = 0;
         break;
@@ -1835,7 +1835,7 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         X = EF->Pos_x - pEm->Pos_x;
-        pP_ptr->Size_x = ((X << 8) / 0x2000 * EF->Size_x) >> 8;
+        pP_ptr->Size_x = ((X << 8) / 8192 * EF->Size_x) >> 8;
 
         pEm->Timer0++;
 
@@ -1844,13 +1844,13 @@ static VOID Em37_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 0, 0, 63);
 
         X = EF->Pos_x - pEm->Pos_x;
-        pP_ptr->Size_x = ((X << 8) / 0x2000 * EF->Size_x) >> 8;
+        pP_ptr->Size_x = ((X << 8) / 8192 * EF->Size_x) >> 8;
 
         break;
 
     case EM37_SWING_REGROW:
         pEm->Cdir_z--;
-        pP_ptr->Size_x += 0x80;
+        pP_ptr->Size_x += 128;
         if (pP_ptr->Size_x > EF->Size_x)
         {
             pP_ptr->Size_x = EF->Size_x;
@@ -1900,7 +1900,7 @@ static VOID Em37_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr = pEm->pSin_parts_ptr;
         pP_ptr->Be_flg |= PARTS_BE_PRESENT;
 
-        pEm->Cdir_z = 0x40;
+        pEm->Cdir_z = 64;
         pEm->Cdir_y = 0;
 
         pEm->Cdir_x = Em37_mv03_dir_tbl[EF->No];
@@ -1911,7 +1911,7 @@ static VOID Em37_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_SWEEP_STRETCH:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > ONE)
         {
             pEm->Routine_2 = EM37_SWEEP_PLAY;
@@ -1932,7 +1932,7 @@ static VOID Em37_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_SWEEP_RETRACT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
-        pP_ptr->Size_x -= 0x80;
+        pP_ptr->Size_x -= 128;
         if (pP_ptr->Size_x < 0)
         {
             pP_ptr->Size_x = 0;
@@ -1964,7 +1964,7 @@ static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP_ptr->Be_flg |= PARTS_BE_PRESENT;
 
         pEm->Cdir_z = Em37_mv0d_tbl[EF->No][1];
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
         pEm->Cdir_x = 0;
 
         ((EM36_FREE*)EmFree(G.pEnemy[2]))->Syoku_flg |= 1 << (EF->No + 4);
@@ -1972,10 +1972,10 @@ static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Be_flg |= EM_BE_EM37_STATE;
 
     case EM37_GRAB_HALF:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > 0xDF4)
         {
             pEm->Routine_2 = EM37_GRAB_FULL;
@@ -1987,7 +1987,7 @@ static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM37_GRAB_FULL:
-        pP_ptr->Size_x += 0x40;
+        pP_ptr->Size_x += 64;
         if (pP_ptr->Size_x > ONE)
         {
             pEm->Routine_2 = EM37_GRAB_ATCK;
@@ -2049,7 +2049,7 @@ static VOID Em37_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM37_GRAB_RETRACT:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
-        pP_ptr->Size_x -= 0x80;
+        pP_ptr->Size_x -= 128;
         if (pP_ptr->Size_x < 0)
         {
             pP_ptr->Size_x = 0;
@@ -2090,7 +2090,7 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_DEATH_STRETCH:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x40);
 
-        pP_ptr->Size_x += 0x100;
+        pP_ptr->Size_x += 256;
         if (pP_ptr->Size_x > 0x800)
         {
             pEm->Routine_2 = EM37_DEATH_FULL;
@@ -2099,16 +2099,16 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!(pEm->Move_cnt & 1))
         {
-            Sv0.vx = 0x80 - Rnd();
-            Sv0.vy = 0x80 - Rnd();
-            Sv0.vz = 0x80 - Rnd();
+            Sv0.vx = 128 - Rnd();
+            Sv0.vy = 128 - Rnd();
+            Sv0.vz = 128 - Rnd();
             EspCall(0x00, Rnd() & 1, 2, (Rnd() << 3) + 0x2770, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
         break;
 
     case EM37_DEATH_FULL:
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x80);
-        pP_ptr->Size_x += 0x100;
+        pP_ptr->Size_x += 256;
 
         if (pP_ptr->Size_x > ONE)
         {
@@ -2122,9 +2122,9 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!(pEm->Move_cnt & 3))
         {
-            Sv0.vx = 0x80 - Rnd();
-            Sv0.vy = 0x80 - Rnd();
-            Sv0.vz = 0x80 - Rnd();
+            Sv0.vx = 128 - Rnd();
+            Sv0.vy = 128 - Rnd();
+            Sv0.vz = 128 - Rnd();
             EspCall(0x00, Rnd() & 1, 2, (Rnd() << 3) + 0x1FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
         break;
@@ -2144,9 +2144,9 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!(pEm->Move_cnt & 7))
         {
-            Sv0.vx = 0x80 - Rnd();
-            Sv0.vy = 0x80 - Rnd();
-            Sv0.vz = 0x80 - Rnd();
+            Sv0.vx = 128 - Rnd();
+            Sv0.vy = 128 - Rnd();
+            Sv0.vz = 128 - Rnd();
             EspCall(0x00, Rnd() & 1, 0, (Rnd() << 3) + 0x1FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
         break;
@@ -2167,9 +2167,9 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (!(pEm->Move_cnt & 7))
             {
-                Sv0.vx = 0x80 - Rnd();
-                Sv0.vy = 0x80 - Rnd();
-                Sv0.vz = 0x80 - Rnd();
+                Sv0.vx = 128 - Rnd();
+                Sv0.vy = 128 - Rnd();
+                Sv0.vz = 128 - Rnd();
                 EspCall(0x00, Rnd() & 1, 2, (Rnd() << 3) + 0x1FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
             }
         }
@@ -2216,9 +2216,9 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!(pEm->Move_cnt & 1))
         {
-            Sv0.vx = 0x80 - Rnd();
-            Sv0.vy = 0x80 - Rnd();
-            Sv0.vz = 0x80 - Rnd();
+            Sv0.vx = 128 - Rnd();
+            Sv0.vy = 128 - Rnd();
+            Sv0.vz = 128 - Rnd();
             EspCall(0x00, Rnd() & 1, 0, (Rnd() << 3) + 0x1FA0, pEm->Cdir_y, &pP_ptr->Workm, &Sv0);
         }
         break;
@@ -2226,8 +2226,8 @@ static VOID Em37_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM37_DEATH_FLATTEN:
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x20);
         pP_ptr->Size_x -= 6;
-        pP_ptr->Size_y -= 0x20;
-        pP_ptr->Size_z += 0x10;
+        pP_ptr->Size_y -= 32;
+        pP_ptr->Size_z += 16;
         if ((pP_ptr->Poly_rgb & 0xFF) != 0x20)
         {
             pP_ptr->Poly_rgb--;
@@ -2727,7 +2727,7 @@ static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto)
     register GLOBAL* pG = &G;
     register ULONG Mem_top;      // bump pointer into the free work memory
 
-    i = 0x20;
+    i = 32;
 
     ppEm = &pG->pEnemy[2];
     do
@@ -2822,7 +2822,7 @@ static ENEMY_WORK* EM37_Set_enemy_work(UCHAR Id, ENEMY_WORK* pMoto)
     pEm->In_screen = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
     pEm->Spl_flg = 0;
-    pEm->Parts0_pos_y = 0x1000;
+    pEm->Parts0_pos_y = 4096;
     pEm->Sce_free0 = 0;
     pEm->Sce_free1 = 0;
     pEm->Sce_free2 = 0;

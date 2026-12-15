@@ -200,7 +200,7 @@ typedef struct GLOBAL
     SHORT Mirror_max;              // upper bound of the mirror along its other horizontal axis
     SHORT Mirror_min;              // lower bound of the mirror along its other horizontal axis
     UCHAR Save_cursor;             // memory card file list position: low nibble row, high nibble scroll
-    UCHAR Font_stage_no;           // stage whose font TIM is loaded (Set_stage); 0 = none
+    UCHAR Font_stage_no;           // stage whose font TIM is loaded (Set_stage), STAGE_n
     UCHAR Save_dat;                // SAV_DATA_*
     UCHAR Pdemo_no;                // player demo to play next, 0..2
     VECTOR Wep_hit_pos;            // weapon hit position
@@ -230,8 +230,8 @@ typedef struct GLOBAL
     USHORT Pdemo_cnt;              // player-demo playback frame counter
     UCHAR Up_event_no;             // cleared by PC_EVENT.C, never read
     UCHAR Up_eve_rtn;              // routine step of the PC_EVENT.C screens
-    UCHAR Up_key_rtn;              // key-handling step (PC_EVENT.C, PC_SYS.C)
-    UCHAR Up_wnd_rtn;              // window step (PC_EVENT.C, PC_SYS.C)
+    UCHAR Up_key_rtn;              // WFRAME_*: frame animation request and state (PC_EVENT.C, PC_SYS.C)
+    UCHAR Up_wnd_rtn;              // WFRAME_GROW / _SHRINK for Wframe_move (PC_EVENT.C, PC_SYS.C)
     USHORT Movie_Isrgb24;          // 1 when the current movie is RGB24
     UCHAR Movie_id;                // current movie id
     UCHAR Ibox_Futa_no;            // Ob_model index of the item-box lid

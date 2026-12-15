@@ -2187,6 +2187,7 @@
     <ClInclude Include="tools\sdkroot.h" />
     <ClInclude Include="Bio2\file\FILE_EMD.H" />
     <ClInclude Include="Bio2\file\FILE_END.H" />
+    <ClInclude Include="Bio2\file\FILE_OPEN.H" />
     <ClInclude Include="Bio2\file\FILE_EX.H" />
     <ClInclude Include="Bio2\file\FILE_XA.H" />
     <ClInclude Include="Bio2\stage\STG0_XA.H" />

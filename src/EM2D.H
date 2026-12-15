@@ -59,7 +59,7 @@
 
 typedef struct EM2d_FREE
 {
-    SHORT Dir_y;        // spawn facing; the hand returns to it and turns at most 0x180 away from it
+    SHORT Dir_y;        // spawn facing; the hand returns to it and turns at most 384 away from it
     LONG Pos_x;         // spawn position x, restored when the hand comes out
     LONG Pos_z;         // spawn position z
     SHORT Se_first;     // 0 until the hand first comes out (that time plays no sound), then 1
@@ -119,7 +119,7 @@ static VOID Em2d_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     hidden hand, branch check: from EM2D_HIDE_IDLE on, a player within 2500 and
     0x400 of the facing brings the hand out at the saved position in EM2D_R1_REACH.
-    otherwise, in EM2D_HIDE_IDLE, a player within 3000 and 0x2F8 starts the
+    otherwise, in EM2D_HIDE_IDLE, a player within 3000 and 760 starts the
     coming-out motion (EM2D_HIDE_EMERGE). both show the hand and clear Damage_cnt;
     after the first time they play sound 4 if its cooldown is over and restart
     it at 60
@@ -149,7 +149,7 @@ static VOID Em2d_mv01_br(ENEMY_WORK* pEm);
 
 /*
     reaching: plays motion 1 or 2 (sometimes with sound 0 or 1) and turns toward
-    the player, within 0x180 either side of the spawn facing; goes to
+    the player, within 384 either side of the spawn facing; goes to
     EM2D_R1_WITHDRAW when a timer of 60-91 frames runs out
 
     pEm  enemy work

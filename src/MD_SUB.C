@@ -23,9 +23,33 @@
 #include "SLD.H"
 #include "SUB.H"
 #include "LIB\DIV_CK.H"
+#include "LIB\GTE_OPS.H"
 #include "PL\PL_ID.H"
 #include "WEP\BOMB_TBL.H"
 #include "MEM_MAP.H"
+
+#define gte_DropVertex(lv, tr, tm, vert, next, sxy, saved)              \
+{                                                                       \
+    gte_SetRotMatrix(&GsWSMATRIX);                                      \
+    gte_ldlv0(lv);                                                      \
+    gte_rt();                                                           \
+    gte_stlvnl(tr);                                                     \
+    gte_SetTransMatrix(tm);                                             \
+    gte_ldv0(vert);                                                     \
+    gte_rtps();                                                         \
+    vert = (next);                                                      \
+    gte_stsxy(sxy);                                                     \
+    gte_SetRotTransMatrix(saved);                                       \
+}   // projects vert through tm with its translation set to lv in view space, stores sxy, advances vert, restores saved
+
+#define OT_ADD(tmp, ot, z, bp, tag)         { if (z >= 0x2000) { z = 8191; } tmp = ot + (((ULONG)z >> 3) & 0x3FF); z = *tmp; *tmp = (ULONG)bp & 0xFFFFFF; *(ULONG*)bp = (z & 0xFFFFFF) | tag; }  // clamps z, links the packet at bp into the ordering table ot; tag = packet length in the top byte
+#define SET_RGB_CODE(rgb, src, code)        { rgb = src; rgb &= 0xFFFFFF; rgb |= code; }  // colour of src with the polygon code byte
+#define BOMB_OFS(v, s, k)                   { v->vx = (s->vx >> 10) * k; v->vy = (s->vy >> 10) * k; v->vz = (s->vz >> 10) * k; }  // v = normal s (scaled down by 1024) times k
+#define LOAD_SV3(d0, d1, d2, base, p, i)    { d0 = base + p[(i)]; d1 = base + p[(i) + 2]; d2 = base + p[(i) + 4]; }  // three SVECTOR pointers from every second index, starting at p[i]
+#define LOAD_PRIM3(d0, d1, d2, base, p)     { d0 = base + (p[0] >> 16); d1 = base + (p[1] >> 16); d2 = base + (p[2] >> 16); }  // three SVECTOR pointers from the indices in bits 16-31 of p[0..2]
+#define GROUND_CLAMP(dy, t, y, g, s)        { dy = t; if (g < y + s->vy + t) { dy = -y - s->vy + g; } }  // dy = t, limited so that vertex s does not go below the ground g (part height y)
+#define RELOC_TMD(pM, pP, byte, off)        { pM->pTmd = pP->pTmd + (byte >> 2); pM->pTmd2 = pP->pTmd2 + (byte >> 2); *(LONG*)&((TMD_MEM*)pM->pTmd)->prim_top += off; *(LONG*)&((TMD_MEM*)pM->pTmd2)->prim_top += off; }  // points pM at the copy of the TMDs of pP, byte bytes further on, and shifts prim_top by off
+#define MIRROR_AXIS(pD, pS, m, n)           { pD->View_p[n] = pS->View_p[n] + (m - pS->View_p[n]) * 2; pD->View_r[n] = pS->View_r[n] + (m - pS->View_r[n]) * 2; }  // reflects camera position and target of pS on axis n at m into pD
 
 ULONG* m_pl_weapon_parts;  // mirrored weapon PARTS_W block
 ULONG* m_pl_weapon_tmd;    // mirrored weapon TMD area
@@ -53,7 +77,7 @@ ULONG PresetObjectGT3_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
     {
         if (((ULONG)pPrim_ptr & 0xFF000000) == 0xFF000000)
         {
-            memcpy16((ULONG*)gt3, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 0x50);
+            memcpy16((ULONG*)gt3, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 80);
             return (ULONG)G_packet;
         }
         p[6] = ((ULONG)gt3 & 0x00FFFFFF) | 0xFF000000;
@@ -96,7 +120,7 @@ ULONG PresetObjectGT4_neo(register MODEL_WORK* pMw, register ULONG* G_packet, re
     {
         if (((ULONG)pPrim_ptr & 0xFF000000) == 0xFF000000)
         {
-            memcpy16((ULONG*)gt4, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 0x68);
+            memcpy16((ULONG*)gt4, (ULONG*)(((ULONG)pPrim_ptr & 0x00FFFFFF) | KSEG0_BASE), Poly_num * 104);
             return (ULONG)G_packet;
         }
         p[6] = ((ULONG)gt4 & 0x00FFFFFF) | 0xFF000000;
@@ -129,39 +153,9 @@ VOID CompM(MATRIX* m0, MATRIX* m1, MATRIX* m2)
     SHORT* src;  // column of m1 loaded next
     SHORT* dst1; // column 1 of m2
     SHORT* dst2; // column 2 of m2
-    LONG* v;     // m1->t, then m2->t
+    VECTOR* v;   // m1->t, then m2->t
 
-    gte_SetRotMatrix(m0);
-    gte_SetTransMatrix(m0);
-
-    gte_ldclmv(&m1->m[0][0]);
-    gte_rtir();
-
-    src = &m1->m[0][1];
-    dst1 = &m2->m[0][1];
-
-    gte_stclmv(&m2->m[0][0]);
-    gte_ldclmv(src);
-    gte_rtir();
-
-    src = &m1->m[0][2];
-    dst2 = &m2->m[0][2];
-
-    gte_stclmv(dst1);
-    gte_ldclmv(src);
-    gte_rtir();
-
-    v = m1->t;
-
-    gte_stclmv(dst2);
-
-    gte_ldlv0(v);
-
-    gte_rt();
-
-    v = m2->t;
-
-    gte_stlvnl(v);
+    gte_CompMatrixStaged(m0, m1, m2, m1->t, src, dst1, dst2, v);
 }
 
 VOID mapModelingData(ULONG* pHead)
@@ -217,9 +211,7 @@ VOID SortGT3_lno(TMD_MEM* pT_head, POLY_GT3* bp, ULONG Cv, ULONG D0)
     ((UCHAR*)&Cv)[3] = 0x34 | (D0 << 1);
     D0 = pT_head->n_poly;
 
-    s3 = sp + p_prim[1];
-    s1 = sp + p_prim[3];
-    s2 = sp + p_prim[5];
+    LOAD_SV3(s3, s1, s2, sp, p_prim, 1);
 
 Loop0:
     if (D0 == 0)
@@ -257,15 +249,7 @@ Loop1:
     gte_stsxy3_gt3(bp);
     gte_stotz(&D2);
 
-    if (D2 >= 0x2000)
-    {
-        D2 = 0x1FFF;
-    }
-
-    tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-    D2 = *tmp;
-    *tmp = (ULONG)bp & 0xFFFFFF;
-    *(ULONG*)bp = (D2 & 0xFFFFFF) | 0x9000000;
+    OT_ADD(tmp, ot, D2, bp, 0x9000000);
 
     bp += 2;
     if (D0)
@@ -293,9 +277,7 @@ VOID SortGT4_lno(TMD_MEM* pT_head, POLY_GT4* bp, ULONG Cv, ULONG D0)
     ((UCHAR*)&Cv)[3] = 0x3C | (D0 << 1);
     D0 = pT_head->n_poly;
 
-    s3 = sp + p_prim[1];
-    s1 = sp + p_prim[3];
-    s2 = sp + p_prim[5];
+    LOAD_SV3(s3, s1, s2, sp, p_prim, 1);
 
 Loop0:
     if (D0 == 0)
@@ -311,9 +293,7 @@ Loop1:
 
     gte_rtpt_b();
 
-    s3 = sp + p_prim[1];
-    s1 = sp + p_prim[3];
-    s2 = sp + p_prim[5];
+    LOAD_SV3(s3, s1, s2, sp, p_prim, 1);
 
     gte_nclip_b();
 
@@ -339,15 +319,7 @@ Loop1:
     gte_stsxy(&bp->x3);
     gte_stotz(&D2);
 
-    if (D2 >= 0x2000)
-    {
-        D2 = 0x1FFF;
-    }
-
-    tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-    D2 = *tmp;
-    *tmp = (ULONG)bp & 0xFFFFFF;
-    *(ULONG*)bp = (D2 & 0xFFFFFF) | 0xC000000;
+    OT_ADD(tmp, ot, D2, bp, 0xC000000);
 
     bp += 2;
     if (D0)
@@ -395,21 +367,15 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
     v = (VECTOR*)bbm1.t;
 
     D2 = Bomb_tbl[Tb_no][Tb_cnt];
-    v->vx = (s0->vx >> 10) * D2;
-    v->vy = (s0->vy >> 10) * D2;
-    v->vz = (s0->vz >> 10) * D2;
+    BOMB_OFS(v, s0, D2);
 
     gte_ldlv0(v);
 
-    rgb = pP_ptr->Poly_rgb;
-    rgb &= 0xFFFFFF;
-    rgb |= 0x34000000;
+    SET_RGB_CODE(rgb, pP_ptr->Poly_rgb, 0x34000000);
 
     gte_rt_b();
 
-    s3 = &sp[p_prim[0] >> 16];
-    s1 = &sp[p_prim[1] >> 16];
-    s2 = &sp[p_prim[2] >> 16];
+    LOAD_PRIM3(s3, s1, s2, sp, p_prim);
 
     while (cnt0 != 0)
     {
@@ -424,9 +390,7 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
 
         gte_rtpt_b();
 
-        s3 = &sp[p_prim[0] >> 16];
-        s1 = &sp[p_prim[1] >> 16];
-        s2 = &sp[p_prim[2] >> 16];
+        LOAD_PRIM3(s3, s1, s2, sp, p_prim);
 
         s0 = &np[*p_prim & 0xFFFF];
 
@@ -442,22 +406,12 @@ VOID Bomb_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* pPacket, PARTS_W* pP_ptr)
         gte_SetTransMatrix(&bbm0);
 
         bomb = Bomb_tbl[Tb_no][Tb_cnt];
-        v->vx = (s0->vx >> 10) * bomb;
-        v->vy = (s0->vy >> 10) * bomb;
-        v->vz = (s0->vz >> 10) * bomb;
+        BOMB_OFS(v, s0, bomb);
 
         gte_ldlv0(v);
         gte_rt();
 
-        if (D2 > 0x1FFF)
-        {
-            D2 = 0x1FFF;
-        }
-
-        tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-        D2 = *tmp;
-        *tmp = (ULONG)bp & 0x00FFFFFF;
-        bp->tag = (D2 & 0x00FFFFFF) | 0x09000000;
+        OT_ADD(tmp, ot, D2, bp, 0x09000000);
         bp += 2;
     }
 }
@@ -499,21 +453,15 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
     s0 = np + (*p_prim & 0xFFFF);
 
     bomb = Bomb_tbl[Tb_no][Tb_cnt];
-    v->vx = (s0->vx >> 10) * bomb;
-    v->vy = (s0->vy >> 10) * bomb;
-    v->vz = (s0->vz >> 10) * bomb;
+    BOMB_OFS(v, s0, bomb);
 
     gte_ldlv0(v);
 
-    rgb = pP_ptr->Poly_rgb;
-    rgb &= 0x00FFFFFF;
-    rgb |= 0x3C000000;
+    SET_RGB_CODE(rgb, pP_ptr->Poly_rgb, 0x3C000000);
 
     gte_rt_b();
 
-    s3 = sp + (p_prim[0] >> 16);
-    s1 = sp + (p_prim[1] >> 16);
-    s2 = sp + (p_prim[2] >> 16);
+    LOAD_PRIM3(s3, s1, s2, sp, p_prim);
 
     while (cnt0 != 0)
     {
@@ -523,9 +471,7 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
         cnt0--;
         p_prim += 4;
         gte_rtpt_b();
-        s3 = sp + (p_prim[0] >> 16);
-        s1 = sp + (p_prim[1] >> 16);
-        s2 = sp + (p_prim[2] >> 16);
+        LOAD_PRIM3(s3, s1, s2, sp, p_prim);
         s0 = sp + (p_prim[-1] >> 16);
         gte_stsxy3_gt4(bp);
         gte_ldv0(s0);
@@ -540,19 +486,10 @@ VOID Bomb_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* pPacket, PARTS_W* pP_ptr)
         s0 = np + (*p_prim & 0xFFFF);
         gte_SetTransMatrix(&bbm0);
         bomb = Bomb_tbl[Tb_no][Tb_cnt];
-        v->vx = (s0->vx >> 10) * bomb;
-        v->vy = (s0->vy >> 10) * bomb;
-        v->vz = (s0->vz >> 10) * bomb;
+        BOMB_OFS(v, s0, bomb);
         gte_ldlv0(v);
         gte_rt();
-        if (D2 > 0x1FFF)
-        {
-            D2 = 0x1FFF;
-        }
-        tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-        D2 = *tmp;
-        *tmp = (ULONG)bp & 0x00FFFFFF;
-        bp->tag = (D2 & 0x00FFFFFF) | 0x0C000000;
+        OT_ADD(tmp, ot, D2, bp, 0x0C000000);
         bp += 2;
     }
 }
@@ -596,15 +533,11 @@ VOID Ryu_Parts_SortGT3(TMD_MEM* pT_head, POLY_GT3* bp, PARTS_W* pP_ptr, ULONG D0
 
     D0 = pT_head->n_poly;
 
-    rgb = pP_ptr->Poly_rgb;
-    rgb &= 0xFFFFFF;
-    rgb |= 0x34000000;
+    SET_RGB_CODE(rgb, pP_ptr->Poly_rgb, 0x34000000);
 
     gte_ldrgb(&rgb);
 
-    s3 = sp + p_prim[1];
-    s1 = sp + p_prim[3];
-    s2 = sp + p_prim[5];
+    LOAD_SV3(s3, s1, s2, sp, p_prim, 1);
 
 Loop0:
     if (D0 == 0)
@@ -620,9 +553,7 @@ Loop1:
 
     gte_rtpt_b();
 
-    s0 = (SVECTOR*)pT_head->nor_top + p_prim[-6];
-    s1 = (SVECTOR*)pT_head->nor_top + p_prim[-4];
-    s2 = (SVECTOR*)pT_head->nor_top + p_prim[-2];
+    LOAD_SV3(s0, s1, s2, (SVECTOR*)pT_head->nor_top, p_prim, -6);
 
     gte_nclip_b();
 
@@ -638,15 +569,7 @@ Loop1:
     s1 = sp + p_prim[3];
     s2 = sp + p_prim[5];
 
-    if (D2 >= 0x2000)
-    {
-        D2 = 0x1FFF;
-    }
-
-    tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-    D2 = *tmp;
-    *tmp = (ULONG)bp & 0xFFFFFF;
-    *(ULONG*)bp = (D2 & 0xFFFFFF) | 0x9000000;
+    OT_ADD(tmp, ot, D2, bp, 0x9000000);
     bp += 2;
 
     gte_strgb3_gt3(bp - 2);
@@ -657,23 +580,9 @@ Loop1:
         goto Loop0;
     }
 
-    vv.vy = T;
-    if (g < Y + s3->vy + T)
-    {
-        vv.vy = -Y - s3->vy + g;
-    }
+    GROUND_CLAMP(vv.vy, T, Y, g, s3);
 
-    gte_SetRotMatrix(&GsWSMATRIX);
-    gte_ldlv0(&vv);
-    gte_rt();
-    gte_stlvnl(v);
-    gte_SetTransMatrix(&bbm1);
-    gte_ldv0(s3);
-    gte_rtps();
-    s3 = sp + p_prim[1];
-    gte_stsxy(&(bp - 2)->x0);
-    gte_SetRotMatrix(&bbm0);
-    gte_SetTransMatrix(&bbm0);
+    gte_DropVertex(&vv, v, &bbm1, s3, sp + p_prim[1], &(bp - 2)->x0, &bbm0);
 
     if (D0)
     {
@@ -718,13 +627,9 @@ VOID Ryu_Parts_SortGT4(TMD_MEM* pT_head, POLY_GT4* bp, PARTS_W* pP_ptr, ULONG D0
     ot = G.Ot1[G.Cbuf_id];
     D0 = pT_head->n_poly;
 
-    s3 = sp + p_prim[1];
-    s1 = sp + p_prim[3];
-    s2 = sp + p_prim[5];
+    LOAD_SV3(s3, s1, s2, sp, p_prim, 1);
 
-    rgb = pP_ptr->Poly_rgb;
-    rgb &= 0xFFFFFF;
-    rgb |= 0x3C000000;
+    SET_RGB_CODE(rgb, pP_ptr->Poly_rgb, 0x3C000000);
 
     gte_ldrgb(&rgb);
 
@@ -758,9 +663,7 @@ Loop1:
     gte_ldv0(s0);
     gte_nccs();
 
-    s0 = (SVECTOR*)pT_head->nor_top + p_prim[-8];
-    s1 = (SVECTOR*)pT_head->nor_top + p_prim[-6];
-    s2 = (SVECTOR*)pT_head->nor_top + p_prim[-4];
+    LOAD_SV3(s0, s1, s2, (SVECTOR*)pT_head->nor_top, p_prim, -8);
 
     gte_avsz4_b();
 
@@ -774,15 +677,7 @@ Loop1:
     s1 = sp + p_prim[3];
     s2 = sp + p_prim[5];
 
-    if (D2 >= 0x2000)
-    {
-        D2 = 0x1FFF;
-    }
-
-    tmp = ot + (((ULONG)D2 >> 3) & 0x3FF);
-    D2 = *tmp;
-    *tmp = (ULONG)bp & 0xFFFFFF;
-    *(ULONG*)bp = (D2 & 0xFFFFFF) | 0xC000000;
+    OT_ADD(tmp, ot, D2, bp, 0xC000000);
     bp += 2;
 
     gte_strgb3_gt4(bp - 2);
@@ -793,23 +688,9 @@ Loop1:
         goto Loop0;
     }
 
-    vv.vy = T;
-    if (g < Y + s3->vy + T)
-    {
-        vv.vy = -Y - s3->vy + g;
-    }
+    GROUND_CLAMP(vv.vy, T, Y, g, s3);
 
-    gte_SetRotMatrix(&GsWSMATRIX);
-    gte_ldlv0(&vv);
-    gte_rt();
-    gte_stlvnl(v);
-    gte_SetTransMatrix(&bbm1);
-    gte_ldv0(s3);
-    gte_rtps();
-    s3 = sp + p_prim[1];
-    gte_stsxy(&(bp - 2)->x0);
-    gte_SetRotMatrix(&bbm0);
-    gte_SetTransMatrix(&bbm0);
+    gte_DropVertex(&vv, v, &bbm1, s3, sp + p_prim[1], &(bp - 2)->x0, &bbm0);
 
     if (D0)
     {
@@ -943,11 +824,7 @@ ULONG Mirror_model_cp(ENEMY_WORK* pEm, ULONG Mem)
 
     do
     {
-        pM_ptr->pTmd = pP_ptr->pTmd + (byte >> 2);
-        pM_ptr->pTmd2 = pP_ptr->pTmd2 + (byte >> 2);
-
-        *(LONG*)&((TMD_MEM*)pM_ptr->pTmd)->prim_top += off0;
-        *(LONG*)&((TMD_MEM*)pM_ptr->pTmd2)->prim_top += off0;
+        RELOC_TMD(pM_ptr, pP_ptr, byte, off0);
 
         mirror_TMD_GT3(pM_ptr->pTmd);
         mirror_TMD_GT4(pM_ptr->pTmd2);
@@ -1034,11 +911,7 @@ VOID Mirror_weapon_cp(ENEMY_WORK* pEm)
 
     do
     {
-        pM_ptr->pTmd = pP_ptr->pTmd + (byte >> 2);
-        pM_ptr->pTmd2 = pP_ptr->pTmd2 + (byte >> 2);
-
-        *(LONG*)&((TMD_MEM*)pM_ptr->pTmd)->prim_top += off0;
-        *(LONG*)&((TMD_MEM*)pM_ptr->pTmd2)->prim_top += off0;
+        RELOC_TMD(pM_ptr, pP_ptr, byte, off0);
 
         pM_ptr->pSuper = pP_ptr->pSuper;
         pM_ptr->pOya_parts = pP_ptr->pOya_parts;
@@ -1117,18 +990,15 @@ VOID Mirror_view(RCUT* pV0, RCUT* pV1, UCHAR flg, SHORT mxz)
     *pV1 = *pV0;
     if (flg == 1)
     {
-        pV1->View_p[0] = pV0->View_p[0] + (mxz - pV0->View_p[0]) * 2;
-        pV1->View_r[0] = pV0->View_r[0] + (mxz - pV0->View_r[0]) * 2;
+        MIRROR_AXIS(pV1, pV0, mxz, 0);
     }
     else if (flg == 0)
     {
-        pV1->View_p[2] = pV0->View_p[2] + (mxz - pV0->View_p[2]) * 2;
-        pV1->View_r[2] = pV0->View_r[2] + (mxz - pV0->View_r[2]) * 2;
+        MIRROR_AXIS(pV1, pV0, mxz, 2);
     }
     else
     {
-        pV1->View_p[1] = pV0->View_p[1] + (mxz - pV0->View_p[1]) * 2;
-        pV1->View_r[1] = pV0->View_r[1] + (mxz - pV0->View_r[1]) * 2;
+        MIRROR_AXIS(pV1, pV0, mxz, 1);
     }
 }
 

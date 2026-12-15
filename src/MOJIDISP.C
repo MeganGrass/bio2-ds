@@ -51,6 +51,18 @@
 #define MOJI_MARKER_X           0x99
 #endif
 
+#define UseAltText()            (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)    // western build outside Japan: alternate message text and branch table
+#define SubMessageJP(Msg)       (&mess_sub_data[mess_sub_ofs[Msg]])                              // address of string Msg in mess_sub_data
+#define GLYPH_U(c)              (((c) % 18) * MOJI_CELL_W)                                       // u of glyph c: 18 glyphs per font row
+#define GLYPH_V(c)              (((c) / 18) * 14)                                                // v of glyph c from the first row of its glyph set
+#define PROP_GLYPH(x, adv, idx) ((x) -= (SCHAR)Prop_tbl[idx], (adv) = (SCHAR)Prop_tbl[(idx) + 1] + (SCHAR)Prop_tbl[idx])    // proportional spacing: trim x, set the advance
+#define PROP_GLYPH_NUM          87                                                               // glyphs with a Prop_tbl pair
+#define MOJI_CLUT_X             256                                                              // VRAM position of the text CLUTs
+#define MOJI_CLUT_Y             480                                                              // row of colour 0; semi-transparent packets use the next row
+#define MOJI_CLUT               getClut(MOJI_CLUT_X, MOJI_CLUT_Y)                                // CLUT word of colour 0
+#define MOJI_CODE_SPRT          0x64808080                                                       // SPRT rgb+code word: grey 128
+#define MOJI_CODE_SPRT8         0x74808080                                                       // SPRT_8 rgb+code word: grey 128
+
 // next-page mark string
 const UCHAR MojiMarkerStr[8] =
 {
@@ -254,7 +266,7 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
     Moji.Mess_attr = MOJI_PRI_MESSAGE;
     Moji.Mess_flg = MESS_ON;
     Moji.Stop_data = Stop_data;
-    Moji.Mess_r_no0 = 0;
+    Moji.Mess_r_no0 = MESS_R0_INIT;
     G.Status_flg |= STAT_PL_BUSY;
     Moji.Stop_keep = G.Stop_flg;
 
@@ -266,7 +278,7 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
         Moji.Pos_y_def = 185;
         Moji.Mess_attr = MESS_ATTR_SEL_SE | MOJI_PRI_MESSAGE;
         Moji.Mess_type = 0x80;
-        if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+        if (UseAltText())
         {
             Moji.Mess_attr = MESS_ATTR_SEL_SE | MOJI_PRI_MESSAGE | MOJI_ATTR_PROP;
             Moji.Mess_top = MainMessage(Mess_no);
@@ -281,14 +293,14 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
         Moji.Pos_y_def = 186;
         Moji.Mess_attr = MESS_SRC_SUB | MOJI_PRI_MESSAGE;
         Moji.Mess_type = 0x80;
-        if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+        if (UseAltText())
         {
             Moji.Mess_attr = MESS_SRC_SUB | MOJI_PRI_MESSAGE | MOJI_ATTR_PROP;
             Moji.Mess_top = SubMessage(Mess_no);
         }
         else
         {
-            Moji.Mess_top = mess_sub_data + mess_sub_ofs[Mess_no];
+            Moji.Mess_top = SubMessageJP(Mess_no);
         }
         break;
     case MESS_PRESET_ROOM:
@@ -302,7 +314,7 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
             Moji.Mess_attr = MOJI_PROPORTIONAL | MESS_SRC_ROOM | MOJI_PRI_MESSAGE;
         }
 #endif
-        if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+        if (UseAltText())
         {
 #ifndef LOCALE_TEX_PAL
             Moji.Mess_attr |= MOJI_PROPORTIONAL;
@@ -323,7 +335,7 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
         switch (Attr & MESS_SRC_MASK)
         {
         case MESS_SRC_TBL:
-            if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+            if (UseAltText())
             {
                 pMoji->Mess_attr = MOJI_ALT_ATTR(Attr);
                 pMoji->Mess_top = MainMessage(Mess_no);
@@ -334,18 +346,18 @@ LONG Mess_set(ULONG Pos_xy, USHORT Attr, ULONG Mess_no, ULONG Stop_data)
             }
             break;
         case MESS_SRC_SUB:
-            if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+            if (UseAltText())
             {
                 pMoji->Mess_attr = MOJI_ALT_ATTR(Attr);
                 pMoji->Mess_top = SubMessage(Mess_no);
             }
             else
             {
-                pMoji->Mess_top = mess_sub_data + mess_sub_ofs[Mess_no];
+                pMoji->Mess_top = SubMessageJP(Mess_no);
             }
             break;
         case MESS_SRC_ROOM:
-            if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+            if (UseAltText())
             {
 #ifndef LOCALE_TEX_PAL
                 pMoji->Mess_attr = Attr | MOJI_PROPORTIONAL;
@@ -394,8 +406,8 @@ VOID Mess_disp(MOJIDISP* pMoji)
 
     switch (pMoji->Mess_r_no0)
     {
-    case 0:
-        pMoji->Mess_r_no0 = 1;
+    case MESS_R0_INIT:
+        pMoji->Mess_r_no0 = MESS_R0_TEXT;
         pMoji->Mess_time = 1 << Vloop_ck;
         pMoji->Mess_wait = 1 << Vloop_ck;
         pMess_end = pMoji->Mess_top;
@@ -404,7 +416,7 @@ VOID Mess_disp(MOJIDISP* pMoji)
         G.Status_flg &= ~STAT_PL_BUSY;
         G.Stop_flg |= pMoji->Stop_data;
         // fall through
-    case 1:
+    case MESS_R0_TEXT:
         pMoji->Mess_time--;
         Loop_ctr = 1;
         if (pMoji->Mess_type && (G.Key & (KEY_CONFIRM | KEY_CANCEL)))
@@ -438,49 +450,49 @@ VOID Mess_disp(MOJIDISP* pMoji)
 
         do
         {
-            for (; *pMess_end == 0 || *pMess_end >= 0xEE;)
+            for (; *pMess_end == 0 || *pMess_end >= MSG_OP_FIRST;)
             {
                 switch (*pMess_end)
                 {
-                case 0xFE:
+                case MSG_OP_END:
                     pMess_end++;
                     if (*pMess_end)
                     {
                         goto mess_finish_timed;
                     }
-                    pMoji->Mess_r_no0 = 5;
+                    pMoji->Mess_r_no0 = MESS_R0_END_KEY;
                     goto mess_render;
-                case 0xFD:
+                case MSG_OP_PAGE:
                     pMess_end++;
                     if (*pMess_end)
                     {
-                        pMoji->Mess_r_no0 = 3;
+                        pMoji->Mess_r_no0 = MESS_R0_PAUSE;
                         pMoji->Mess_time = *pMess_end << Vloop_ck;
                     }
                     else
                     {
-                        pMoji->Mess_r_no0 = 2;
+                        pMoji->Mess_r_no0 = MESS_R0_KEY_WAIT;
                     }
                     pMess_end++;
                     goto mess_render;
-                case 0xFB:
-                    pMoji->Mess_r_no0 = 4;
+                case MSG_OP_BRANCH:
+                    pMoji->Mess_r_no0 = MESS_R0_BRANCH;
                     pMoji->Timer = 8 << Vloop_ck;
                     goto mess_render;
-                case 0xFA:
+                case MSG_OP_SPEED:
                     pMess_end++;
                     if (*pMess_end == 0)
                     {
                         pMess_end++;
-                        while (*pMess_end != 0xFA)
+                        while (*pMess_end != MSG_OP_SPEED)
                         {
                             switch (*pMess_end)
                             {
-                            case 0xEE:
-                            case 0xEF:
-                            case 0xF0:
-                            case 0xF8:
-                            case 0xF9:
+                            case MSG_OP_GLYPH_EE:
+                            case MSG_OP_GLYPH_EF:
+                            case MSG_OP_GLYPH_F0:
+                            case MSG_OP_ITEM:
+                            case MSG_OP_COLOR:
                                 pMess_end++;
                             }
                             pMess_end++;
@@ -495,17 +507,17 @@ VOID Mess_disp(MOJIDISP* pMoji)
                     {
                         pMoji->Mess_wait = (*pMess_end >> 1) << Vloop_ck;
                     }
-                case 0xF5:
-                case 0xFC:
+                case MSG_OP_NO_GLYPH:
+                case MSG_OP_NEWLINE:
                 case 0:
                     pMess_end++;
                     break;
-                case 0xF9:
+                case MSG_OP_COLOR:
                     pMess_end++;
                     pMoji->Mcol_next = *pMess_end;
                     pMess_end++;
                     break;
-                case 0xF8:
+                case MSG_OP_ITEM:
                     pMoji->Mess_svp = pMess_end;
                     Item_id = pMess_end[1];
                     if (Item_id == ITEM_00)
@@ -514,12 +526,12 @@ VOID Mess_disp(MOJIDISP* pMoji)
                     }
                     pMess_end = name_ptr_set(Item_id);
                     break;
-                case 0xF7:
+                case MSG_OP_NAME_END:
                     pMess_end = pMoji->Mess_svp + 2;
                     break;
-                case 0xEE:
-                case 0xEF:
-                case 0xF0:
+                case MSG_OP_GLYPH_EE:
+                case MSG_OP_GLYPH_EF:
+                case MSG_OP_GLYPH_F0:
                     pMess_end++;
                     goto mess_end_inc;
                 }
@@ -538,13 +550,13 @@ mess_end_inc:
 
         pMoji->Mess_time = pMoji->Mess_wait;
         break;
-    case 2:
+    case MESS_R0_KEY_WAIT:
         if (KeyPress(KEY_CONFIRM))
         {
             G.Key = KEY_ALL;
             do
             {
-                pMoji->Mess_r_no0 = 1;
+                pMoji->Mess_r_no0 = MESS_R0_TEXT;
             } while (0);
 
             resume_time = 1 << Vloop_ck;
@@ -568,13 +580,13 @@ mess_end_inc:
             }
         }
         break;
-    case 3:
+    case MESS_R0_PAUSE:
         pMoji->Mess_time--;
         if (pMoji->Mess_time == 0)
         {
             do
             {
-                pMoji->Mess_r_no0 = 1;
+                pMoji->Mess_r_no0 = MESS_R0_TEXT;
             } while (0);
 
             resume_time = pMoji->Mess_wait;
@@ -589,9 +601,9 @@ mess_resume_store:
             pMoji->Mcol_init = resume_color;
         }
         break;
-    case 4:
+    case MESS_R0_BRANCH:
         D0 = pMess_end[1];
-        if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+        if (UseAltText())
         {
 #ifdef LOCALE_TEX_PAL
             Branch_disp(pMoji, &Branch_u_tbl[D0 & BRANCH_NO_MASK], D0, 0);
@@ -604,7 +616,7 @@ mess_resume_store:
             Branch_disp(pMoji, &Branch_tbl[D0 & BRANCH_NO_MASK], D0, 0);
         }
         break;
-    case 5:
+    case MESS_R0_END_KEY:
         if (KeyPress(KEY_CONFIRM | KEY_CANCEL))
         {
             G.Key = KEY_ALL;
@@ -613,7 +625,7 @@ mess_resume_store:
             return;
         }
         break;
-    case 6:
+    case MESS_R0_END_TIMED:
         pMoji->Mess_time--;
         if (pMoji->Mess_time == 0)
         {
@@ -623,7 +635,7 @@ mess_resume_store:
         }
         break;
 mess_finish_timed:
-        pMoji->Mess_r_no0 = 6;
+        pMoji->Mess_r_no0 = MESS_R0_END_TIMED;
         pMoji->Mess_time = *pMess_end << Vloop_ck;
     }
 mess_render:
@@ -772,7 +784,7 @@ UCHAR* name_ptr_set(UCHAR Item_id)
     UINT item_at; // Item_attribute: if nonzero, the Item_c_flg bit that selects name ITEM_NAME_ALT_TOP + item_at
 
     item_at = (UINT)Item(Item_id).Item_attribute;
-    if (SysFlag(SYS_WESTERN_VER | SYS_JAPAN_VER) == SYS_WESTERN_VER)
+    if (UseAltText())
     {
         if (item_at != 0 && Flg_ck(G.SaveData.Item_c_flg, item_at) != 0)
         {
@@ -809,7 +821,7 @@ VOID mess_trans(MOJIDISP* pMoji)
 
     pP = Moji.pSprt_keep;
     pP_limit = Moji.Prim_sprt[G.Cbuf_id] + 256;
-    Clt = 0x7810;
+    Clt = MOJI_CLUT;
     pMoji->Mess_pos_y = pMoji->Pos_y_def;
     Pos_xy = pMoji->Pos_x_def | (pMoji->Mess_pos_y << 16);
     if (pMoji->Mess_attr & MOJI_PRI_FIELD)
@@ -830,43 +842,43 @@ VOID mess_trans(MOJIDISP* pMoji)
         {
             switch (*pMp)
             {
-            case 0xFD:
+            case MSG_OP_PAGE:
                 pMoji->Mess_pos_y = pMoji->Pos_y_def;
-            case 0xFA:
+            case MSG_OP_SPEED:
                 pMp++;
-            case 0xFE:
+            case MSG_OP_END:
                 pMp++;
                 pMoji->Mess_pos_y = pMoji->Pos_y_def;
                 continue;
-            case 0xF9:
+            case MSG_OP_COLOR:
                 pMp++;
-                Clt = (*pMp << 7) | 0x7810;
+                Clt = (*pMp << 7) | MOJI_CLUT;
                 pMp++;
                 continue;
-            case 0xFC:
+            case MSG_OP_NEWLINE:
                 pMp++;
                 pMoji->Mess_pos_y += 16;
                 Pos_xy = pMoji->Pos_x_def | (pMoji->Mess_pos_y << 16);
                 continue;
-            case 0xEE:
+            case MSG_OP_GLYPH_EE:
                 pMp++;
                 do
                 {
-                    pP->v0 = (*pMp / 18) * 14 - 0x2E;
+                    pP->v0 = GLYPH_V(*pMp) - 0x2E;
                 } while (0);
                 pOt = (ULONG*)pDr_mode;
                 goto moji_touroku;
-            case 0xEF:
+            case MSG_OP_GLYPH_EF:
                 pMp++;
                 pOt = (ULONG*)(pDr_mode + 1);
-                pP->v0 = (*pMp / 18) * 14;
+                pP->v0 = GLYPH_V(*pMp);
                 goto moji_touroku;
-            case 0xF0:
+            case MSG_OP_GLYPH_F0:
                 pMp++;
                 pOt = (ULONG*)(pDr_mode + 1);
-                pP->v0 = (*pMp / 18) * 14 - 0x3C;
+                pP->v0 = GLYPH_V(*pMp) - 0x3C;
                 goto moji_touroku;
-            case 0xF8:
+            case MSG_OP_ITEM:
                 pMp_keep = pMp;
                 if (pMp[1])
                 {
@@ -878,15 +890,15 @@ VOID mess_trans(MOJIDISP* pMoji)
                 }
                 pMp = name_ptr_set(D0);
                 continue;
-            case 0xF7:
+            case MSG_OP_NAME_END:
                 pMp = pMp_keep + 2;
                 continue;
-            case 0xF5:
+            case MSG_OP_NO_GLYPH:
                 break;
             default:
                 do
                 {
-                    pP->v0 = (*pMp / 18) * 14 + 0x1C;
+                    pP->v0 = GLYPH_V(*pMp) + 0x1C;
                 } while (0);
                 pOt = (ULONG*)pDr_mode;
 // glyph tail shared by default and the 0xEE/0xEF/0xF0 cases: proportional trim, then the sprite
@@ -894,20 +906,19 @@ moji_touroku:
                 if (Attr)
                 {
                     D0 = *pMp;
-                    if (D0 < 0x57)
+                    if (D0 < PROP_GLYPH_NUM)
                     {
                         D1 = pMp[-1];
-                        if (D1 != 0xEE && D1 != 0xEF && D1 != 0xF0)
+                        if (D1 != MSG_OP_GLYPH_EE && D1 != MSG_OP_GLYPH_EF && D1 != MSG_OP_GLYPH_F0)
                         {
                             D0 <<= 1;
-                            Pos_xy -= (SCHAR)Prop_tbl[D0];
-                            Size = (SCHAR)Prop_tbl[D0 + 1] + (SCHAR)Prop_tbl[D0];
+                            PROP_GLYPH(Pos_xy, Size, D0);
                         }
                     }
                 }
                 *(ULONG*)&pP->x0 = Pos_xy;
-                *(ULONG*)&pP->r0 = 0x64808080;
-                pP->u0 = (*pMp % 18) * MOJI_CELL_W;
+                *(ULONG*)&pP->r0 = MOJI_CODE_SPRT;
+                pP->u0 = GLYPH_U(*pMp);
                 pP->clut = Clt;
                 *(ULONG*)&pP->w = MOJI_CELL_WH;
                 AddPrim(pOt, pP);
@@ -920,8 +931,7 @@ moji_touroku:
         }
         else if (Attr)
         {
-            Pos_xy -= (SCHAR)Prop_tbl[0];
-            Size = (SCHAR)Prop_tbl[1] + (SCHAR)Prop_tbl[0];
+            PROP_GLYPH(Pos_xy, Size, 0);
         }
         pMp++;
         Size = -(-(Size + 256UL) + 256UL); // leaves Size unchanged; form kept for code generation
@@ -957,7 +967,7 @@ VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id)
 
     pOt_keep0 = Moji.Moji_mode[G.Cbuf_id] + Prio;
 
-    Clt = ((Attr & MOJI_COL(3)) << 3) | 0x7810;
+    Clt = ((Attr & MOJI_COL(3)) << 3) | MOJI_CLUT;
 
     pName = name_ptr_set((UCHAR)Item_id);
 
@@ -967,7 +977,7 @@ VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id)
     Attr &= MOJI_PROPORTIONAL;
 #endif
     pOt_keep1 = pOt_keep0 + 1;
-    while (*pName != 0xF7)
+    while (*pName != MSG_OP_NAME_END)
     {
         Adv = MOJI_CELL_W;
         switch (*pName)
@@ -975,36 +985,34 @@ VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id)
         case 0:
             if (Attr)
             {
-                Pos_x -= (SCHAR)Prop_tbl[0];
-                Adv = (SCHAR)Prop_tbl[1] + (SCHAR)Prop_tbl[0];
+                PROP_GLYPH(Pos_x, Adv, 0);
             }
             goto p_inc;
-        case 0xEE:
+        case MSG_OP_GLYPH_EE:
             pName++;
             pOt = pOt_keep0;
-            pP->v0 = (*pName / 18) * 14 - 0x2E;
+            pP->v0 = GLYPH_V(*pName) - 0x2E;
             break;
-        case 0xEF:
+        case MSG_OP_GLYPH_EF:
             pName++;
             pOt = pOt_keep1;
-            pP->v0 = (*pName / 18) * 14;
+            pP->v0 = GLYPH_V(*pName);
             break;
-        case 0xF0:
+        case MSG_OP_GLYPH_F0:
             pName++;
             pOt = pOt_keep1;
-            pP->v0 = (*pName / 18) * 14 - 0x3C;
+            pP->v0 = GLYPH_V(*pName) - 0x3C;
             break;
         default:
             pOt = pOt_keep0;
-            pP->v0 = (*pName / 18) * 14 + 0x1C;
+            pP->v0 = GLYPH_V(*pName) + 0x1C;
             if (Attr)
             {
                 D0 = *pName;
-                if (D0 < 0x57)
+                if (D0 < PROP_GLYPH_NUM)
                 {
                     D0 <<= 1;
-                    Pos_x -= (SCHAR)Prop_tbl[D0];
-                    Adv = (SCHAR)Prop_tbl[D0 + 1] + (SCHAR)Prop_tbl[D0];
+                    PROP_GLYPH(Pos_x, Adv, D0);
                 }
             }
             break;
@@ -1014,10 +1022,10 @@ VOID Name_disp(LONG Pos_x, LONG Pos_y, ULONG Attr, ULONG Item_id)
         {
         } while (0);
         // sprite stored as words: rgb+code, x0|y0, w|h
-        *(ULONG*)&pP->r0 = 0x64808080;
+        *(ULONG*)&pP->r0 = MOJI_CODE_SPRT;
         *(ULONG*)&pP->x0 = (Pos_x & 0xFFFF) | y_high;
         *(ULONG*)&pP->w = MOJI_CELL_WH;
-        pP->u0 = (*pName % 18) * MOJI_CELL_W;
+        pP->u0 = GLYPH_U(*pName);
         pP->clut = Clt;
         AddPrim(pOt, pP);
         pP++;
@@ -1053,7 +1061,7 @@ VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr)
     pOt_keep0 = (ULONG*)&Moji.Moji_mode[G.Cbuf_id][column];
     pOt_keep1 = pOt_keep0 + 3;
 
-    Clt = ((Attr & MOJI_COL_MASK) << 3) | 0x7810;
+    Clt = ((Attr & MOJI_COL_MASK) << 3) | MOJI_CLUT;
 
 #ifdef LOCALE_TEX_PAL
     Attr = 0;
@@ -1061,60 +1069,59 @@ VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr)
     Attr &= MOJI_PROPORTIONAL;
 #endif
 
-    while (*pMess != 0xFE)
+    while (*pMess != MSG_OP_END)
     {
         Size = MOJI_CELL_W;
         if (*pMess)
         {
             switch (*pMess)
             {
-            case 0xF7:
-            case 0xFE:
+            case MSG_OP_NAME_END:
+            case MSG_OP_END:
                 return;
 
-            case 0xF5:
+            case MSG_OP_NO_GLYPH:
                 goto moji_next;
-            case 0xF6:
+            case MSG_OP_HALF_SPACE:
                 Pos_x += MOJI_CELL_W / 2;
                 goto moji_next;
 
-            case 0xEE:
+            case MSG_OP_GLYPH_EE:
                 pMess++;
                 pOt = pOt_keep0;
-                pP->v0 = (*pMess / 18) * 14 - 0x2E;
+                pP->v0 = GLYPH_V(*pMess) - 0x2E;
                 break;
 
-            case 0xEF:
+            case MSG_OP_GLYPH_EF:
                 pMess++;
                 pOt = pOt_keep1;
-                pP->v0 = (*pMess / 18) * 14;
+                pP->v0 = GLYPH_V(*pMess);
                 break;
 
-            case 0xF0:
+            case MSG_OP_GLYPH_F0:
                 pMess++;
                 pOt = pOt_keep1;
-                pP->v0 = (*pMess / 18) * 14 - 0x3C;
+                pP->v0 = GLYPH_V(*pMess) - 0x3C;
                 break;
 
             default:
                 pOt = pOt_keep0;
-                pP->v0 = (*pMess / 18) * 14 + 0x1C;
+                pP->v0 = GLYPH_V(*pMess) + 0x1C;
                 if (Attr)
                 {
                     D0 = *pMess;
-                    if (D0 < 0x57)
+                    if (D0 < PROP_GLYPH_NUM)
                     {
                         D0 <<= 1;
-                        Pos_x -= (SCHAR)Prop_tbl[D0];
-                        Size = (SCHAR)Prop_tbl[D0 + 1] + (SCHAR)Prop_tbl[D0];
+                        PROP_GLYPH(Pos_x, Size, D0);
                     }
                 }
             }
 
-            *(ULONG*)&pP->r0 = 0x64808080;
+            *(ULONG*)&pP->r0 = MOJI_CODE_SPRT;
             *(ULONG*)&pP->w = MOJI_CELL_WH;
             *(ULONG*)&pP->x0 = Pos_x | (Pos_y << 16);
-            pP->u0 = (*pMess % 18) * MOJI_CELL_W;
+            pP->u0 = GLYPH_U(*pMess);
             pP->clut = Clt;
 
             addPrim(pOt, pP);
@@ -1128,8 +1135,7 @@ VOID Mess_print(ULONG Pos_x, ULONG Pos_y, UCHAR* pMess, ULONG Attr)
         {
             if (Attr)
             {
-                Pos_x -= (SCHAR)Prop_tbl[0];
-                Size = (SCHAR)Prop_tbl[1] + (SCHAR)Prop_tbl[0];
+                PROP_GLYPH(Pos_x, Size, 0);
             }
         }
         Pos_x += Size;
@@ -1201,8 +1207,8 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
     Moji_back = D0 >> 8;
     Moji_back &= 1;
     color = (D0 & MOJI_COL_MASK) >> 3;
-    bias = Moji_back + 0x1E0;
-    Clt = (((color + bias) << 6) | 0x10) << 16;
+    bias = Moji_back + MOJI_CLUT_Y;
+    Clt = getClut(MOJI_CLUT_X, (color + bias)) << 16;
 
     pBuff0 += 2;
 
@@ -1213,12 +1219,12 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
         if (*pBuff0 != ' ')
         {
             // sprite stored as words: rgb+code (bit 25 = semi-transparency), x0|y0, u0|v0|clut
-            *(ULONG*)&pP->r0 = (Moji_back << 25) | 0x74808080;
+            *(ULONG*)&pP->r0 = (Moji_back << 25) | MOJI_CODE_SPRT8;
             *(ULONG*)&pP->x0 = Pos;
             i = *pBuff0 - ' ';
             *(ULONG*)&pP->u0 = ((i & 0x1F) << 3) + ((i & 0xE0) << 6) + Clt;
 
-            *pOld_prim = (*pOld_prim & 0xFF000000UL) | ((ULONG)pP & 0xFFFFFFUL);
+            setaddr(pOld_prim, pP);
 
             pOld_prim = (ULONG*)pP;
 
@@ -1236,7 +1242,7 @@ UCHAR* moji_trans_8(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
             break;
         }
     } while (1);
-    *pOld_prim = (*pOld_prim & 0xFF000000UL) | (Keep_tag & 0xFFFFFFUL);
+    setaddr(pOld_prim, Keep_tag);
 
     Moji.pSprt_8_keep = pP;
 
@@ -1249,7 +1255,7 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
     register LONG D0;          // draw mode slot (priority * 2)
     register LONG Size;        // advance of the current glyph
     register ULONG* pOld_prim; // last primitive linked; its tag gets the next sprite's address
-    LONG glyph_offset;         // character code minus 0x24, the glyph number for Prop_tbl
+    LONG glyph_offset;         // character code minus 36, the glyph number for Prop_tbl
     LONG prop_index;           // Prop_tbl index of the glyph's {left trim, width} pair
     ULONG sprite_code;         // rgb and code word of the sprite
     register ULONG Moji_back;  // attribute bit 8: semi-transparency, later shifted to bit 25
@@ -1281,14 +1287,14 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
     Prop = D1 & MOJI_PROPORTIONAL;
 #endif
 
-    Clt = ((((D1 & MOJI_COL_MASK) >> 3) + (USHORT)(Moji_back + 0x1E0)) << 6 | 0x10) << 16;
+    Clt = getClut(MOJI_CLUT_X, (((D1 & MOJI_COL_MASK) >> 3) + (USHORT)(Moji_back + MOJI_CLUT_Y))) << 16;
 
     pBuff0 += 2;
 
     pOld_prim = (ULONG*)&pMoji->Moji_mode[G.Cbuf_id][D0];
     Keep_tag = *pOld_prim;
     Moji_back <<= 25;
-    sprite_code = Moji_back | 0x64808080;
+    sprite_code = Moji_back | MOJI_CODE_SPRT;
     do
     {
         Size = MOJI_CELL_W;
@@ -1296,24 +1302,23 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
         {
             if (Prop)
             {
-                glyph_offset = *pBuff0 - 0x24;
-                if ((ULONG)glyph_offset < 0x57)
+                glyph_offset = *pBuff0 - 36;
+                if ((ULONG)glyph_offset < PROP_GLYPH_NUM)
                 {
                     prop_index = glyph_offset << 1;
                     prop_index |= prop_index & 3; // leaves prop_index unchanged
-                    Pos -= (SCHAR)Prop_tbl[prop_index];
-                    Size = (SCHAR)Prop_tbl[prop_index + 1] + (SCHAR)Prop_tbl[prop_index];
+                    PROP_GLYPH(Pos, Size, prop_index);
                 }
             }
 
             *(ULONG*)&pP->r0 = sprite_code;
 
             *(ULONG*)&pP->x0 = Pos;
-            *(ULONG*)&pP->u0 = (*pBuff0 % 18) * MOJI_CELL_W + (((*pBuff0 / 18) * 14) << 8) + Clt;
+            *(ULONG*)&pP->u0 = GLYPH_U(*pBuff0) + ((GLYPH_V(*pBuff0)) << 8) + Clt;
 
             *(ULONG*)&pP->w = MOJI_CELL_WH;
 
-            *pOld_prim = (*pOld_prim & 0xFF000000UL) | ((ULONG)pP & 0xFFFFFFUL);
+            setaddr(pOld_prim, pP);
 
             pOld_prim = (ULONG*)pP;
 
@@ -1328,8 +1333,7 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
         {
             if (Prop)
             {
-                Pos -= (SCHAR)Prop_tbl[0];
-                Size = (SCHAR)Prop_tbl[1] + (SCHAR)Prop_tbl[0];
+                PROP_GLYPH(Pos, Size, 0);
             }
 
             pBuff0++;
@@ -1337,7 +1341,7 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
         Pos += Size;
     } while (*pBuff0);
 
-    *pOld_prim = (*pOld_prim & 0xFF000000UL) | (Keep_tag & 0xFFFFFFUL);
+    setaddr(pOld_prim, Keep_tag);
 
     Moji.pSprt_keep = pP;
 
@@ -1346,11 +1350,11 @@ UCHAR* moji_trans_14(UCHAR* pBuff0, ULONG Pos, MOJIDISP* pMoji)
 
 VOID Moji_buff_init(VOID)
 {
-    INT i;         // words left to clear (0xC0 = 0x300 bytes)
+    INT i;         // words left to clear (192 = 768 bytes)
     ULONG* pBuff1; // clear cursor
 
     pBuff1 = (ULONG*)Moji.Moji_buff;
-    i = 0xC0;
+    i = 192;
     do
     {
         *pBuff1 = 0;
@@ -1372,31 +1376,31 @@ VOID Moji_init(VOID)
     SPRT_8* pSpr8;     // 8-dot sprite being set
 
     pDr_mode = Moji.Moji_mode[0];
-    i = 0x10;
+    i = 16;
     do
     {
-        tpage = GetTPage(0, 0, 0x300, 0x100);
+        tpage = GetTPage(0, 0, 768, 256);
         SetDrawMode(pDr_mode, 0, 0, tpage, NULL);
-        tpage = GetTPage(0, 0, 0x340, 0x100);
+        tpage = GetTPage(0, 0, 832, 256);
         SetDrawMode(pDr_mode + 1, 0, 0, tpage, NULL);
         pDr_mode += 2;
         i--;
     } while (i != 0);
     pSpr = Moji.Prim_sprt[0];
     pSpr8 = Moji.Prim_sprt_8[0];
-    j = 0x200;
-    k = 0x300;
+    j = 512;
+    k = 768;
     do
     {
         pSpr->tag = 0x4000000;
-        *(ULONG*)&pSpr->r0 = 0x64808080;
+        *(ULONG*)&pSpr->r0 = MOJI_CODE_SPRT;
         pSpr++;
         j--;
     } while (j != 0);
     do
     {
         pSpr8->tag = 0x3000000;
-        *(ULONG*)&pSpr8->r0 = 0x74808080;
+        *(ULONG*)&pSpr8->r0 = MOJI_CODE_SPRT8;
         pSpr8++;
         k--;
     } while (k != 0);

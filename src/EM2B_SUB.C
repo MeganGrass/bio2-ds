@@ -180,9 +180,9 @@ static VOID Em2b_parts_fly_end(ENEMY_WORK* pEm, SHORT x, SHORT z)
         pP_fly = &Parts_fly[i];
         pParts = pEm->pSin_parts_ptr + pP_fly->Parts_no;
 
-        // shifts the part from around (-0x38D3, -0x392C), the death-scene spot, to around (x, z)
-        pParts->Workm.t[0] = x + (pParts->Workm.t[0] + 0x38D3);
-        pParts->Workm.t[2] = z + (pParts->Workm.t[2] + 0x392C);
+        // shifts the part from around (-14547, -14636), the death-scene spot, to around (x, z)
+        pParts->Workm.t[0] = x + (pParts->Workm.t[0] + 14547);
+        pParts->Workm.t[2] = z + (pParts->Workm.t[2] + 14636);
         Vec.vx = pParts->Workm.t[0];
         Vec.vy = 0;
         Vec.vz = pParts->Workm.t[2];
@@ -423,7 +423,7 @@ static VOID Breast_move(ENEMY_WORK* pEm)
         Time = 0;
         EF(pEm)->Breast_Rno++;
     case 1:
-        ((SHORT*)pParts->pSa_dat_head)[6] = 0x800 * Time * Time / 100;
+        ((SHORT*)pParts->pSa_dat_head)[6] = 2048 * Time * Time / 100;
 
         Sa_parts_allmv(pEm, pParts);
 
@@ -439,12 +439,12 @@ static VOID Breast_move(ENEMY_WORK* pEm)
         {
             EF(pEm)->Breast_Rno++;
         }
-        ((SHORT*)pParts->pSa_dat_head)[6] = 0x1000 - 0x800 * Time * Time / 100;
+        ((SHORT*)pParts->pSa_dat_head)[6] = 4096 - 2048 * Time * Time / 100;
 
         Sa_parts_allmv(pEm, pParts);
         break;
     case 3:
-        ((SHORT*)pParts->pSa_dat_head)[6] = 0x1000 - 0x800 * Time * Time / 100;
+        ((SHORT*)pParts->pSa_dat_head)[6] = 4096 - 2048 * Time * Time / 100;
 
         Sa_parts_allmv(pEm, pParts);
 
@@ -460,7 +460,7 @@ static VOID Breast_move(ENEMY_WORK* pEm)
         {
             EF(pEm)->Breast_Rno = 1;
         }
-        ((SHORT*)pParts->pSa_dat_head)[6] = 0x800 * Time * Time / 100;
+        ((SHORT*)pParts->pSa_dat_head)[6] = 2048 * Time * Time / 100;
 
         Sa_parts_allmv(pEm, pParts);
     }

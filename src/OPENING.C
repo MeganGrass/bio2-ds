@@ -29,156 +29,142 @@
 #include "MEM_MAP.H"
 #include "INPUT\PAD_DEF.H"
 
-// draw handlers, indexed by Opening_draw_mode
+// draw handlers, indexed by Open_draw_mode
 CODE_PTR Opening_draw_tbl[4] =
 {
-    Opening_bg_fade_in,     // 0 //
-    Opening_draw_idle,      // 1 //
-    Opening_bg_fade_out,    // 2 //
-    Opening_exit            // 3 //
+    Open_bg_fade_in,     // 0 //
+    Open_draw_idle,      // 1 //
+    Open_bg_fade_out,    // 2 //
+    Open_exit            // 3 //
 };
 
-// scene handlers, indexed by Opening_scene_no
+// scene handlers, indexed by Open_scene_no
 CODE_PTR Opening_scene_tbl[5] =
 {
-    Opening_timeline_a,     // 0 //
-    Opening_timeline_a,     // 1 //
-    Opening_timeline_b,     // 2 //
-    Opening_timeline_c,     // 3 //
-    Opening_trans_wait      // 4 //
+    Open_timeline_a,     // 0 //
+    Open_timeline_a,     // 1 //
+    Open_timeline_b,     // 2 //
+    Open_timeline_c,     // 3 //
+    Open_trans_wait      // 4 //
 };
 
 #include "SCE\SCE_FADE.H"
 #include "SCE\SCE_SND.H"
 #include "SPRITE\SPR_OPEN.H"
-
-// TIM file codes: 0-3 mapped on entry, 4 mapped in scene 3, 5 7 8 loaded to OPENING_TEX_BUF, 6 9 to OPENING_SCENE_TIM_BUF
-USHORT Opening_cd_no[10] =
-{
-    OPEN00_TIM,    // 0 //
-    OPEN01_TIM,    // 1 //
-    OPEN02_TIM,    // 2 //
-    OPEN03_TIM,    // 3 //
-    OPEN04_TIM,    // 4 //
-    OPEN10_TIM,    // 5 //
-    OPEN11_TIM,    // 6 //
-    OPEN12_TIM,    // 7 //
-    OPEN13_TIM,    // 8 //
-    OPEN14_TIM     // 9 //
-};
+#include "FILE\FILE_OPEN.H"
 
 // zero-initialised explicitly so they stay in .data after Opening_cd_no in this order (tentative ones become COMMON)
-UCHAR Opening_fade_no = 0;             // fade channel of the background fades
-USHORT Opening_seq_no = 0;             // timeline step
-ULONG Opening_frame_cnt = 0;           // frames since the opening started; held at 0 while skipping
-USHORT Opening_scene_saved = 0;        // scene to return to after the skip fade
-UCHAR Opening_skip_ok = 0;             // 1 while START may skip
-SHORT Opening_sprite_num = 0;          // sprites in the scene
-UCHAR Opening_draw_mode = 0;           // draw handler, index of Opening_draw_tbl
-USHORT Opening_timer = 0;              // frames in the current timeline step
-USHORT Opening_scene_no = 0;           // scene handler, index of Opening_scene_tbl
-UCHAR Opening_trans_phase = 0;         // skip phase: 0 none, 1 fade running, 2 fade over or timeline end fade (START leaves), 3 leaving
-POLY_FT4 Opening_prim[2][32] = { 0 };  // sprite packets, per draw buffer
-OP_WORK* Opening_sprite_cur = 0;       // first sprite of the scene
-SHORT Opening_scroll_dy = 0;           // Y step of scrolling moji this frame
-SHORT Opening_blink_dy = 0;            // size step of zooming moji this frame
-USHORT Opening_scroll_cnt = 0;         // frames until the next scroll step
-USHORT Opening_blink_cnt = 0;          // frames until the next zoom step
-UCHAR Opening_bg_flg = 0;              // OPENING_BG_* bits
-ULONG Opening_vis_mask = 0;            // sprites selected by Opening_vis_set, one bit each
+UCHAR Open_fade_no = 0;                      // fade channel of the background fades
+USHORT Open_seq_no = OP_SEQ_INIT;            // timeline step
+ULONG Open_frame_cnt = 0;                    // frames since the opening started; held at 0 while skipping
+USHORT Open_scene_saved = OP_SCENE_PL0_A;    // scene to return to after the skip fade
+UCHAR Open_skip_ok = 0;                      // 1 while START may skip
+SHORT Open_sprite_num = 0;                   // sprites in the scene
+UCHAR Open_draw_mode = OP_DRAW_FADE_IN;      // draw handler, index of Opening_draw_tbl
+USHORT Open_timer = 0;                       // frames in the current timeline step
+USHORT Open_scene_no = OP_SCENE_PL0_A;       // scene handler, index of Opening_scene_tbl
+UCHAR Open_trans_phase = OP_TRANS_NONE;      // skip phase, OP_TRANS_*
+POLY_FT4 Open_prim[2][32] = { 0 };           // sprite packets, per draw buffer
+OP_WORK* Open_sprite_cur = 0;                // first sprite of the scene
+SHORT Open_scroll_dy = 0;                    // Y step of scrolling moji this frame
+SHORT Open_blink_dy = 0;                     // size step of zooming moji this frame
+USHORT Open_scroll_cnt = 0;                  // frames until the next scroll step
+USHORT Open_blink_cnt = 0;                   // frames until the next zoom step
+UCHAR Open_bg_flg = 0;                       // OPENING_BG_* bits
+ULONG Open_vis_mask = 0;                     // sprites selected by Open_vis_set, one bit each
 
-VOID Opening(VOID)
+VOID Open(VOID)
 {
-    Opening_init();
+    Open_init();
     do
     {
 #ifdef LOCALE_JA_JP
-        if ((Opening_skip_ok != 0) && KeyPressPad1(PAD_START))
+        if ((Open_skip_ok != 0) && KeyPressPad1(PAD_START))
 #else
-        if ((Opening_frame_cnt > 400) && (Opening_skip_ok != 0) && KeyPressPad1(PAD_START))
+        if ((Open_frame_cnt > 400) && (Open_skip_ok != 0) && KeyPressPad1(PAD_START))
 #endif
         {
-            if (Opening_trans_phase == 0)
+            if (Open_trans_phase == OP_TRANS_NONE)
             {
-                Opening_trans_phase = 1;
+                Open_trans_phase = OP_TRANS_FADE;
                 if (StatFlag(STAT_VOICE_OVER))
                 {
                     Xa_error();
                 }
                 Snd_bgm_fade_ON(0x78, 0x18);
-                Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+                Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
                 ((FADE*)Main.Fade)[3].Add = 1;
-                Opening_fade_no = 0;
-                Opening_bg_fade_out();
-                Opening_timer = 0;
-                Opening_scene_saved = Opening_scene_no;
+                Open_fade_no = 0;
+                Open_bg_fade_out();
+                Open_timer = 0;
+                Open_scene_saved = Open_scene_no;
                 // scenes 0-3 jump to their movie step
-                switch (Opening_scene_no)
+                switch (Open_scene_no)
                 {
-                case 0:
-                case 1:
-                    Opening_seq_no = 6;
+                case OP_SCENE_PL0_A:
+                case OP_SCENE_PL1_A:
+                    Open_seq_no = OP_A_MOVIE1;
                     break;
-                case 2:
-                    Opening_seq_no = 7;
+                case OP_SCENE_PL0_B:
+                    Open_seq_no = OP_B_MOVIE1;
                     break;
-                case 3:
-                    Opening_seq_no = 10;
+                case OP_SCENE_PL1_B:
+                    Open_seq_no = OP_C_MOVIE1;
                     break;
                 }
-                Opening_scene_no = 4;
+                Open_scene_no = OP_SCENE_WAIT;
             }
-            if (Opening_trans_phase == 2)
+            if (Open_trans_phase == OP_TRANS_READY)
             {
-                Opening_trans_phase = 3;
-                Opening_scene_saved = 4;
-                Opening_scene_no = 4;
-                Opening_draw_mode = 3;
+                Open_trans_phase = OP_TRANS_LEAVE;
+                Open_scene_saved = OP_SCENE_WAIT;
+                Open_scene_no = OP_SCENE_WAIT;
+                Open_draw_mode = OP_DRAW_EXIT;
             }
         }
-        Opening_draw_tbl[Opening_draw_mode]();
-        Opening_scene_tbl[Opening_scene_no]();
-        Opening_sprite_draw();
-        if (++Opening_frame_cnt == 0xFFFFFFFF)
+        Opening_draw_tbl[Open_draw_mode]();
+        Opening_scene_tbl[Open_scene_no]();
+        Open_sprite_draw();
+        if (++Open_frame_cnt == 0xFFFFFFFF)
         {
-            Opening_frame_cnt = 0x191;
+            Open_frame_cnt = 0x191;
         }
         Task_sleep(1);
     } while (1);
 }
 
-VOID Opening_trans_wait(VOID)
+VOID Open_trans_wait(VOID)
 {
     UINT i;
     OP_WORK* pSpr;  // current sprite
 
-    pSpr = Opening_sprite_cur;
+    pSpr = Open_sprite_cur;
     i = 0;
     do
     {
-        if ((pSpr->type & 0x10) != 0)
+        if ((pSpr->type & OP_TYPE_PICT) != 0)
         {
-            pSpr->flg = 0;
+            pSpr->flg = OP_FLG_OFF;
         }
         i++;
         pSpr++;
-    } while (i < (UINT)(INT)Opening_sprite_num);
+    } while (i < (UINT)(INT)Open_sprite_num);
 
-    if (Opening_trans_phase == 1)
+    if (Open_trans_phase == OP_TRANS_FADE)
     {
-        Opening_frame_cnt = 0;
+        Open_frame_cnt = 0;
         if ((Fade_rtn == BGM_FADE_IDLE) && (Fade_status(0) != 0))
         {
-            Opening_vis_mask = 0;
-            Opening_vis_set(0, 1);
-            Opening_trans_phase = 2;
-            Opening_timer = 0x5A;
-            Opening_scene_no = Opening_scene_saved;
+            Open_vis_mask = 0;
+            Open_vis_set(OP_FLG_OFF, 1);
+            Open_trans_phase = OP_TRANS_READY;
+            Open_timer = 0x5A;
+            Open_scene_no = Open_scene_saved;
         }
     }
 }
 
-VOID Opening_init(VOID)
+VOID Open_init(VOID)
 {
     volatile UCHAR frame_gap[40]; // stack gap, never read
     ULONG cd_ret;                 // Cd_read result; 0xFFFFFFFF repeats the read
@@ -212,17 +198,17 @@ VOID Opening_init(VOID)
     G.Status_flg |= STAT_CINESCO;
     SetGeomScreen(PROJ_DEF);
     SetGeomOffset(0, 0);
-    Opening_skip_ok = 1;
-    Opening_draw_mode = 1;
+    Open_skip_ok = 1;
+    Open_draw_mode = OP_DRAW_IDLE;
     Main.Vloop = 0;
-    Opening_fade_no = 0;
-    Opening_seq_no = 0;
-    Opening_timer = 0;
-    Opening_vis_mask = 0;
-    Opening_scroll_cnt = 0;
-    Opening_blink_cnt = 0;
-    Opening_trans_phase = 0;
-    Opening_frame_cnt = 0;
+    Open_fade_no = 0;
+    Open_seq_no = OP_SEQ_INIT;
+    Open_timer = 0;
+    Open_vis_mask = 0;
+    Open_scroll_cnt = 0;
+    Open_blink_cnt = 0;
+    Open_trans_phase = OP_TRANS_NONE;
+    Open_frame_cnt = 0;
 
     if (SysFlag(SYS_NEW_GAME))
     {
@@ -232,32 +218,32 @@ VOID Opening_init(VOID)
             {
                 if (StatFlag(STAT_SCENARIO_B))
                 {
-                    Opening_scene_no = 3;
+                    Open_scene_no = OP_SCENE_PL1_B;
                 }
                 else
                 {
-                    Opening_scene_no = 1;
+                    Open_scene_no = OP_SCENE_PL1_A;
                 }
             }
             else if (!StatFlag(STAT_SCENARIO_B))
             {
-                Opening_scene_no = 0;
+                Open_scene_no = OP_SCENE_PL0_A;
             }
             else
             {
-                Opening_scene_no = 2;
+                Open_scene_no = OP_SCENE_PL0_B;
             }
         }
         else
         {
-            Opening_draw_mode = 3;
-            Opening_scene_no = 4;
+            Open_draw_mode = OP_DRAW_EXIT;
+            Open_scene_no = OP_SCENE_WAIT;
         }
     }
     else if (SysFlag(SYS_4TH_SURVIVOR))
     {
-        Opening_draw_mode = 3;
-        Opening_scene_no = 4;
+        Open_draw_mode = OP_DRAW_EXIT;
+        Open_scene_no = OP_SCENE_WAIT;
     }
     else
     {
@@ -267,32 +253,32 @@ VOID Opening_init(VOID)
         case 0:
             if (StatFlag(STAT_PLAYER))
             {
-                Opening_scene_no = 1;
+                Open_scene_no = OP_SCENE_PL1_A;
             }
             else
             {
-                Opening_scene_no = 0;
+                Open_scene_no = OP_SCENE_PL0_A;
             }
             break;
         case 1:
             if (StatFlag(STAT_PLAYER))
             {
-                Opening_scene_no = 3;
+                Open_scene_no = OP_SCENE_PL1_B;
             }
             else
             {
-                Opening_scene_no = 2;
+                Open_scene_no = OP_SCENE_PL0_B;
             }
             break;
         default:
-            Opening_exit();
+            Open_exit();
             break;
         }
     }
     if (SysFlag(SYS_EX_BATTLE))
     {
-        Opening_draw_mode = 3;
-        Opening_scene_no = 4;
+        Open_draw_mode = OP_DRAW_EXIT;
+        Open_scene_no = OP_SCENE_WAIT;
     }
 
     G.Cclut = 0;
@@ -309,10 +295,10 @@ VOID Opening_init(VOID)
         u.idx++;
     } while (u.idx < 4);
 
-    switch (Opening_scene_no)
+    switch (Open_scene_no)
     {
-    case 0:
-    case 1:
+    case OP_SCENE_PL0_A:
+    case OP_SCENE_PL1_A:
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
         SetBgm(&u.bgm, 0x2B, BGM_NONE);
@@ -321,8 +307,8 @@ VOID Opening_init(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Opening_sprite_num = 28;
-        Opening_sprite_cur = Opening_sprite_s1;
+        Open_sprite_num = 28;
+        Open_sprite_cur = Opening_sprite_s1;
         G.pFree_work = pFree_bak;
         do
         {
@@ -333,7 +319,7 @@ VOID Opening_init(VOID)
             cd_ret = Cd_read(Opening_cd_no[6], OPENING_SCENE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
-    case 2:
+    case OP_SCENE_PL0_B:
         pFree_bak = G.pFree_work;
         G.pFree_work = (UCHAR*)OPENING_TEX_BUF;
         SetBgm(&u.bgm, 0x2C, BGM_NONE);
@@ -342,8 +328,8 @@ VOID Opening_init(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Opening_sprite_num = 12;
-        Opening_sprite_cur = Opening_sprite_s2;
+        Open_sprite_num = 12;
+        Open_sprite_cur = Opening_sprite_s2;
         G.pFree_work = pFree_bak;
         do
         {
@@ -354,7 +340,7 @@ VOID Opening_init(VOID)
             cd_ret = Cd_read(Opening_cd_no[9], OPENING_SCENE_TIM_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
         } while (cd_ret == 0xFFFFFFFF);
         break;
-    case 3:
+    case OP_SCENE_PL1_B:
         do
         {
             cd_ret = Cd_read(Opening_cd_no[4], OPENING_TIM_LOAD_BUF, CD_READ_TASK, (UCHAR*)"OP_TIM_LD");
@@ -371,8 +357,8 @@ VOID Opening_init(VOID)
         Seq_ctr[0].Vol.left = 100;
         Seq_ctr[0].Vol.right = 100;
         Snd_bgm_main();
-        Opening_sprite_num = 18;
-        Opening_sprite_cur = Opening_sprite_s3;
+        Open_sprite_num = 18;
+        Open_sprite_cur = Opening_sprite_s3;
         G.pFree_work = pFree_bak;
         do
         {
@@ -386,12 +372,12 @@ VOID Opening_init(VOID)
     }
 }
 
-VOID Opening_exit(VOID)
+VOID Open_exit(VOID)
 {
     BGMCTR bgm;  // BGM request passed through pBgm
 
 wait_fade:
-    if (Fade_status(Opening_fade_no) == 0)
+    if (Fade_status(Open_fade_no) == 0)
     {
         Task_sleep(1);
         goto wait_fade;
@@ -415,770 +401,770 @@ wait_fade:
     Task_exit();
 }
 
-VOID Opening_bg_fade_in(VOID)
+VOID Open_bg_fade_in(VOID)
 {
-    if ((Opening_bg_flg & OPENING_BG_FADE_IN) != 0)
+    if ((Open_bg_flg & OPENING_BG_FADE_IN) != 0)
     {
-        if (Fade_status(Opening_fade_no) != 0)
+        if (Fade_status(Open_fade_no) != 0)
         {
-            Opening_draw_mode = 1;
-            Opening_bg_flg ^= OPENING_BG_FADE_IN;
+            Open_draw_mode = OP_DRAW_IDLE;
+            Open_bg_flg ^= OPENING_BG_FADE_IN;
         }
     }
     else
     {
-        FadeSet(Opening_fade_no, FADE_BLEND_SUB, -256, FADE_MASK_RGB, 1);
-        Opening_draw_mode = 0;
-        Opening_bg_flg |= OPENING_BG_FADE_IN;
+        FadeSet(Open_fade_no, FADE_BLEND_SUB, -256, FADE_MASK_RGB, 1);
+        Open_draw_mode = OP_DRAW_FADE_IN;
+        Open_bg_flg |= OPENING_BG_FADE_IN;
         BgSetMode(BG_MODE_ROOM, 0, 0, 0);
     }
 }
 
-VOID Opening_bg_fade_out(VOID)
+VOID Open_bg_fade_out(VOID)
 {
-    if ((Opening_bg_flg & OPENING_BG_FADE_OUT) != 0)
+    if ((Open_bg_flg & OPENING_BG_FADE_OUT) != 0)
     {
-        if (Fade_status(Opening_fade_no) != 0)
+        if (Fade_status(Open_fade_no) != 0)
         {
-            Opening_bg_flg &= ~OPENING_BG_FADE_OUT;
-            if ((Opening_bg_flg & OPENING_BG_HIDE_SPRITES) != 0)
+            Open_bg_flg &= ~OPENING_BG_FADE_OUT;
+            if ((Open_bg_flg & OPENING_BG_HIDE_SPRITES) != 0)
             {
-                Opening_draw_mode = 3;
-                Opening_vis_mask = 0;
-                Opening_vis_set(0, 1);
+                Open_draw_mode = OP_DRAW_EXIT;
+                Open_vis_mask = 0;
+                Open_vis_set(OP_FLG_OFF, 1);
             }
             else
             {
-                if ((Opening_bg_flg & OPENING_BG_KEEP_IDLE_DRAW) != 0)
+                if ((Open_bg_flg & OPENING_BG_KEEP_IDLE_DRAW) != 0)
                 {
-                    Opening_draw_mode = 1;
+                    Open_draw_mode = OP_DRAW_IDLE;
                 }
                 else
                 {
-                    Opening_draw_mode = 0;
+                    Open_draw_mode = OP_DRAW_FADE_IN;
                 }
-                Opening_bg_flg &= ~OPENING_BG_KEEP_IDLE_DRAW;
+                Open_bg_flg &= ~OPENING_BG_KEEP_IDLE_DRAW;
             }
             BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
         }
     }
     else
     {
-        FadeSet(Opening_fade_no, FADE_BLEND_SUB, 256, FADE_MASK_RGB, 1);
-        Opening_draw_mode = 2;
-        Opening_bg_flg |= OPENING_BG_FADE_OUT;
+        FadeSet(Open_fade_no, FADE_BLEND_SUB, 256, FADE_MASK_RGB, 1);
+        Open_draw_mode = OP_DRAW_FADE_OUT;
+        Open_bg_flg |= OPENING_BG_FADE_OUT;
     }
 }
 
-VOID Opening_draw_idle(VOID)
+VOID Open_draw_idle(VOID)
 {
 }
 
-VOID Opening_timeline_a(VOID)
+VOID Open_timeline_a(VOID)
 {
-    switch (Opening_seq_no)
+    switch (Open_seq_no)
     {
-    case 0:
-        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+    case OP_SEQ_INIT:
+        Open_fade_set(3, 0, RGB(255, 255, 255), NULL);
         SndBgmCtr(BGM_MAIN, BGM_START);
         Cd.Vol = 0x6B;
-        Opening_seq_no = 1;
-        Opening_timer = 0;
-        Opening_fade_no = 3;
+        Open_seq_no = OP_A_CUE1;
+        Open_timer = 0;
+        Open_fade_no = 3;
         goto next_timer;
-    case 1:
-        if (Opening_timer == 0xF0)
+    case OP_A_CUE1:
+        if (Open_timer == 0xF0)
         {
-            Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
-            Opening_bg_fade_in();
+            Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 153600);
+            Open_bg_fade_in();
         }
-        if (Opening_timer == 0x1A4)
+        if (Open_timer == 0x1A4)
         {
-            Xa_play(1, 1);
+            Xa_play(XA_MODE_OTHER, 1);
         }
-        if (Opening_timer == 0x1AE)
+        if (Open_timer == 0x1AE)
         {
-            Opening_vis_mask = 3;
-            Opening_vis_set(7, 1);
+            Open_vis_mask = 3;
+            Open_vis_set(OP_SHOW_FADE_IN, 1);
         }
-        if (Opening_timer == 0x319)
+        if (Open_timer == 0x319)
         {
-            Opening_vis_mask = 3;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 3;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
         }
-        if (Opening_timer != 0x337)
-        {
-            goto next_timer;
-        }
-        Opening_bg_fade_out();
-        Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-        Opening_vis_mask = 0x3C;
-        Opening_vis_set(0x17, 0);
-        Opening_seq_no = 2;
-        Opening_timer = 0;
-        break;
-    case 2:
-        if (Opening_timer == 0x40)
-        {
-            Xa_play(1, 2);
-        }
-        if (Opening_timer == 0x4A)
-        {
-            Opening_vis_mask = 0xC0;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer == 0x15D)
-        {
-            Opening_vis_mask = 0xC0;
-            Opening_vis_set(0xB, 0);
-        }
-        if (Opening_timer == 0x167)
-        {
-            Opening_vis_mask = 0x300;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer == 0x36B)
-        {
-            Opening_vis_mask = 0x300;
-            Opening_vis_set(0xB, 0);
-        }
-        if (Opening_timer != 0x389)
+        if (Open_timer != 0x337)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0x3C;
-        Opening_vis_set(0x1B, 0);
-        Opening_vis_mask = 0x400;
-        Opening_vis_set(0x47, 0);
-        Opening_seq_no = 3;
-        Opening_timer = 0;
+        Open_bg_fade_out();
+        Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+        Open_vis_mask = 0x3C;
+        Open_vis_set(OP_SHOW_FADE_IN | OP_FLG_SCROLL, 0);
+        Open_seq_no = OP_A_CUE2;
+        Open_timer = 0;
         break;
-    case 3:
-        if (Opening_timer == 0x5E)
+    case OP_A_CUE2:
+        if (Open_timer == 0x40)
         {
-            Opening_vis_mask = 0x7800;
-            Opening_vis_set(7, 0);
-            Xa_play(1, 3);
+            Xa_play(XA_MODE_OTHER, 2);
         }
-        if (Opening_timer == 0x68)
+        if (Open_timer == 0x4A)
         {
-            Opening_vis_mask = 0x18000;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0xC0;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0xCC)
+        if (Open_timer == 0x15D)
         {
-            Opening_vis_mask = 0x400;
-            Opening_vis_set(0x4B, 0);
+            Open_vis_mask = 0xC0;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
         }
-        if (Opening_timer == 0x141)
+        if (Open_timer == 0x167)
         {
-            Opening_vis_mask = 0x18000;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 0x300;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x15F)
+        if (Open_timer == 0x36B)
+        {
+            Open_vis_mask = 0x300;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer != 0x389)
         {
             goto next_timer;
         }
-        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
-        Opening_bg_fade_in();
-        Opening_vis_mask = 0x7800;
-        Opening_vis_set(0xB, 0);
-        Opening_seq_no = 4;
-        Opening_timer = 0;
+        Open_vis_mask = 0x3C;
+        Open_vis_set(OP_SHOW_FADE_OUT | OP_FLG_SCROLL, 0);
+        Open_vis_mask = 0x400;
+        Open_vis_set(OP_SHOW_FADE_IN | OP_FLG_SHRINK, 0);
+        Open_seq_no = OP_A_CUE3;
+        Open_timer = 0;
         break;
-    case 4:
-        if (Opening_timer == 0x5E)
+    case OP_A_CUE3:
+        if (Open_timer == 0x5E)
         {
-            Opening_vis_mask = 0;
-            Opening_vis_set(0, 1);
-            Xa_play(1, 4);
+            Open_vis_mask = 0x7800;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+            Xa_play(XA_MODE_OTHER, 3);
         }
-        if (Opening_timer == 0x68)
+        if (Open_timer == 0x68)
         {
-            Opening_vis_mask = 0x60000;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x18000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x226)
+        if (Open_timer == 0xCC)
         {
-            Opening_vis_mask = 0x60000;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 0x400;
+            Open_vis_set(OP_SHOW_FADE_OUT | OP_FLG_SHRINK, 0);
         }
-        if (Opening_timer != 0x244)
+        if (Open_timer == 0x141)
+        {
+            Open_vis_mask = 0x18000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer != 0x15F)
         {
             goto next_timer;
         }
-        Opening_bg_fade_out();
-        Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-        Opening_vis_mask = 0x80000;
-        Opening_vis_set(0x27, 0);
-        Opening_seq_no = 5;
-        Opening_timer = 0;
+        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 153600);
+        Open_bg_fade_in();
+        Open_vis_mask = 0x7800;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_seq_no = OP_A_CUE4;
+        Open_timer = 0;
         break;
-    case 5:
-        if (Opening_timer == 0x60)
+    case OP_A_CUE4:
+        if (Open_timer == 0x5E)
         {
-            Opening_vis_mask = 0xF00000;
-            Opening_vis_set(7, 0);
-            Xa_play(1, 5);
+            Open_vis_mask = 0;
+            Open_vis_set(OP_FLG_OFF, 1);
+            Xa_play(XA_MODE_OTHER, 4);
         }
-        if (Opening_timer == 0x6A)
+        if (Open_timer == 0x68)
         {
-            Opening_vis_mask = 0x3000000;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x60000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0xC9)
+        if (Open_timer == 0x226)
         {
-            Opening_vis_mask = 0x3000000;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 0x60000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
         }
-        if (Opening_timer == 0xD3)
+        if (Open_timer != 0x244)
         {
-            Opening_vis_mask = 0xC000000;
-            Opening_vis_set(7, 0);
+            goto next_timer;
         }
-        if (Opening_timer == 0x105)
+        Open_bg_fade_out();
+        Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+        Open_vis_mask = 0x80000;
+        Open_vis_set(OP_SHOW_FADE_IN | OP_FLG_GROW, 0);
+        Open_seq_no = OP_A_CUE5;
+        Open_timer = 0;
+        break;
+    case OP_A_CUE5:
+        if (Open_timer == 0x60)
         {
-            Opening_vis_mask = 0x80000;
-            Opening_vis_set(0x2B, 0);
+            Open_vis_mask = 0xF00000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+            Xa_play(XA_MODE_OTHER, 5);
         }
-        if (Opening_timer == 0x145)
+        if (Open_timer == 0x6A)
         {
-            Opening_vis_mask = 0xC000000;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 0x3000000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x1BD)
+        if (Open_timer == 0xC9)
+        {
+            Open_vis_mask = 0x3000000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer == 0xD3)
+        {
+            Open_vis_mask = 0xC000000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+        }
+        if (Open_timer == 0x105)
+        {
+            Open_vis_mask = 0x80000;
+            Open_vis_set(OP_SHOW_FADE_OUT | OP_FLG_GROW, 0);
+        }
+        if (Open_timer == 0x145)
+        {
+            Open_vis_mask = 0xC000000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer == 0x1BD)
         {
             Snd_bgm_fade_ON(0x78, 0x18);
-            Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-            Opening_fade_no = 0;
-            Opening_skip_ok = 0;
-            Opening_trans_phase = 2;
-            Opening_bg_fade_out();
+            Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+            Open_fade_no = 0;
+            Open_skip_ok = 0;
+            Open_trans_phase = OP_TRANS_READY;
+            Open_bg_fade_out();
         }
-        if ((Opening_timer < 0x1BE) || (Fade_status(Opening_fade_no) == 0))
+        if ((Open_timer < 0x1BE) || (Fade_status(Open_fade_no) == 0))
         {
             goto next_timer;
         }
-        Opening_skip_ok = 1;
-        Opening_vis_mask = 0;
-        Opening_vis_set(0, 1);
-        Opening_seq_no = 6;
-        Opening_timer = 0;
+        Open_skip_ok = 1;
+        Open_vis_mask = 0;
+        Open_vis_set(OP_FLG_OFF, 1);
+        Open_seq_no = OP_A_MOVIE1;
+        Open_timer = 0;
         break;
-    case 6:
-        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
+    case OP_A_MOVIE1:
+        if ((Open_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
         G.Status_flg &= ~STAT_CINESCO;
         Init_movie_work(MOVIE_OPN1ST);
-        Opening_seq_no = 7;
-        Opening_timer = 0;
+        Open_seq_no = OP_A_MOVIE1_WAIT;
+        Open_timer = 0;
         break;
-    case 7:
+    case OP_A_MOVIE1_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 8;
-        Opening_timer = 0;
+        Open_seq_no = OP_A_MOVIE2;
+        Open_timer = 0;
         break;
-    case 8:
-        if (Opening_timer != 1)
+    case OP_A_MOVIE2:
+        if (Open_timer != 1)
         {
             goto next_timer;
         }
         Init_movie_work(MOVIE_OPN2ND);
-        Opening_seq_no = 9;
-        Opening_timer = 0;
+        Open_seq_no = OP_A_MOVIE2_WAIT;
+        Open_timer = 0;
         break;
-    case 9:
+    case OP_A_MOVIE2_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 10;
-        Opening_timer = 0;
+        Open_seq_no = OP_A_END;
+        Open_timer = 0;
         break;
-    case 10:
-        if (Opening_timer == 10)
+    case OP_A_END:
+        if (Open_timer == 10)
         {
-            Opening_draw_mode = 3;
-            Opening_scene_no = 4;
+            Open_draw_mode = OP_DRAW_EXIT;
+            Open_scene_no = OP_SCENE_WAIT;
         }
         goto next_timer;
     default:
         goto next_timer;
     }
 next_timer:
-    Opening_timer++;
+    Open_timer++;
 }
 
-VOID Opening_timeline_b(VOID)
+VOID Open_timeline_b(VOID)
 {
-    switch (Opening_seq_no)
+    switch (Open_seq_no)
     {
-    case 0:
-        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+    case OP_SEQ_INIT:
+        Open_fade_set(3, 0, RGB(255, 255, 255), NULL);
         SndBgmCtr(BGM_MAIN, BGM_START);
         Cd.Vol = 0x6B;
-        Opening_seq_no = 1;
-        Opening_timer = 0;
-        Opening_fade_no = 3;
+        Open_seq_no = OP_B_CUE1;
+        Open_timer = 0;
+        Open_fade_no = 3;
         goto next_timer;
-    case 1:
-        if (Opening_timer == 0xF0)
+    case OP_B_CUE1:
+        if (Open_timer == 0xF0)
         {
-            Xa_play(1, 6);
+            Xa_play(XA_MODE_OTHER, 6);
         }
-        if (Opening_timer == 0xFA)
+        if (Open_timer == 0xFA)
         {
-            Opening_vis_mask = 3;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 3;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x20B)
-        {
-            goto next_timer;
-        }
-        Opening_vis_mask = 3;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 2;
-        break;
-    case 2:
-        if (Opening_timer == 1)
-        {
-            Xa_play(1, 7);
-        }
-        if (Opening_timer == 0xB)
-        {
-            Opening_vis_mask = 0xC;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer == 0xBE)
-        {
-            Xa_play(1, 8);
-        }
-        if (Opening_timer != 0x184)
+        if (Open_timer != 0x20B)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0xC;
-        Opening_vis_set(0xB, 0);
-        Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
-        Opening_bg_fade_in();
-        Opening_timer = 0;
-        Opening_seq_no = 3;
+        Open_vis_mask = 3;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_B_CUE2;
         break;
-    case 3:
-        if (Opening_timer == 0x80)
+    case OP_B_CUE2:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 9);
+            Xa_play(XA_MODE_OTHER, 7);
         }
-        if (Opening_timer == 0x8A)
+        if (Open_timer == 0xB)
         {
-            Opening_vis_mask = 0x30;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0xC;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x150)
+        if (Open_timer == 0xBE)
         {
-            Opening_vis_mask = 0x30;
-            Opening_vis_set(0xB, 0);
+            Xa_play(XA_MODE_OTHER, 8);
         }
-        if (Opening_timer != 0x18C)
+        if (Open_timer != 0x184)
         {
             goto next_timer;
         }
-        Opening_bg_fade_out();
-        Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-        Opening_timer = 0;
-        Opening_seq_no = 4;
+        Open_vis_mask = 0xC;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 153600);
+        Open_bg_fade_in();
+        Open_timer = 0;
+        Open_seq_no = OP_B_CUE3;
         break;
-    case 4:
-        if (Opening_timer == 0x3C)
+    case OP_B_CUE3:
+        if (Open_timer == 0x80)
         {
-            Xa_play(1, 10);
+            Xa_play(XA_MODE_OTHER, 9);
         }
-        if (Opening_timer == 0x46)
+        if (Open_timer == 0x8A)
         {
-            Opening_vis_mask = 0xC0;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x30;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x112)
+        if (Open_timer == 0x150)
+        {
+            Open_vis_mask = 0x30;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer != 0x18C)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0xC0;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 5;
+        Open_bg_fade_out();
+        Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+        Open_timer = 0;
+        Open_seq_no = OP_B_CUE4;
         break;
-    case 5:
-        if (Opening_timer == 1)
+    case OP_B_CUE4:
+        if (Open_timer == 0x3C)
         {
-            Xa_play(1, 0xB);
+            Xa_play(XA_MODE_OTHER, 10);
         }
-        if (Opening_timer == 0xB)
+        if (Open_timer == 0x46)
         {
-            Opening_vis_mask = 0x300;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0xC0;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0xFD)
+        if (Open_timer != 0x112)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0x300;
-        Opening_vis_set(0xB, 0);
-        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
-        Opening_bg_fade_in();
-        Opening_timer = 0;
-        Opening_seq_no = 6;
+        Open_vis_mask = 0xC0;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_B_CUE5;
         break;
-    case 6:
-        if (Opening_timer == 0x80)
+    case OP_B_CUE5:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 0xC);
+            Xa_play(XA_MODE_OTHER, 0xB);
         }
-        if (Opening_timer == 0x8A)
+        if (Open_timer == 0xB)
         {
-            Opening_vis_mask = 0xC00;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x300;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x133)
+        if (Open_timer != 0xFD)
         {
-            Opening_vis_mask = 0xC00;
-            Opening_vis_set(0xB, 0);
+            goto next_timer;
         }
-        if (Opening_timer == 0x205)
+        Open_vis_mask = 0x300;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 153600);
+        Open_bg_fade_in();
+        Open_timer = 0;
+        Open_seq_no = OP_B_CUE6;
+        break;
+    case OP_B_CUE6:
+        if (Open_timer == 0x80)
+        {
+            Xa_play(XA_MODE_OTHER, 0xC);
+        }
+        if (Open_timer == 0x8A)
+        {
+            Open_vis_mask = 0xC00;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+        }
+        if (Open_timer == 0x133)
+        {
+            Open_vis_mask = 0xC00;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer == 0x205)
         {
             Snd_bgm_fade_ON(0x78, 0x18);
-            Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-            Opening_fade_no = 0;
-            Opening_bg_fade_out();
-            Opening_skip_ok = 0;
-            Opening_trans_phase = 2;
+            Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+            Open_fade_no = 0;
+            Open_bg_fade_out();
+            Open_skip_ok = 0;
+            Open_trans_phase = OP_TRANS_READY;
         }
-        if ((Opening_timer < 0x206) || (Fade_status(Opening_fade_no) == 0))
+        if ((Open_timer < 0x206) || (Fade_status(Open_fade_no) == 0))
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0;
-        Opening_vis_set(0, 1);
-        Opening_skip_ok = 1;
-        Opening_seq_no = 7;
-        Opening_timer = 0;
+        Open_vis_mask = 0;
+        Open_vis_set(OP_FLG_OFF, 1);
+        Open_skip_ok = 1;
+        Open_seq_no = OP_B_MOVIE1;
+        Open_timer = 0;
         break;
-    case 7:
-        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
+    case OP_B_MOVIE1:
+        if ((Open_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
         G.Status_flg &= ~STAT_CINESCO;
         Init_movie_work(MOVIE_OPN1ST);
-        Opening_seq_no = 8;
-        Opening_timer = 0;
+        Open_seq_no = OP_B_MOVIE1_WAIT;
+        Open_timer = 0;
         break;
-    case 8:
+    case OP_B_MOVIE1_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 9;
-        Opening_timer = 0;
+        Open_seq_no = OP_B_MOVIE2;
+        Open_timer = 0;
         break;
-    case 9:
-        if (Opening_timer != 1)
+    case OP_B_MOVIE2:
+        if (Open_timer != 1)
         {
             goto next_timer;
         }
         Init_movie_work(MOVIE_OPN2NDR);
-        Opening_seq_no = 10;
-        Opening_timer = 0;
+        Open_seq_no = OP_B_MOVIE2_WAIT;
+        Open_timer = 0;
         break;
-    case 10:
+    case OP_B_MOVIE2_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 0xB;
-        Opening_timer = 0;
+        Open_seq_no = OP_B_END;
+        Open_timer = 0;
         break;
-    case 0xB:
-        if (Opening_timer == 10)
+    case OP_B_END:
+        if (Open_timer == 10)
         {
-            Opening_draw_mode = 3;
-            Opening_scene_no = 4;
+            Open_draw_mode = OP_DRAW_EXIT;
+            Open_scene_no = OP_SCENE_WAIT;
         }
         goto next_timer;
     default:
         goto next_timer;
     }
 next_timer:
-    Opening_timer++;
+    Open_timer++;
 }
 
-VOID Opening_timeline_c(VOID)
+VOID Open_timeline_c(VOID)
 {
-    switch (Opening_seq_no)
+    switch (Open_seq_no)
     {
-    case 0:
-        Opening_fade_set(3, 0, RGB(255, 255, 255), NULL);
+    case OP_SEQ_INIT:
+        Open_fade_set(3, 0, RGB(255, 255, 255), NULL);
         SndBgmCtr(BGM_MAIN, BGM_START);
         Cd.Vol = 0x6B;
-        Opening_seq_no = 1;
-        Opening_timer = 0;
-        Opening_fade_no = 3;
+        Open_seq_no = OP_C_CUE1;
+        Open_timer = 0;
+        Open_fade_no = 3;
         goto next_timer;
-    case 1:
-        if (Opening_timer == 0xF0)
+    case OP_C_CUE1:
+        if (Open_timer == 0xF0)
         {
-            Xa_play(1, 6);
+            Xa_play(XA_MODE_OTHER, 6);
         }
-        if (Opening_timer == 0xFA)
+        if (Open_timer == 0xFA)
         {
-            Opening_vis_mask = 3;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 3;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x20B)
-        {
-            goto next_timer;
-        }
-        Opening_vis_mask = 3;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 2;
-        break;
-    case 2:
-        if (Opening_timer == 1)
-        {
-            Xa_play(1, 7);
-        }
-        if (Opening_timer == 0xB)
-        {
-            Opening_vis_mask = 0xC;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer != 0x1B6)
+        if (Open_timer != 0x20B)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0xC;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 3;
+        Open_vis_mask = 3;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE2;
         break;
-    case 3:
-        if (Opening_timer == 10)
+    case OP_C_CUE2:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 8);
+            Xa_play(XA_MODE_OTHER, 7);
         }
-        if (Opening_timer == 0x14)
+        if (Open_timer == 0xB)
         {
-            Opening_vis_mask = 0x30;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0xC;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x8C)
+        if (Open_timer != 0x1B6)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0x30;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 4;
+        Open_vis_mask = 0xC;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE3;
         break;
-    case 4:
-        if (Opening_timer == 1)
+    case OP_C_CUE3:
+        if (Open_timer == 10)
         {
-            Xa_play(1, 9);
+            Xa_play(XA_MODE_OTHER, 8);
         }
-        if (Opening_timer == 0xB)
+        if (Open_timer == 0x14)
         {
-            Opening_vis_mask = 0xC0;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x30;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x142)
+        if (Open_timer != 0x8C)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0xC0;
-        Opening_vis_set(0xB, 0);
-        Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 0x25800);
-        Opening_bg_fade_in();
-        Opening_timer = 0;
-        Opening_seq_no = 5;
+        Open_vis_mask = 0x30;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE4;
         break;
-    case 5:
-        if (Opening_timer == 0x80)
+    case OP_C_CUE4:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 0xE);
+            Xa_play(XA_MODE_OTHER, 9);
         }
-        if (Opening_timer != 0x151)
+        if (Open_timer == 0xB)
+        {
+            Open_vis_mask = 0xC0;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+        }
+        if (Open_timer != 0x142)
         {
             goto next_timer;
         }
-        Opening_bg_fade_out();
-        Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-        Opening_timer = 0;
-        Opening_seq_no = 6;
+        Open_vis_mask = 0xC0;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Memcpy(OPENING_BG_BUF, OPENING_TEX_BUF, 153600);
+        Open_bg_fade_in();
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE5;
         break;
-    case 6:
-        if (Opening_timer == 0x5A)
+    case OP_C_CUE5:
+        if (Open_timer == 0x80)
         {
-            Xa_play(1, 10);
+            Xa_play(XA_MODE_OTHER, 0xE);
         }
-        if (Opening_timer == 100)
-        {
-            Opening_vis_mask = 0x300;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer != 0x150)
+        if (Open_timer != 0x151)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0x300;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 7;
+        Open_bg_fade_out();
+        Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE6;
         break;
-    case 7:
-        if (Opening_timer == 1)
+    case OP_C_CUE6:
+        if (Open_timer == 0x5A)
         {
-            Xa_play(1, 0xB);
+            Xa_play(XA_MODE_OTHER, 10);
         }
-        if (Opening_timer == 0xB)
+        if (Open_timer == 100)
         {
-            Opening_vis_mask = 0xC00;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x300;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer != 0x10A)
+        if (Open_timer != 0x150)
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0xC00;
-        Opening_vis_set(0xB, 0);
-        Opening_timer = 0;
-        Opening_seq_no = 8;
+        Open_vis_mask = 0x300;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE7;
         break;
-    case 8:
-        if (Opening_timer == 1)
+    case OP_C_CUE7:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 0xC);
+            Xa_play(XA_MODE_OTHER, 0xB);
         }
-        if (Opening_timer == 0xB)
+        if (Open_timer == 0xB)
         {
-            Opening_vis_mask = 0x3000;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0xC00;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x1B9)
-        {
-            Opening_vis_mask = 0x3000;
-            Opening_vis_set(0xB, 0);
-            Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 0x25800);
-            Opening_bg_fade_in();
-        }
-        if (Opening_timer == 0x1C3)
-        {
-            Opening_vis_mask = 0xC000;
-            Opening_vis_set(7, 0);
-        }
-        if (Opening_timer == 0x2E2)
-        {
-            Opening_vis_mask = 0xC000;
-            Opening_vis_set(0xB, 0);
-        }
-        if (Opening_timer != 0x300)
+        if (Open_timer != 0x10A)
         {
             goto next_timer;
         }
-        Opening_timer = 0;
-        Opening_seq_no = 9;
+        Open_vis_mask = 0xC00;
+        Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE8;
         break;
-    case 9:
-        if (Opening_timer == 1)
+    case OP_C_CUE8:
+        if (Open_timer == 1)
         {
-            Xa_play(1, 0xD);
+            Xa_play(XA_MODE_OTHER, 0xC);
         }
-        if (Opening_timer == 0xB)
+        if (Open_timer == 0xB)
         {
-            Opening_vis_mask = 0x30000;
-            Opening_vis_set(7, 0);
+            Open_vis_mask = 0x3000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
         }
-        if (Opening_timer == 0x181)
+        if (Open_timer == 0x1B9)
         {
-            Opening_vis_mask = 0x30000;
-            Opening_vis_set(0xB, 0);
+            Open_vis_mask = 0x3000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+            Memcpy(OPENING_BG_BUF, OPENING_SCENE_TIM_BUF, 153600);
+            Open_bg_fade_in();
         }
-        if (Opening_timer == 0x253)
+        if (Open_timer == 0x1C3)
+        {
+            Open_vis_mask = 0xC000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+        }
+        if (Open_timer == 0x2E2)
+        {
+            Open_vis_mask = 0xC000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer != 0x300)
+        {
+            goto next_timer;
+        }
+        Open_timer = 0;
+        Open_seq_no = OP_C_CUE9;
+        break;
+    case OP_C_CUE9:
+        if (Open_timer == 1)
+        {
+            Xa_play(XA_MODE_OTHER, 0xD);
+        }
+        if (Open_timer == 0xB)
+        {
+            Open_vis_mask = 0x30000;
+            Open_vis_set(OP_SHOW_FADE_IN, 0);
+        }
+        if (Open_timer == 0x181)
+        {
+            Open_vis_mask = 0x30000;
+            Open_vis_set(OP_SHOW_FADE_OUT, 0);
+        }
+        if (Open_timer == 0x253)
         {
             Snd_bgm_fade_ON(0x78, 0x18);
-            Opening_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
-            Opening_fade_no = 0;
-            Opening_bg_fade_out();
-            Opening_skip_ok = 0;
-            Opening_trans_phase = 2;
+            Open_bg_flg = OPENING_BG_KEEP_IDLE_DRAW;
+            Open_fade_no = 0;
+            Open_bg_fade_out();
+            Open_skip_ok = 0;
+            Open_trans_phase = OP_TRANS_READY;
         }
-        if ((Opening_timer < 0x254) || (Fade_status(Opening_fade_no) == 0))
+        if ((Open_timer < 0x254) || (Fade_status(Open_fade_no) == 0))
         {
             goto next_timer;
         }
-        Opening_vis_mask = 0;
-        Opening_vis_set(0, 1);
-        Opening_skip_ok = 1;
-        Opening_seq_no = 10;
-        Opening_timer = 0;
+        Open_vis_mask = 0;
+        Open_vis_set(OP_FLG_OFF, 1);
+        Open_skip_ok = 1;
+        Open_seq_no = OP_C_MOVIE1;
+        Open_timer = 0;
         break;
-    case 10:
-        if ((Opening_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
+    case OP_C_MOVIE1:
+        if ((Open_timer != 100) || (Fade_rtn != BGM_FADE_IDLE))
         {
             goto next_timer;
         }
         G.Status_flg &= ~STAT_CINESCO;
         Init_movie_work(MOVIE_OPN1ST);
-        Opening_seq_no = 0xB;
-        Opening_timer = 0;
+        Open_seq_no = OP_C_MOVIE1_WAIT;
+        Open_timer = 0;
         break;
-    case 0xB:
+    case OP_C_MOVIE1_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 0xC;
-        Opening_timer = 0;
+        Open_seq_no = OP_C_MOVIE2;
+        Open_timer = 0;
         break;
-    case 0xC:
-        if (Opening_timer != 1)
+    case OP_C_MOVIE2:
+        if (Open_timer != 1)
         {
             goto next_timer;
         }
         Init_movie_work(MOVIE_OPN2NDR);
-        Opening_seq_no = 0xD;
-        Opening_timer = 0;
+        Open_seq_no = OP_C_MOVIE2_WAIT;
+        Open_timer = 0;
         break;
-    case 0xD:
+    case OP_C_MOVIE2_WAIT:
         if (SysFlag(SYS_MOVIE))
         {
             goto next_timer;
         }
-        Opening_seq_no = 0xE;
-        Opening_timer = 0;
+        Open_seq_no = OP_C_END;
+        Open_timer = 0;
         break;
-    case 0xE:
-        if (Opening_timer == 10)
+    case OP_C_END:
+        if (Open_timer == 10)
         {
-            Opening_draw_mode = 3;
-            Opening_scene_no = 4;
+            Open_draw_mode = OP_DRAW_EXIT;
+            Open_scene_no = OP_SCENE_WAIT;
         }
         goto next_timer;
     default:
         goto next_timer;
     }
 next_timer:
-    Opening_timer++;
+    Open_timer++;
 }
 
-VOID Opening_sprite_draw(VOID)
+VOID Open_sprite_draw(VOID)
 {
-    UCHAR flg;       // sprite flag byte, bit 0 = visible
+    UCHAR flg;       // sprite flag byte, OP_FLG_*
     INT u2;          // right texture U (u + uw)
     POLY_FT4* p;     // next free textured quad in the current primitive buffer
     INT count;       // sprites left to draw
@@ -1193,123 +1179,123 @@ VOID Opening_sprite_draw(VOID)
     SHORT x2;        // right screen X (x + w)
 
     // scroll and blink step counters
-    if (Opening_scroll_cnt != 0)
+    if (Open_scroll_cnt != 0)
     {
-        Opening_scroll_cnt--;
-        Opening_scroll_dy = 0;
+        Open_scroll_cnt--;
+        Open_scroll_dy = 0;
     }
     else
     {
-        Opening_scroll_cnt = 10;
-        Opening_scroll_dy = -1;
+        Open_scroll_cnt = 10;
+        Open_scroll_dy = -1;
     }
-    if (Opening_blink_cnt != 0)
+    if (Open_blink_cnt != 0)
     {
-        Opening_blink_cnt--;
-        Opening_blink_dy = 0;
+        Open_blink_cnt--;
+        Open_blink_dy = 0;
     }
     else
     {
-        Opening_blink_cnt = 3;
-        Opening_blink_dy = -1;
+        Open_blink_cnt = 3;
+        Open_blink_dy = -1;
     }
 
-    pSpr = Opening_sprite_cur;
-    count = (INT)Opening_sprite_num;
-    p = Opening_prim[G.Cbuf_id];
+    pSpr = Open_sprite_cur;
+    count = (INT)Open_sprite_num;
+    p = Open_prim[G.Cbuf_id];
     do
     {
         count--;
 #if !defined(LOCALE_JA_JP) && !defined(LOCALE_TEX_PAL)
-        if ((pSpr->type & 0x10) != 0)
+        if ((pSpr->type & OP_TYPE_PICT) != 0)
         {
-            pSpr->flg = 0;
+            pSpr->flg = OP_FLG_OFF;
         }
 #endif
         flg = pSpr->flg;
-        if ((flg & 1) != 0)
+        if ((flg & OP_FLG_SHOWN) != 0)
         {
             // a high nibble above 2 sets none of pTbl, x, y, tpage_add and code_rgb, so the draw uses
-            // stale values. outside the JA and TEX_PAL builds bit 4 clears flg above, so the picture
-            // case (1) is never reached
-            switch (pSpr->type >> 4)
+            // stale values. outside the JA and TEX_PAL builds OP_TYPE_PICT clears flg above, so the picture
+            // case is never reached
+            switch (pSpr->type >> OP_KIND_SHIFT)
             {
-            case 0:
+            case OP_KIND_MOJI:
                 // moji: fade in / fade out on the rgb value, optional scroll
                 pTbl = &Opening_moji_tbl[pSpr->no];
-                if ((pSpr->flg & 4) != 0)
+                if ((pSpr->flg & OP_FLG_FADE_IN) != 0)
                 {
-                    pSpr->rgb += 0x20202;
+                    pSpr->rgb += RGB(2, 2, 2);
                     if ((INT)pSpr->rgb > 0x60605F)
                     {
-                        pSpr->rgb = 0x00606060;
-                        pSpr->flg &= 0xF9;
+                        pSpr->rgb = RGB(96, 96, 96);
+                        pSpr->flg &= ~(OP_FLG_02 | OP_FLG_FADE_IN);
                     }
                 }
-                if ((pSpr->flg & 8) != 0)
+                if ((pSpr->flg & OP_FLG_FADE_OUT) != 0)
                 {
-                    pSpr->rgb -= 0x20202;
+                    pSpr->rgb -= RGB(2, 2, 2);
                     if ((INT)pSpr->rgb < 1)
                     {
                         pSpr->rgb = 0;
-                        pSpr->flg &= 0xF7;
+                        pSpr->flg &= ~OP_FLG_FADE_OUT;
                     }
                 }
-                tpage_add = 0xA0;
+                tpage_add = 160;
                 code_rgb = (ULONG)pSpr->rgb + 0x2E000000;
-                if ((pSpr->flg & 0x10) != 0)
+                if ((pSpr->flg & OP_FLG_SCROLL) != 0)
                 {
-                    pSpr->y += Opening_scroll_dy;
+                    pSpr->y += Open_scroll_dy;
                 }
                 x = pSpr->x;
                 y = pSpr->y;
                 break;
-            case 1:
-                // picture: opaque fixed grey at x/y; flg bit 3 clears the sprite
-                pSpr->rgb = 0x00808080;
+            case OP_KIND_PICT:
+                // picture: opaque fixed grey at x/y; OP_FLG_FADE_OUT clears the sprite
+                pSpr->rgb = RGB(128, 128, 128);
                 pTbl = &Opening_pict_tbl[pSpr->no];
-                if ((pSpr->flg & 8) != 0)
+                if ((pSpr->flg & OP_FLG_FADE_OUT) != 0)
                 {
-                    pSpr->flg = 0;
+                    pSpr->flg = OP_FLG_OFF;
                 }
-                tpage_add = 0x20;
+                tpage_add = 32;
                 x = pSpr->x;
                 y = pSpr->y;
                 code_rgb = (ULONG)pSpr->rgb + 0x2C000000;
                 break;
-            case 2:
+            case OP_KIND_ZOOM:
                 // zoom moji: fade on rgb, the table entry's w/h stepped in place by 2 * blink_dy,
                 // centred on screen
                 pTbl = &Opening_moji_tbl[pSpr->no];
-                if ((pSpr->flg & 4) != 0)
+                if ((pSpr->flg & OP_FLG_FADE_IN) != 0)
                 {
-                    pSpr->rgb += 0x20202;
+                    pSpr->rgb += RGB(2, 2, 2);
                     if ((INT)pSpr->rgb > 0x60605F)
                     {
-                        pSpr->rgb = 0x00606060;
-                        pSpr->flg &= 0xF9;
+                        pSpr->rgb = RGB(96, 96, 96);
+                        pSpr->flg &= ~(OP_FLG_02 | OP_FLG_FADE_IN);
                     }
                 }
-                if ((pSpr->flg & 8) != 0)
+                if ((pSpr->flg & OP_FLG_FADE_OUT) != 0)
                 {
-                    pSpr->rgb -= 0x10101;
+                    pSpr->rgb -= RGB(1, 1, 1);
                     if ((INT)pSpr->rgb < 1)
                     {
                         pSpr->rgb = 0;
-                        pSpr->flg &= 0xF7;
+                        pSpr->flg &= ~OP_FLG_FADE_OUT;
                     }
                 }
-                tpage_add = 0xA0;
+                tpage_add = 160;
                 code_rgb = (ULONG)pSpr->rgb + 0x2E000000;
-                if ((pSpr->flg & 0x20) != 0)
+                if ((pSpr->flg & OP_FLG_GROW) != 0)
                 {
-                    pTbl->w = pTbl->w + Opening_blink_dy * -2;
-                    pTbl->h = pTbl->h + Opening_blink_dy * -2;
+                    pTbl->w = pTbl->w + Open_blink_dy * -2;
+                    pTbl->h = pTbl->h + Open_blink_dy * -2;
                 }
-                if ((pSpr->flg & 0x40) != 0)
+                if ((pSpr->flg & OP_FLG_SHRINK) != 0)
                 {
-                    pTbl->w = pTbl->w + Opening_blink_dy * 2;
-                    pTbl->h = pTbl->h + Opening_blink_dy * 2;
+                    pTbl->w = pTbl->w + Open_blink_dy * 2;
+                    pTbl->h = pTbl->h + Open_blink_dy * 2;
                 }
                 x = (ORTHO_X - (INT)pTbl->w) / 2;
                 y = (ORTHO_Y - (INT)pTbl->h) / 2;
@@ -1348,35 +1334,35 @@ VOID Opening_sprite_draw(VOID)
     } while (count != 0);
 }
 
-VOID Opening_vis_set(UCHAR Flg, UCHAR Clr_sw)
+VOID Open_vis_set(UCHAR Flg, UCHAR Clr_sw)
 {
-    UINT i;        // bit of Opening_vis_mask
+    UINT i;        // bit of Open_vis_mask
     OP_WORK* pSpr; // current sprite
 
-    pSpr = Opening_sprite_cur;
+    pSpr = Open_sprite_cur;
     i = 0;
     do
     {
-        if (((Opening_vis_mask >> i) & 1) != 0)
+        if (((Open_vis_mask >> i) & 1) != 0)
         {
             pSpr->flg = Flg;
         }
         else if (Clr_sw != 0)
         {
-            pSpr->flg = 0;
+            pSpr->flg = OP_FLG_OFF;
         }
 #if !defined(LOCALE_JA_JP) && !defined(LOCALE_TEX_PAL)
-        if ((pSpr->type & 0x10) != 0)
+        if ((pSpr->type & OP_TYPE_PICT) != 0)
         {
-            pSpr->flg = 0;
+            pSpr->flg = OP_FLG_OFF;
         }
 #endif
         i++;
         pSpr++;
-    } while (i < (UINT)(INT)Opening_sprite_num);
+    } while (i < (UINT)(INT)Open_sprite_num);
 }
 
-VOID Opening_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos)
+VOID Open_fade_set(INT Fade_no, USHORT Ctrl, ULONG Col, ULONG* pPos)
 {
     FADE* pF;       // fade entry selected by Fade_no
     ULONG wh_pack;  // packed width/height written to the second fade tile

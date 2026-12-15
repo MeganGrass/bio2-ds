@@ -52,7 +52,7 @@ VOID Init_scheduler(VOID)
     pToT = (ULONG*)KERNEL_TOT_ADDR;
     for (i = 0; i < 3; i++)
     {
-        Monitor.Task[i].Tcb_status = 0;
+        Monitor.Task[i].Tcb_status = TCB_FREE;
         // TCB array base is the head word of table entry 2 (0x110), indexed by i + 1
         Monitor.Task[i].pTcb = &((TCB2*)pToT[KERNEL_TCB_BASE_IDX])[i + 1];
         Monitor.Task[i].pTcb->SR = TCB_SR_INIT;
@@ -74,22 +74,22 @@ VOID Scheduler(VOID)
         Monitor.pCtcb = pCt;
         switch (pCt->Tcb_status)
         {
-        case 2:    // start new thread
+        case TCB_START:     // start new thread
             EnterCriticalSection();
             pCt->Tcb_th = OpenTh(pCt->pTcb_pc, pCt->Tcb_init_sp, pCt->Tcb_exec.gp);
             ExitCriticalSection();
-            pCt->Tcb_status = 0x7F;
+            pCt->Tcb_status = TCB_RUN;
             ChangeTh(pCt->Tcb_th);
             break;
 
-        case 1:    // sleeping
+        case TCB_SLEEP:     // sleeping
             if (--pCt->Tcb_sleep_ctr > 0)
             {
                 break;
             }
             // fall through
-        case 4:    // resume
-            pCt->Tcb_status = 0x7F;
+        case TCB_RESUME:    // resume
+            pCt->Tcb_status = TCB_RUN;
             ChangeTh(pCt->Tcb_th);
             break;
         }
@@ -114,7 +114,7 @@ VOID Task_lchain(ULONG Task_no)
 VOID Task_execute(ULONG Level, CODE_PTR pFuncall)
 {
     Monitor.Task[Level].pTcb_pc = (LONG (*)(VOID))pFuncall;
-    Monitor.Task[Level].Tcb_status = 2;
+    Monitor.Task[Level].Tcb_status = TCB_START;
 }
 
 VOID Task_sleep(ULONG Sleep_counter)
@@ -123,7 +123,7 @@ VOID Task_sleep(ULONG Sleep_counter)
 
     pCt = Monitor.pCtcb;
     pCt->Tcb_sleep_ctr = (SHORT)Sleep_counter;
-    pCt->Tcb_status = 1;
+    pCt->Tcb_status = TCB_SLEEP;
     // stores the caller's $ra in pPc through $8
 #if defined(__mips__) || defined(__psx__) || defined(__R3000__)
     __asm__ volatile ("addu $8,%0,$0\n\tsw $31,0($8)" : : "r"(&pPc) : "$8", "memory");
@@ -131,7 +131,7 @@ VOID Task_sleep(ULONG Sleep_counter)
     STORE_RA(pPc);
 #endif
     pCt->pPc = pPc;
-    ChangeTh(0xFF000000);    // back to the main thread
+    ChangeTh(DescTH);    // back to the main thread
 }
 
 VOID Task_exit(VOID)
@@ -139,11 +139,11 @@ VOID Task_exit(VOID)
     TASK* pCt; // current task slot
 
     pCt = Monitor.pCtcb;
-    pCt->Tcb_status = 0;
+    pCt->Tcb_status = TCB_FREE;
     EnterCriticalSection();
     CloseTh(pCt->Tcb_th);
     ExitCriticalSection();
-    ChangeTh(0xFF000000);
+    ChangeTh(DescTH);
 }
 
 VOID Task_kill(ULONG Level)
@@ -151,9 +151,9 @@ VOID Task_kill(ULONG Level)
     TASK* pT; // slot to kill
 
     pT = &Monitor.Task[Level];
-    if (pT->Tcb_status != 0)
+    if (pT->Tcb_status != TCB_FREE)
     {
-        pT->Tcb_status = 0;
+        pT->Tcb_status = TCB_FREE;
         EnterCriticalSection();
         CloseTh(pT->Tcb_th);
         ExitCriticalSection();
@@ -165,22 +165,22 @@ VOID Task_chain(CODE_PTR pFuncall)
     TASK* pCt; // current task slot
 
     pCt = Monitor.pCtcb;
-    pCt->Tcb_status = 2;
+    pCt->Tcb_status = TCB_START;
     pCt->pTcb_pc = (LONG (*)(VOID))pFuncall;
     EnterCriticalSection();
     CloseTh(pCt->Tcb_th);
     ExitCriticalSection();
-    ChangeTh(0xFF000000);
+    ChangeTh(DescTH);
 }
 
 VOID Task_suspend(ULONG Level)
 {
-    Monitor.Task[Level].Tcb_status |= 0x40;
+    Monitor.Task[Level].Tcb_status |= TCB_SUSPEND;
 }
 
 VOID Task_signal(ULONG Level)
 {
-    Monitor.Task[Level].Tcb_status &= ~0x40;
+    Monitor.Task[Level].Tcb_status &= ~TCB_SUSPEND;
 }
 
 ULONG Task_status(ULONG Level)

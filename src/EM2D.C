@@ -284,10 +284,10 @@ static VOID Em2d_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Neck_no = P_hand[1][0];
         PartsNeck(pP_ptr)->N_rot_y = 0;
         PartsNeck(pP_ptr)->N_rot_z = 0;
-        PartsNeck(pP_ptr)->Add_dir_y = 0x60;
-        PartsNeck(pP_ptr)->Add_dir_z = 0x60;
+        PartsNeck(pP_ptr)->Add_dir_y = 96;
+        PartsNeck(pP_ptr)->Add_dir_z = 96;
         PartsNeck(pP_ptr)->L_rot_y = ANGLE_45;
-        PartsNeck(pP_ptr)->L_rot_z = 0x138;
+        PartsNeck(pP_ptr)->L_rot_z = 312;
         i = 7;
         do
         {
@@ -304,10 +304,10 @@ static VOID Em2d_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Neck_no = P_hand[0][0];
         PartsNeck(pP_ptr)->N_rot_y = 0;
         PartsNeck(pP_ptr)->N_rot_z = 0;
-        PartsNeck(pP_ptr)->Add_dir_y = 0x60;
-        PartsNeck(pP_ptr)->Add_dir_z = 0x60;
+        PartsNeck(pP_ptr)->Add_dir_y = 96;
+        PartsNeck(pP_ptr)->Add_dir_z = 96;
         PartsNeck(pP_ptr)->L_rot_y = ANGLE_45;
-        PartsNeck(pP_ptr)->L_rot_z = 0x138;
+        PartsNeck(pP_ptr)->L_rot_z = 312;
         i = 7;
         do
         {
@@ -366,13 +366,13 @@ static VOID Em2d_Move_type01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em2d_mv00_br(ENEMY_WORK* pEm)
 {
-    register SHORT Dir1;    // Goto00_ck at 0x2F8: 0 when the player is within 0x2F8 of the facing
+    register SHORT Dir1;    // Goto00_ck at 760: 0 when the player is within 760 of the facing
     register ULONG LL;      // distance to the player
     SHORT Ck;               // Goto00_ck at 0x400: 0 when the player is within 0x400 of the facing
     LL = pEm->L_pl;
 
     Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, ANGLE_90);
-    Dir1 = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x2F8);
+    Dir1 = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 760);
 
     if (LL < 2500 && !Ck && pEm->Routine_2 >= EM2D_HIDE_IDLE)
     {
@@ -502,16 +502,16 @@ static VOID Em2d_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
     case EM2D_REACH_LOOP:
-        pEm->Cdir_y += Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
+        pEm->Cdir_y += Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 32);
 
         if (pEm->Cdir_y > EF->Dir_y + 0x180)
         {
-            pEm->Cdir_y = EF->Dir_y + 0x180;
+            pEm->Cdir_y = EF->Dir_y + 384;
         }
 
         if (pEm->Cdir_y < EF->Dir_y - 0x180)
         {
-            pEm->Cdir_y = EF->Dir_y - 0x180;
+            pEm->Cdir_y = EF->Dir_y - 384;
         }
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -564,7 +564,7 @@ static VOID Em2d_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = EM2D_GRAB_PLAY;
 
     case EM2D_GRAB_PLAY:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x30);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 48);
 
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
 

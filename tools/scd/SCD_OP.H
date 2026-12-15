@@ -954,9 +954,9 @@ void Obj_model_set(int Om_no, int Id, int Cc_ctr, int Cc_wait, int Cc_num, int n
  *  speed values.
  *
  *  Parameters:
- *    Work_type (+1, u8): work kind: 1 PLAYER (G.pEnemy[0]), 2 SUB_PLAYER (G.pEnemy[1]), 3 ENEMY
- *        (G.pEnemy[Work_no + 2]), 4 OBJECT (G.Ob_model[Work_no]), 5 DOOR (pDwork[Work_no]). Other
- *        values leave pWork unchanged. Constants: group WORK_KIND (SCE_WORK.H).
+ *    Work_type (+1, u8): work kind: 1 PL_WK (G.pEnemy[0]), 2 SPL_WK (G.pEnemy[1]), 3 EM_WK
+ *        (G.pEnemy[Work_no + 2]), 4 OM_WK (G.Ob_model[Work_no]), 5 WORK_TYPE_DOOR (pDwork[Work_no]).
+ *        Other values leave pWork unchanged. Constants: group WORK_KIND (SCE_WORK.H).
  *    Work_no (+2, s8): Enemy, object or door number (signed byte); ignored for types 1 and 2. For
  *        enemies it is the Sce_em_set Em_no.
  */
@@ -1326,7 +1326,7 @@ int Member_cmp(int Member, int Operator, int Num);
  *        Routine_3 to 0. Constants: group PLC_ROUTINE (SCE_PLC.H).
  *    Move_no (+2, u8): Motion (animation) number stored in Move_no.
  *    Sce_flg (+3, u8): Initial Sce_flg value (byte). Constants: the Sce_flg bits
- *        (R_LOCK .. SCE_FLG_SPD_INIT), OR'ed together (SCD_DEF.H).
+ *        (SCE_FLG_FOOT_LOCK_R .. SCE_FLG_SPD_INIT), OR'ed together (SCD_DEF.H).
  */
 void Plc_motion(int Routine_1, int Move_no, int Sce_flg);
 
@@ -1366,7 +1366,7 @@ void Plc_dest(int Routine_1, int Set_flg_no, int Dest_x, int Dest_z);
  *
  *  Parameters:
  *    Neck_flg (+1, u8): Neck mode: 0 FRONT, 1 COORD (look at the point), 2 ANGLE, 3 YES
- *        (nod), 4 NO (shake), 5 TRACK (follow a work: Neck_point_x = work type, Neck_point_y =
+ *        (nod), 4 NO (shake), 5 TRACE (follow a work: Neck_point_x = work type, Neck_point_y =
  *        enemy number), 6 AUTO (Neck_flg = 0). NECK_FREE 7 and NECK_INIT 8 have no handler
  *        case. Constants: NECK_* (SCE_PLC.H).
  *    Neck_point_x (+2, s16): Mode 1: look-at point X. Mode 5: work type. Modes 3 and 4: swing
@@ -1405,7 +1405,7 @@ void Plc_ret(void);
  *  Parameters:
  *    Operator (+1, u8): PLC_FLG_*: 0 OR, 1 EQUAL (assign), 2 XOR. Constants: PLC_FLG_*
  *        (SCE_PLC.H).
- *    Num (+2, u16): Mask/value, 16 bit unsigned. Constants: the Sce_flg bits (R_LOCK ..
+ *    Num (+2, u16): Mask/value, 16 bit unsigned. Constants: the Sce_flg bits (SCE_FLG_FOOT_LOCK_R ..
  *        SCE_FLG_SPD_INIT), OR'ed together (SCD_DEF.H).
  */
 void Plc_flg(int Operator, int Num);

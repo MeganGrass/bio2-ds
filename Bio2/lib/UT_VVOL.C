@@ -41,7 +41,7 @@ short SsUtSetDetVVol(short voice, short voll, short volr)
 }
 
 /*
-    read a voice's SPU volume divided by 129 (127 * 129 = 0x3FFF)
+    read a voice's SPU volume divided by 129 (127 * 129 = 16383)
 
     voice      voice number, 0-23
     voll       receives the left volume
@@ -78,8 +78,8 @@ short SsUtSetVVol(short voice, short voll, short volr)
 
     if (voice >= 0 && voice < NUM_VOICES)
     {
-        l = voll * 0x81;
-        r = volr * 0x81;
+        l = voll * 129;
+        r = volr * 129;
         _svm_sreg_buf[voice * 8 + 1] = r;
         _svm_sreg_buf[voice * 8] = l;
         _svm_sreg_dirty[voice] |= 3;

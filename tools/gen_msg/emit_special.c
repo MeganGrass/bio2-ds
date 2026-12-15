@@ -680,8 +680,8 @@ static const struct
 {
     {"Time",   0x15, "\"clear time\" line"},
     {"Push",   0x12, "\"press button\" prompt"},
-    {"Line1a", 0x1F, "second line, (Door_exb_work.flg & 0x1F) == 0"},
-    {"Line1b", 0x1E, "second line, (Door_exb_work.flg & 0x1F) != 0"},
+    {"Line1a", 0x1F, "second line, (Dworkext.flg & 0x1F) == 0"},
+    {"Line1b", 0x1E, "second line, (Dworkext.flg & 0x1F) != 0"},
 };
 
 #define DOOR_EX_MEMBERS ((int)(sizeof g_door_ex_members / sizeof g_door_ex_members[0]))

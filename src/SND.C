@@ -18,6 +18,7 @@
 #include "PL\PL_BE.H"
 #include "TYPES.H"
 #include "VIDEO.H"
+#include <KERNEL.H>
 #include <LIBDS.H>
 #include <LIBGTE.H>
 #include <LIBSND.H>
@@ -90,7 +91,7 @@ UCHAR PANVT[128] =
 UCHAR Fade_rtn;                 // BGM fade state: BGM_FADE_*
 EDT_TABLE_WORK* pEdt_adr[6];    // EDT table per bank (SE_BANK_*), zero until loaded; [5] copies the room's
 UCHAR Fade_time;                // BGM fade countdown
-INT Sesz;                       // 3D SE distance index (0..0x7F)
+INT Sesz;                       // 3D SE distance index (0..127)
 
 #include "FILE\FILE_ARMS.H"
 
@@ -127,17 +128,17 @@ UCHAR Volume_Bgm;       // BGM master volume (percent)
 
 VOID Snd_sys_init(VOID)
 {
-    LONG i; // SpuClearReverbWorkArea result, retried on -1
+    LONG i; // SpuClearReverbWorkArea result
 
     Snd_sys_init_sub();
     SsInit();
     SsSetTableSize((CHAR*)Seq_table, 3, 1);
     SsSetTickMode(SND_TICK_MODE);
-    SsUtSetReverbType(3);
+    SsUtSetReverbType(SS_REV_TYPE_STUDIO_B);
     do
     {
-        i = SpuClearReverbWorkArea(3);
-    } while (i == -1);
+        i = SpuClearReverbWorkArea(SPU_REV_MODE_STUDIO_B);
+    } while (i == SPU_ERROR);
     SsUtReverbOn();
     SsUtSetReverbDepth(RevD_vol.left, RevD_vol.right);
     SsSetReservedVoice(22);
@@ -254,15 +255,15 @@ VOID Snd_key_off_all(VOID)
     do
     {
         i--;
-        voice_bit = 1 << i;
-        if (SpuGetKeyStatus(voice_bit) != 0)
+        voice_bit = SPU_KEYCH(i);
+        if (SpuGetKeyStatus(voice_bit) != SPU_OFF)
         {
             Voice_info.voice = voice_bit;
             SpuGetVoiceAttr(&Voice_info);
             // sample lies in SPU RAM 0x14441..0x3DC4F, the room and enemy VAB area
             if (Voice_info.addr >= 0x14441 && Voice_info.addr <= 0x3DC4F)
             {
-                SpuSetKey(0, voice_bit);
+                SpuSetKey(SPU_OFF, voice_bit);
             }
         }
     } while (i != 0);
@@ -271,7 +272,7 @@ VOID Snd_key_off_all(VOID)
     do
     {
         i--;
-        Ofs = i * 0x20;
+        Ofs = i * 32;
         if ((*(SHORT*)((UCHAR*)Entory + Ofs + 4) != 4) || (((UCHAR*)Entory)[Ofs + 1] != 3))
         {
             ((UCHAR*)Entory)[Ofs] = 0;
@@ -308,8 +309,8 @@ VOID Snd_sys_start(UCHAR ck)
     }
     SsSetMVol(Main_vol.left, Main_vol.right);
     SsSetRVol(Rev_vol.left, Rev_vol.right);
-    SsSetSerialAttr(0, 0, 0);
-    SsSetSerialVol(0, Cd_vol.left, Cd_vol.right);
+    SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
+    SsSetSerialVol(SS_SERIAL_A, Cd_vol.left, Cd_vol.right);
     return;
 }
 
@@ -319,7 +320,7 @@ VOID Snd_sys_stereo(UCHAR sorm)
 
     if ((sorm & SOUND_MODE_MONO) != 0)
     {
-        Cd_set_stereo(0);
+        Cd_set_stereo(CD_MONO);
         SsSetMono();
         volume[0].val0 = 63;
         volume[0].val1 = 63;
@@ -328,7 +329,7 @@ VOID Snd_sys_stereo(UCHAR sorm)
     }
     else
     {
-        Cd_set_stereo(1);
+        Cd_set_stereo(CD_STEREO);
         SsSetStereo();
         volume[0].val0 = 127;
         volume[0].val1 = 0;
@@ -353,7 +354,7 @@ VOID Snd_sys_core_set(UCHAR core_type_no, UCHAR sw)
     Retry2 = 0;
 retry:
     Task_sleep(1);
-    SpuSetTransferMode(0);
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
     if (((SCHAR*)Vab_id)[SE_BANK_CORE] != -1)
     {
         SsVabClose(((SCHAR*)Vab_id)[SE_BANK_CORE]);
@@ -366,7 +367,7 @@ retry:
     do
     {
         Task_sleep(1);
-    } while (SsVabTransCompleted(0) == 0);
+    } while (SsVabTransCompleted(SS_IMEDIATE) == 0);
     ((SCHAR*)Vab_id)[SE_BANK_CORE] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_CORE], SE_BANK_CORE, 0x1020);
     if (((SCHAR*)Vab_id)[SE_BANK_CORE] == -1)
     {
@@ -391,7 +392,7 @@ give_up:
 #ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
 #endif
-        while (SsVabTransCompleted(0) == 0)
+        while (SsVabTransCompleted(SS_IMEDIATE) == 0)
         {
 #ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
@@ -425,7 +426,7 @@ VOID Snd_sys_arms_set(UCHAR arms_type_no)
     retry_cnt = 0;
 retry:
     Task_sleep(1);
-    SpuSetTransferMode(0);
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
     if ((SCHAR)Vab_id[SE_BANK_ARMS] != -1)
     {
         SsVabClose((SHORT)(SCHAR)Vab_id[SE_BANK_ARMS]);
@@ -453,7 +454,7 @@ retry:
     do
     {
         Task_sleep(1);
-        sts = SsVabTransCompleted(0);
+        sts = SsVabTransCompleted(SS_IMEDIATE);
     } while (sts == 0);
     sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ARMS], SE_BANK_ARMS, 0xB7A0);
     Vab_id[SE_BANK_ARMS] = (CHAR)sts;
@@ -495,7 +496,7 @@ VOID Snd_sys_room_set(VOID)
     trans_cnt = 0;
 retry:
     Task_sleep(1);
-    SpuSetTransferMode(0);
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
     Snd_key_off_all();
     if ((SCHAR)Vab_id[SE_BANK_ROOM] != -1)
     {
@@ -521,7 +522,7 @@ retry:
     do
     {
         Task_sleep(1);
-        sts = SsVabTransCompleted(0);
+        sts = SsVabTransCompleted(SS_IMEDIATE);
     } while (sts == 0);
     sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ROOM], SE_BANK_ROOM, 0x14440);
     Vab_id[SE_BANK_ROOM] = (CHAR)sts;
@@ -546,7 +547,7 @@ room_load_done:
 #ifndef LOCALE_JA_JP
     Cd_watchdog_cnt = 0;
 #endif
-    while (sts = SsVabTransCompleted(0), sts == 0)
+    while (sts = SsVabTransCompleted(SS_IMEDIATE), sts == 0)
     {
 #ifndef LOCALE_JA_JP
         Snd_cd_watchdog();
@@ -574,7 +575,7 @@ VOID Snd_sys_enem_set(VOID)
     retry_cnt = 0;
 retry:
     Task_sleep(1);
-    SpuSetTransferMode(0);
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
     enem_type_no = (UINT)G.Em_se_set_no;
     snd_buf = 0x14440;
     snd_buf += RoomVbSize;
@@ -595,7 +596,7 @@ retry:
     do
     {
         Task_sleep(1);
-        sts = SsVabTransCompleted(0);
+        sts = SsVabTransCompleted(SS_IMEDIATE);
     } while (sts == 0);
     sts = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_ENEMY], SE_BANK_ENEMY, snd_buf);
     Vab_id[SE_BANK_ENEMY] = (CHAR)sts;
@@ -713,7 +714,7 @@ VOID Snd_bgm_set(VOID)
             {
                 if ((Seq_ctr[0].Flg != 0) && (Seq_ctr[0].Flg != 0xFF))
                 {
-                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 0x7F, 0x5A);
+                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 127, 90);
                     Seq_ctr[0].Flg = 15;
                 }
             }
@@ -721,7 +722,7 @@ VOID Snd_bgm_set(VOID)
             {
                 if (-1 < (SCHAR)Seq_ctr[0].Seq_no)
                 {
-                    SsSeqPlay((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 0, 1);
+                    SsSeqPlay((SHORT)(SCHAR)Seq_ctr[0].Seq_no, SSPLAY_PAUSE, 1);
                     vol16 = (USHORT)
                             ((((INT)Seq_ctr[0].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
                     SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[0].Seq_no, vol16, vol16);
@@ -747,11 +748,11 @@ VOID Snd_bgm_set(VOID)
         {
             if (((bgm_Sub >> 6 & 1) != 0) && (Seq_ctr[1].Flg != 0))
             {
-                SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0x7F, 0x5A);
+                SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 127, 90);
             }
             if (((bgm_Sub >> 7) != 0) && (Seq_ctr[2].Flg != 0))
             {
-                SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0x7F, 0x5A);
+                SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 127, 90);
             }
         }
         Bgm = *pBgm;
@@ -777,16 +778,16 @@ VOID Snd_bgm_ck(VOID)
             {
                 if ((Seq_ctr[1].Flg == 1) && (SsIsEos((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0) != 0))
                 {
-                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0x7F, 0x5A);
+                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 127, 90);
                     Seq_ctr[1].Flg = 50;
                 }
                 if ((Seq_ctr[2].Flg == 1) && (SsIsEos((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0) != 0))
                 {
-                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0x7F, 0x5A);
+                    SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 127, 90);
                     Seq_ctr[2].Flg = 50;
                 }
             }
-            wait_cnt = 0x5A;
+            wait_cnt = 90;
             do
             {
                 wait_cnt--;
@@ -841,7 +842,7 @@ LONG Snd_bgm_main(VOID)
         Retry2 = 0;
 main_bgm_retry:
         Task_sleep(1);
-        SpuSetTransferMode(0);
+        SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
         MainVbSize = 0;
         if (-1 < (SCHAR)Seq_ctr[0].Seq_no)
         {
@@ -925,7 +926,7 @@ main_bgm_retry:
         do
         {
             Task_sleep(1);
-        } while (SsVabTransCompleted(0) == 0);
+        } while (SsVabTransCompleted(SS_IMEDIATE) == 0);
         Vab_id[VAB_BGM_MAIN] = (CHAR)SsVabOpenHeadSticky(pVhm, VAB_BGM_MAIN, 0x42FC0);
         if ((SCHAR)Vab_id[VAB_BGM_MAIN] == -1)
         {
@@ -947,7 +948,7 @@ main_bgm_giveup:
 #ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
 #endif
-        while (SsVabTransCompleted(0) == 0)
+        while (SsVabTransCompleted(SS_IMEDIATE) == 0)
         {
 #ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
@@ -957,7 +958,7 @@ main_bgm_giveup:
         Seq_ctr[0].Seq_no = (CHAR)SsSeqOpen(pSeqm, (SHORT)(SCHAR)Vab_id[VAB_BGM_MAIN]);
         if (-1 < (SCHAR)Seq_ctr[0].Seq_no)
         {
-            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 0, 1);
+            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[0].Seq_no, SSPLAY_PAUSE, 1);
             vol16 = (USHORT)
                     ((((INT)Seq_ctr[0].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
             SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[0].Seq_no, vol16, vol16);
@@ -994,7 +995,7 @@ LONG Snd_bgm_sub(VOID)
         Retry2 = 0;
 sub_bgm_retry:
         Task_sleep(1);
-        SpuSetTransferMode(0);
+        SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
         if (-1 < (SCHAR)Seq_ctr[1].Seq_no)
         {
             if (Seq_ctr[1].Flg != 0)
@@ -1062,7 +1063,7 @@ sub_bgm_retry:
         do
         {
             Task_sleep(1);
-        } while (SsVabTransCompleted(0) == 0);
+        } while (SsVabTransCompleted(SS_IMEDIATE) == 0);
         Vab_id[VAB_BGM_SUB] = (CHAR)SsVabOpenHeadSticky(pVh, VAB_BGM_SUB, snd_buf);
         if ((SCHAR)Vab_id[VAB_BGM_SUB] == -1)
         {
@@ -1084,7 +1085,7 @@ sub_bgm_giveup:
 #ifndef LOCALE_JA_JP
         Cd_watchdog_cnt = 0;
 #endif
-        while (SsVabTransCompleted(0) == 0)
+        while (SsVabTransCompleted(SS_IMEDIATE) == 0)
         {
 #ifndef LOCALE_JA_JP
             Snd_cd_watchdog();
@@ -1094,7 +1095,7 @@ sub_bgm_giveup:
         Seq_ctr[1].Seq_no = (CHAR)SsSeqOpen(pSeq0, (SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
         if (-1 < (SCHAR)Seq_ctr[1].Seq_no)
         {
-            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0, 1);
+            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[1].Seq_no, SSPLAY_PAUSE, 1);
             vol16 = (USHORT)
                     ((((INT)Seq_ctr[1].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
             SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[1].Seq_no, vol16, vol16);
@@ -1102,7 +1103,7 @@ sub_bgm_giveup:
         Seq_ctr[2].Seq_no = (CHAR)SsSeqOpen(pSeq1, (SHORT)(SCHAR)Vab_id[VAB_BGM_SUB]);
         if (-1 < (SCHAR)Seq_ctr[2].Seq_no)
         {
-            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0, 1);
+            SsSeqPlay((SHORT)(SCHAR)Seq_ctr[2].Seq_no, SSPLAY_PAUSE, 1);
             vol16 = (USHORT)
                     ((((INT)Seq_ctr[2].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
             SsSeqSetVol((SHORT)(SCHAR)Seq_ctr[2].Seq_no, vol16, vol16);
@@ -1125,15 +1126,15 @@ VOID Snd_bgm_fade_ON(UCHAR time, UCHAR mode)
         Fade_time = time;
         if (Seq_ctr[0].Flg == 1)
         {
-            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 0x7F, (UINT)time);
+            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[0].Seq_no, 127, (UINT)time);
         }
         if (Seq_ctr[1].Flg == 1)
         {
-            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 0x7F, (UINT)Fade_time);
+            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[1].Seq_no, 127, (UINT)Fade_time);
         }
         if (Seq_ctr[2].Flg == 1)
         {
-            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 0x7F, (UINT)Fade_time);
+            SsSeqSetDecrescendo((SHORT)(SCHAR)Seq_ctr[2].Seq_no, 127, (UINT)Fade_time);
         }
     }
     return;
@@ -1215,7 +1216,7 @@ static VOID Snd_bgm_fade(VOID)
             break;
         case BGM_FADE_DONE:
             SsUtAllKeyOff(0);
-            while (SpuClearReverbWorkArea(3) == -1)
+            while (SpuClearReverbWorkArea(SPU_REV_MODE_STUDIO_B) == SPU_ERROR)
             {
             }
             Fade_time = 0;
@@ -1270,7 +1271,7 @@ VOID Snd_bgm_ctr(ULONG code)
         vol16 = (USHORT)
                 ((((INT)Seq_ctr[ch].Vol.left * (INT)Volume_Bgm) / 100) * 0x10000 >> 0x10);
         SsSeqSetVol(Seq_ctr[ch].Seq_no, vol16, vol16);
-        SsSeqPlay(Seq_ctr[ch].Seq_no, 1, 1);
+        SsSeqPlay(Seq_ctr[ch].Seq_no, SSPLAY_PLAY, 1);
         Seq_ctr[ch].Flg = 1;
         break;
     case BGM_STOP:
@@ -1298,7 +1299,7 @@ VOID Snd_bgm_ctr(ULONG code)
         Seq_ctr[ch].Flg = 4;
         break;
     case BGM_FADEOUT:
-        SsSeqSetDecrescendo(Seq_ctr[ch].Seq_no, 0x7F, 0x5A);
+        SsSeqSetDecrescendo(Seq_ctr[ch].Seq_no, 127, 90);
         Seq_ctr[ch].Flg = 50;
     }
     if (vol != 0)
@@ -1602,11 +1603,11 @@ VOID Snd_se_walk(INT No, INT Lr, ENEMY_WORK* pEm)
         stsvec.vy = pEm->Water - pParts->Workm.t[1];
         if (lr == PARTS_FOOT_R)
         {
-            stsvec.vz = -0xA0;
+            stsvec.vz = -160;
         }
         else
         {
-            stsvec.vz = 0xA0;
+            stsvec.vz = 160;
         }
         if (pEm->Id == PLD_0F)
         {
@@ -1801,8 +1802,8 @@ VOID Snd_se_call(VOID)
         }
         else
         {
-            Status = SpuGetKeyStatus(1 << cnt);
-            if (Status == 3 || Status == 0)
+            Status = SpuGetKeyStatus(SPU_KEYCH(cnt));
+            if (Status == SPU_ON_ENV_OFF || Status == SPU_OFF)
             {
                 Se_pri[cnt].Pri = 0;
             }
@@ -1837,7 +1838,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
 {
     register LONG ck_flg0; // 1 when the right channel is attenuated (Sedir bit 0x800)
     register LONG ck_flg1; // 1 when the left channel is attenuated
-    register LONG vol0;    // angle camera to source minus angle origin to camera; later full volume (0x7F)
+    register LONG vol0;    // angle camera to source minus angle origin to camera; later full volume (127)
     register LONG vol1;    // angle camera to look-at minus the same base angle; later the attenuated volume (LRVT)
     register RCUT* pView;  // camera of the current cut
     VECTOR Pos;            // absolute camera-to-source distance, later the line-of-sight end point
@@ -1850,7 +1851,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
     Sesz = SquareRoot0(Pos.vy * Pos.vy + SquareRoot0(Pos.vx * Pos.vx + Pos.vz * Pos.vz) * SquareRoot0(Pos.vx * Pos.vx + Pos.vz * Pos.vz)) / 250;
     if (Sesz > 0x7F)
     {
-        Sesz = 0x7F;
+        Sesz = 127;
     }
 
     vol0 = Snd_se_dir_ck(pView->View_p[0], pView->View_p[2], pVec->vx, pVec->vz);
@@ -1889,7 +1890,7 @@ VOID Snd_se_3D(VECTOR* pVec, INT flg_3D)
         }
         // an angle of exactly 0x400 gives index 128, one past the end of LRVT
         Sedir /= 8;
-        vol0 = 0x7F;
+        vol0 = 127;
         vol1 = LRVT[Sedir];
         Pan_vol.right = ck_flg0 * vol1 + ck_flg1 * vol0;
         Pan_vol.left = ck_flg0 * vol0 + ck_flg1 * vol1;
@@ -2000,7 +2001,7 @@ VOID Snd_cd_watchdog(VOID)
     if (100 < Cd_watchdog_cnt)
     {
         EnterCriticalSection();
-        DeliverEvent(0xF0000009, 0x20);
+        DeliverEvent(HwSPU, EvSpCOMP);
         ExitCriticalSection();
     }
     return;

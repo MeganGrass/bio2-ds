@@ -43,6 +43,7 @@
 #include "SPL\SPL_TBL.H"
 
 #include "FLAG\FLAG_ADDR.H"
+#include "STAGE\STAGE.H"
 
 ULONG Break_point(SCE_TASK* pSce)
 {
@@ -960,7 +961,7 @@ ULONG Item_aot_set(SCE_TASK* pSce)
         pG->nSce_aot++;
     }
     pG->Sce_aot[Work_a] = (SCE_AOT*)(pData + 2);
-    if (3 < pG->SaveData.Stage_no)
+    if (STAGE_4 < pG->SaveData.Stage_no)
     {
         p = Flg_addr[FLAG_ITEM_2];
     }
@@ -1019,7 +1020,7 @@ ULONG Item_aot_set2(SCE_TASK* pSce)
     }
     pG->Sce_aot[D0] = (SCE_AOT*)(pData + 2);
 
-    if (G.SaveData.Stage_no >= 4)
+    if (G.SaveData.Stage_no >= STAGE_5)
     {
         A0 = Flg_addr[FLAG_ITEM_2];
         A1 = Flg_addr[FLAG_EX_1];
@@ -1088,7 +1089,7 @@ ULONG Item_aot_set_4p(SCE_TASK* pSce)
         pG->nSce_aot++;
     }
     pG->Sce_aot[Work_a] = (SCE_AOT*)(pData + 2);
-    if (3 < pG->SaveData.Stage_no)
+    if (STAGE_4 < pG->SaveData.Stage_no)
     {
         p = Flg_addr[FLAG_ITEM_2];
     }

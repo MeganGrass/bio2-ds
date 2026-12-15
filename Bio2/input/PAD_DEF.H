@@ -53,6 +53,18 @@
 #define KEY_TYPE_C      2  // type C
 #define KEY_TYPE_NUM    3  // number of types
 
+#define PAD_DEVICE_NONE     0   // Pad_device_now: no pad ready or another type (PadInfoMode ID, port 1)
+#define PAD_DEVICE_DIGITAL  4   // digital pad
+#define PAD_DEVICE_ANALOG   7   // analog pad (sticks)
+
+#define PAD_BUF_STAT        0       // G.Padd_data[port] byte offsets (PadInitDirect receive buffer): status
+#define PAD_BUF_BTN_HI      2       // Select, stick clicks, Start, d-pad
+#define PAD_BUF_BTN_LO      3       // shoulder and face buttons
+#define PAD_BUF_LX          6       // left stick X
+#define PAD_BUF_LY          7       // left stick Y
+#define PAD_BUF_NO_PAD      0xFF    // PAD_BUF_STAT value: no pad answered
+#define PAD_BUF_RELEASED    0xFF    // button byte with nothing held (bits are active low)
+
 #define PAD_REP_TIME(wait, repeat)  ((wait) | ((repeat) << 8))  // Pad_rep_set Data: wait frames before the first repeat, repeat frames between repeats
 
 #endif      // _PAD_DEF_H_

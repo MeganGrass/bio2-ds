@@ -66,7 +66,7 @@
 #define EM30_SCE_EYE_YOKO_ADD  0x0020  // Em30_mv0a, mv0c: eye step tate -10, yoko 14
 #define EM30_SCE_EYE_YOKO_SUB  0x0040  // eye step tate -10, yoko -14
 #define EM30_SCE_EYE_STOP      0x0080  // eye steps 0
-#define EM30_SCE_GROW          0x0100  // Em30_mv0a, mv0c: grows the part 4 morph toward 0x1000
+#define EM30_SCE_GROW          0x0100  // Em30_mv0a, mv0c: grows the part 4 morph toward 4096
 
 #define EM30_R1_IDLE         0   // Routine_1 of EM_R0_MOVE: motion 0 (Em30_mv00)
 #define EM30_R1_WALK         1   // walk (Em30_mv01)
@@ -381,7 +381,7 @@ static VOID Em30_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em30_mv07_br(ENEMY_WORK* pEm);
 
 /*
-    EM30_R1_ROAR: plays motion 0x11, sets EM30_EF_IKARI, then walks
+    EM30_R1_ROAR: plays motion 17, sets EM30_EF_IKARI, then walks
 
     pEm    enemy work
     Kan    joint table
@@ -399,7 +399,7 @@ static VOID Em30_mv08_br(ENEMY_WORK* pEm);
 /*
     EM30_R1_FLEE, flee: picks the nearest flee point, walks until inside an exit
     rectangle, turns to its heading and walks until it faces it and touches a wall
-    (outside Room_no 3 also x >= -8499), then plays motion 0x10 with Life -1. Life
+    (outside Room_no 3 also x >= -8499), then plays motion 16 with Life -1. Life
     is held at 0 before that
 
     pEm    enemy work
@@ -603,7 +603,7 @@ static VOID Em30_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     death sequence with Life held at 0: sets the dead flag and EM30_EF_DIE_FX, plays the
-    knockback, motion 0x11 and a last claw swipe, then switches to the flee movement
+    knockback, motion 17 and a last claw swipe, then switches to the flee movement
 
     pEm    enemy work
     Kan    joint table
@@ -732,7 +732,7 @@ static VOID Em30_core_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 static VOID Em30_core_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    death: raises the morph weight to 0xC00, then swings it by 500 per frame, reversing
+    death: raises the morph weight to 3072, then swings it by 500 per frame, reversing
     every 4 frames, with a new random gaze every frame
 
     pEm      enemy work

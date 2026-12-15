@@ -45,6 +45,7 @@
 #include "SCE\SCE_DOOR.H"
 #include "SCE\SCE_ITEM.H"
 #include "SCE\SCE_OM.H"
+#include "STAGE\STAGE.H"
 
 SCE_AT_FUNC Sce_at_jump_tbl[15] =    // AOT handlers indexed by SCE_AOT.Id; each takes the AOT data part
 {
@@ -71,7 +72,7 @@ ULONG Old_Uatari;    // U_atari saved before the hit test, restored by Nothing
 
 ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
 {
-    SVECTOR Svec;               // forward probe offset (0x26C along Cdir_y)
+    SVECTOR Svec;               // forward probe offset (620 along Cdir_y)
     VECTOR Vec;                 // probe point in front of pEm
     register ULONG Hit_flg;     // result of the last hit test
     register ULONG i;           // live AOT slots visited so far
@@ -80,7 +81,7 @@ ULONG Sce_at_check(ENEMY_WORK* pEm, ULONG attribute, ULONG auto_flg)
     register SCE_AOT* pAot;     // AOT being tested
     ULONG j;                    // index into G.Sce_aot[], empty slots included
 
-    Svec.vx = 0x26C;
+    Svec.vx = 620;
     Svec.vz = 0;
     Rot_vector(pEm->Cdir_y, &Svec, &Svec);
     Vec.vx = Svec.vx + pEm->Pos_x;
@@ -604,7 +605,7 @@ ULONG Sce_Hikidashi(VOID* pAot)
     if (!G.Front_func && !G.Player.Damage_cnt && !StatFlag(STAT_STATUS_SCREEN | STAT_PL_BUSY) && G.Next_cut_no == G.SaveData.Cut_no)
     {
         // Item_flg (stages 0 to 3) or Item_flg2 (stage 4 and later) records the items already taken
-        if (G.SaveData.Stage_no >= 4)
+        if (G.SaveData.Stage_no >= STAGE_5)
         {
             Flg_addr = pG->SaveData.Item_flg2;
         }

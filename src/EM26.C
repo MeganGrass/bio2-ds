@@ -150,7 +150,7 @@ static VOID Em26_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_flg = 0;
     pEm->Neck_no = 0;
 
-    EF->kasakasarot = 0x78;
+    EF->kasakasarot = 120;
     EF->No_catch_cnt = Rnd() & 0x1F;
     EF->pTarget_pl = &G.Player;
 
@@ -227,7 +227,7 @@ static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pTg = EF->pTarget_pl;
 
-    Dir0 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x100);
+    Dir0 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 256);
 
     if (EF->No_catch_cnt)
     {
@@ -281,9 +281,9 @@ static VOID Em26_Mv_walk00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case RNO_INIT:
         pEm->Routine_3 = EM26_WALK_WAIT;
 
-        pEm->Timer0 = (Rnd() + 0x1E) & (EF->Atck_flg * 30 + 0x3F);
+        pEm->Timer0 = (Rnd() + 30) & (EF->Atck_flg * 30 + 63);
         EF->Atck_flg = 0;
-        *(SCHAR*)&EF->Chase_rot = ((0x1111 >> (Rnd() & 0xF)) & 1) ? -0x40 : 0x40;
+        *(SCHAR*)&EF->Chase_rot = ((0x1111 >> (Rnd() & 0xF)) & 1) ? -64 : 64;
 
         if (StatFlag(STAT_SUB_PLAYER))
         {
@@ -322,7 +322,7 @@ static VOID Em26_Mv_walk10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case RNO_INIT:
         pEm->Routine_3 = EM26_WALK_STEP;
 
-        pEm->Spd_x = (Rnd() & 0x3F) + 0x5A;
+        pEm->Spd_x = (Rnd() & 0x3F) + 90;
 
         pEm->Spd_z = 0;
 
@@ -420,7 +420,7 @@ static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Routine_2 = EM26_JUMP_AIR;
 
-        pEm->Spd_x = (Rnd() & 0x3F) + 0x5A;
+        pEm->Spd_x = (Rnd() & 0x3F) + 90;
         pEm->Spd_y = -300;
         pEm->Be_flg |= EM_BE_HIT_PART1;
 
@@ -456,7 +456,7 @@ static VOID Em26_Mv_jump(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             pEm->Routine_1 = EM26_R1_WALK;
             *(USHORT*)&pEm->Routine_2 = RNO_INIT;
-            pFp->No_catch_cnt = (Rnd() & 0x1F) + 0x1E;
+            pFp->No_catch_cnt = (Rnd() & 0x1F) + 30;
             pEm->Be_flg &= ~KAGE_MASK;
             pEm->Pos_y = pEm->Ground;
         }
@@ -475,12 +475,12 @@ static VOID Em26_Mv_swim(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         pEm->Routine_2 = EM26_SWIM_ON;
         pEm->Timer0 = 450;
-        pEm->Timer1 = (Rnd() & 1) ? 0x20 : -0x20;
+        pEm->Timer1 = (Rnd() & 1) ? 32 : -32;
         pEm->Timer2 = Rnd() & 0x1F;
         pEm->Be_flg |= (EM_BE_HIT_PART0 | EM_BE_HIT_PART1);
     }
 
-    Dir0 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x100);
+    Dir0 = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 256);
 
     pEm->Cdir_y += (SCHAR)EF->kasakasarot + pEm->Timer1;
     *(SCHAR*)&EF->kasakasarot *= -1;
@@ -594,8 +594,8 @@ static VOID Em26_Die10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Be_flg |= EM_BE_DYING;
 
     pEm->Pos_y += 30;
-    pEm->Cdir_y += 0x20;
-    pEm->Cdir_z += 0x40;
+    pEm->Cdir_y += 32;
+    pEm->Cdir_z += 64;
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
 
     if (pEm->Pos_y >= pEm->Ground || pEm->Pos_y < pEm->Water)
@@ -652,7 +652,7 @@ static ULONG Em26_atck_ck(ENEMY_WORK* pEm, ULONG pl)
 
             Set_blood(pEm, 0, 1);
             pFp->Atck_flg = 1;
-            pEm->Spd_x = 0x5A;
+            pEm->Spd_x = 90;
             pEm->Cdir_y += ANGLE_180;
             return 1;
         }

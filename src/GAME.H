@@ -23,7 +23,7 @@ typedef struct GAME
     UCHAR Plight_flg;       // 1 requests the temporary player light, cleared by Gun_light_reset
     UCHAR Plight_cnt;       // Gun_light_set step 0, 1, then 2 = done
     UCHAR Plight_col[3];    // player light RGB
-    ULONG Plight_bak[10];   // copy of the current cut's light data (0x28 bytes), restored by Gun_light_reset
+    ULONG Plight_bak[10];   // copy of the current cut's light data (40 bytes), restored by Gun_light_reset
     VECTOR Plight_pos;      // player light position
     ULONG Move_flg;         // bit 0 set when the frame ran the enemy/player update; Esp_move runs while non-zero
     ULONG Stop_bak;         // G.Stop_flg saved when a door, status or save sequence starts

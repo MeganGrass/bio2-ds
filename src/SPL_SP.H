@@ -22,16 +22,6 @@
 #define SPL_SP_DONE          4    // finished
 #define SPL_SP_SLOT3_CUE     5    // Routine_2 the handlers store in G.pEnemy[3]
 
-typedef struct
-{
-    ULONG Hdr[3];       // vertex frame 0 offset, frame length in bytes, block count (low 16 bits of Hdr[2])
-    struct
-    {
-        SHORT Weight;   // blend weight of the block, ONE = full
-        SHORT Hi;       // position frame index of the block
-    } Blk[2];
-} SA_HEAD;
-
 /*
     handler of enemy Routine_0 SPL_R0_SP for Ids 0x40 and up: runs Spl_sp[Id - 0x40][Routine_1]. only Routine_1 0
     of Ids 0x40, 0x44 and 0x46 has a handler; the other table entries are 0 and are called unchecked

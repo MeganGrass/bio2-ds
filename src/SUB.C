@@ -74,10 +74,10 @@ VOID Mapping_tim(ULONG* pTim_Adr)
     OpenTIM(pTim_Adr);
     pTim = ReadTIM(&Tim_image);
     pRect = pTim->prect;
-    vram_base = G.Ctpage * 0x40;
+    vram_base = G.Ctpage * 64;
     if (G.Ctpage >= 0x10)
     {
-        vram_x = vram_base - 0x400;
+        vram_x = vram_base - 1024;
     }
     else
     {
@@ -86,15 +86,15 @@ VOID Mapping_tim(ULONG* pTim_Adr)
     pRect->x = vram_x;
     pTim->prect->y = (SHORT)((G.Ctpage >= 0x10) << 8);
     LoadImage(pTim->prect, pTim->paddr);
-    tp_cnt = (INT)pTim->prect->w + 0x3F;
+    tp_cnt = (INT)pTim->prect->w + 63;
     if (tp_cnt < 0)
     {
-        tp_cnt = (INT)pTim->prect->w + 0x7E;
+        tp_cnt = (INT)pTim->prect->w + 126;
     }
     G.Ctpage += (CHAR)(tp_cnt >> 6);
     if (pTim->caddr != NULL)
     {
-        pTim->crect->y = G.Cclut + 0x1E0;
+        pTim->crect->y = G.Cclut + 480;
         LoadImage(pTim->crect, pTim->caddr);
         G.Cclut += (CHAR)pTim->crect->h;
     }
@@ -361,7 +361,7 @@ VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir)
     ySq = sv_y * sv_y;
     if (ySq < 0)
     {
-        ySq += 0xFFF;
+        ySq += 4095;
     }
     ang = SquareRoot12(ONE - (ySq >> 0xC));
     ang = ratan2(sv_y, ang);
@@ -389,7 +389,7 @@ VOID Set_front_pos(ENEMY_WORK* pEm)
     INT Tmp;                 // front offset length
 
     pSvec = &Svec;
-    Tmp = (INT)((UINT)pEm->Atd[0].W * 0xB3) >> 7;
+    Tmp = (INT)((UINT)pEm->Atd[0].W * 179) >> 7;
     Svec.vz = 0;
     pSvec->vx = (SHORT)Tmp;
     Rot_vector(pEm->Cdir_y, pSvec, pSvec);

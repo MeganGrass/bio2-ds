@@ -544,7 +544,7 @@ static VOID Em24_damage_after_ck(ENEMY_WORK* pEm);
 static VOID Em24_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage state 1: turns once, by up to 0x80, toward the target's heading (its reverse
+    damage state 1: turns once, by up to 128, toward the target's heading (its reverse
     without DAMAGE_FLG_HIT_FRONT) and slides along the target's heading while decelerating,
     then picks a move or dies
 
@@ -566,7 +566,7 @@ static VOID Em24_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage state 3 (headings differ): turns once, by up to 0x80, toward the reverse of the
+    damage state 3 (headings differ): turns once, by up to 128, toward the reverse of the
     target's heading and is pushed along the target's heading in motion 9, holds Timer0 frames,
     then recovers. With Life < 0 it increments Routine_2 and restarts at Routine_3 RNO_INIT
 
@@ -577,7 +577,7 @@ static VOID Em24_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em24_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    damage state 4 (headings match): turns once, by up to 0x80, toward the target's heading
+    damage state 4 (headings match): turns once, by up to 128, toward the target's heading
     and is pushed along it in motion 0x0A, then plays motion 5 in reverse and picks a move.
     With Life < 0 it instead increments Routine_2 and restarts at Routine_3 RNO_INIT
 

@@ -337,7 +337,7 @@ static VOID Em22_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             SetMove(pEm, 1, 0, 31);
 
         case EM22_IDLE_WALK:
-            Em22_Wall_escape(pEm, 0xC, 0);
+            Em22_Wall_escape(pEm, 12, 0);
 
             Spd_get(pEm, Kan, Seq, JOINT_FWD);
             if (JointMove2(pEm, Kan, Seq, JOINT_FWD, 0x80))
@@ -362,7 +362,7 @@ static VOID Em22_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF->Gun_area = 3;
         pEm->Routine_2 = EM22_CREEP_MOVE;
     case EM22_CREEP_MOVE:
-        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x60);
+        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 96);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         pEm->Spd_x /= 4;
         pEm->Spd_z /= 4;
@@ -395,7 +395,7 @@ static VOID Em22_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM22_REAR_PLAY:
         if (EF->pTarget)
         {
-            Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x20);
+            Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 32);
         }
         if (JointMove2(pEm, Kan, Seq, JOINT_REV, 0x100))
         {
@@ -473,11 +473,11 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (SquareRoot0((EF->pTarget->Pos_x - pEm->Pos_x) * (EF->pTarget->Pos_x - pEm->Pos_x) + (EF->pTarget->Pos_z - pEm->Pos_z) * (EF->pTarget->Pos_z - pEm->Pos_z)) < 4000)
             {
-                Add_dir_y = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x40);
+                Add_dir_y = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 64);
             }
             else
             {
-                Add_dir_y = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x10);
+                Add_dir_y = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 16);
 
                 pEm->Routine_3++;
             }
@@ -518,7 +518,7 @@ static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (!EF->At_cnt && pEm->L_pl < 2000)
         {
-            if (Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x300))
+            if (Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 768))
             {
                 *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM22_R1_CREEP, RNO_INIT);
             }
@@ -588,7 +588,7 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x10);
+            Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 16);
             pEm->Routine_2 += Mot_play2(pEm, 6, 0xF, JOINT_REV);
             break;
         }
@@ -633,7 +633,7 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     {
         if (!EF->pTarget->Damage_cnt)
         {
-            Hit = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x100);
+            Hit = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 256);
 
             if (!Hit && pEm->L_pl < Tongue_hit_l[pEm->Routine_3 - EM22_TONGUE_REACH_BASE])
             {
@@ -698,7 +698,7 @@ static VOID Em22_mv09(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Routine_3 >= EM22_CLAW_HIT_FIRST && pEm->Routine_3 < EM22_CLAW_HIT_END)
             {
-                Hit = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x154);
+                Hit = Goto00_ck(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 340);
                 if (!Hit && pEm->L_pl < 2800 && EF->pTarget->Life >= 0)
                 {
                     SVECTOR Bpos;    // blood effect position: part 13 plus 200 in Y
@@ -745,7 +745,7 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             SetMove(pEm, 0, 0, 0);
             *(USHORT*)&pEm->Routine_2 = SetActorSubState(EM22_STALK_WALK, RNO_INIT);
         }
-        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x40);
+        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 64);
         break;
     case EM22_STALK_WALK:
         if (pEm->L_pl < 2500)
@@ -753,7 +753,7 @@ static VOID Em22_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM22_R1_SELECT, RNO_INIT);
         }
 
-        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x40);
+        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 64);
 
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE))
@@ -834,7 +834,7 @@ static VOID Em22_mv13(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 1, 0, 15);
         pEm->Routine_2++;
     case EM22_CHASE_STEP:
-        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x10);
+        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 16);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         Add_speedXZ(pEm, 0);
         if (JointMove2(pEm, Kan, Seq, JOINT_FWD, 0x100))
@@ -890,18 +890,18 @@ static VOID Em22_mv14(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             else
             {
-                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x32);
+                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 50);
             }
         }
         else
         {
             if (Rnd() & 2)
             {
-                Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x32);
+                Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 50);
             }
             else
             {
-                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x32);
+                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 50);
             }
         }
 
@@ -946,7 +946,7 @@ static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
     case EM22_DROP_FALL:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         if (JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE))
         {
@@ -958,14 +958,14 @@ static VOID Em22_mv17(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             SVECTOR Ck_pos = { 2200, 0, 0, 0 };    // forward vector; its heading snapped to a quarter turn becomes Cdir_y
 
-            pEm->Pos_y += 0xA8C;
+            pEm->Pos_y += 2700;
             Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Ck_pos, &Ck_pos);
-            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 0x100) & 0xC00;
+            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 256) & 0xC00;
             Em_init_super(pEm);
             pEm->Routine_2++;
         }
     case EM22_DROP_TO_FLOOR:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         SetMove(pEm, 19, 0, 0);
         JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE);
@@ -1019,9 +1019,9 @@ VOID EM_MAIN(ENEMY_WORK* pEm)
     {
         Rot_add_matrix(&pEm->Pos_x, &pEm->Super_vector, &pEm->Super_matrix, &Add_dir);
 
-        pEm->Super_vector.vx = (pEm->Super_vector.vx + 0x40) & ~0x7F;
-        pEm->Super_vector.vy = (pEm->Super_vector.vy + 0x40) & ~0x7F;
-        pEm->Super_vector.vz = (pEm->Super_vector.vz + 0x40) & ~0x7F;
+        pEm->Super_vector.vx = (pEm->Super_vector.vx + 64) & ~0x7F;
+        pEm->Super_vector.vy = (pEm->Super_vector.vy + 64) & ~0x7F;
+        pEm->Super_vector.vz = (pEm->Super_vector.vz + 64) & ~0x7F;
         RotMatrix(&pEm->Super_vector, (MATRIX*)pEm->pSuper);
     }
 
@@ -1111,10 +1111,10 @@ static VOID Em22_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 8;
     PartsNeck(pP)->N_rot_y = 0;
     PartsNeck(pP)->N_rot_z = 0;
-    PartsNeck(pP)->Add_dir_y = 0x60;
-    PartsNeck(pP)->Add_dir_z = 0x60;
+    PartsNeck(pP)->Add_dir_y = 96;
+    PartsNeck(pP)->Add_dir_z = 96;
     PartsNeck(pP)->L_rot_y = ANGLE_45;
-    PartsNeck(pP)->L_rot_z = 0x138;
+    PartsNeck(pP)->L_rot_z = 312;
 
     pP = &pEm->pSin_parts_ptr[22];
     pP->Be_flg = 0;
@@ -1268,7 +1268,7 @@ static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register SCA_DATA** ppSca_data;         // cursor over the null-terminated wall list
     register LONG Dir;                      // Sca_get_dir: nearest edge of the wall box, 0..3
     register LONG Dis;                      // distance from the enemy to that edge
-    register LONG Best_dis = 0x7FFFFFFF;    // nearest distance so far
+    register LONG Best_dis = 2147483647;    // nearest distance so far
     register GLOBAL* pG = &G;
 
     switch (pEm->Routine_2)
@@ -1331,7 +1331,7 @@ static VOID Em22_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Vec.vx = EF->Dest_x;
         Vec.vy = pEm->Pos_y;
         Vec.vz = EF->Dest_z;
-        Goto00_super(pEm, &Vec, 0x40);
+        Goto00_super(pEm, &Vec, 64);
 
         if (pEm->Sca_info & SCA_HIT_SOLID)
         {
@@ -1452,7 +1452,7 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Add_dir.vy = ((UCHAR)pEm->Timer2 - (UCHAR)pEm->Timer3) << 10;
             Add_dir.vy += ((UCHAR)pEm->Timer2 - EF->Wall_dir_new) << 10;
 
-            Svec.vx = 0x69D;
+            Svec.vx = 1693;
             Svec.vz = 0;
             Rot_vector(((UCHAR)pEm->Timer2 << 10) + Add_dir.vy, &Svec, &Svec);
 
@@ -1484,7 +1484,7 @@ static VOID Em22_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             Add_dir.vy = ((UCHAR)pEm->Timer2 << 10) - ((UCHAR)pEm->Timer3 << 10);
 
-            Svec.vx = 0x670;
+            Svec.vx = 1648;
             Svec.vz = 0;
             Rot_vector(((UCHAR)pEm->Timer2 << 10) + Add_dir.vy, &Svec, &Svec);
 
@@ -1549,12 +1549,12 @@ static VOID Em22_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y = -245;
         EF->Spd_x_add = -8;
         EF->Spd_y_add = 35;
-        pEm->Pos_y -= 0x72F;
+        pEm->Pos_y -= 1839;
         EF->Attribute |= EM22_ATTR_JUMP_FALL;
         pEm->Routine_2++;
     case EM22_LEAP_FLIGHT:
         pEm->Routine_2 += Mot_play2(pEm, 0x20, 0, JOINT_FWD);
-        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 0x20);
+        Goto00(pEm, EF->pTarget->Pos_x, EF->pTarget->Pos_z, 32);
 
         if (!EF->pTarget->Damage_cnt)
         {
@@ -1666,7 +1666,7 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
     case EM22_DROP_FALL:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         if (JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE))
         {
@@ -1678,14 +1678,14 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             SVECTOR Ck_pos = { 2200, 0, 0, 0 };    // forward vector; its heading snapped to a quarter turn becomes Cdir_y
 
-            pEm->Pos_y += 0xA8C;
+            pEm->Pos_y += 2700;
             Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Ck_pos, &Ck_pos);
-            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 0x100) & 0xC00;
+            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 256) & 0xC00;
             Em_init_super(pEm);
             pEm->Routine_2++;
         }
     case EM22_DROP_TO_FLOOR:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         SetMove(pEm, 19, 0, 0);
         JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE);
@@ -1730,13 +1730,13 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Pos_y > pEm->Ground - 0x631 || pEm->Pos_y < pEm->Ground - 0x66D)
             {
-                pEm->Timer1 = -(pEm->Pos_y + 0x64F) + pEm->Ground;
+                pEm->Timer1 = -(pEm->Pos_y + 1615) + pEm->Ground;
                 pEm->Spd_y = pEm->Timer1 / 22;
             }
             else
             {
                 pEm->Spd_y = 0;
-                pEm->Pos_y = pEm->Ground - 0x64F;
+                pEm->Pos_y = pEm->Ground - 1615;
             }
             if (Tmp < 0)
             {
@@ -1768,7 +1768,7 @@ static VOID Em22_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (JointMove2(pEm, Kan, Seq, JOINT_FWD, 0x100))
         {
-            SVECTOR Vec = { 0x64F, 0, 0, 0 };    // step off the wall, rotated by the wall direction
+            SVECTOR Vec = { 1615,  0, 0, 0 };    // step off the wall, rotated by the wall direction
 
             Rot_vector((UCHAR)pEm->Timer3 << 10, &Vec, &Vec);
             pEm->Pos_x += Vec.vx;
@@ -2067,7 +2067,7 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM22_SCEDROP_FALL:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Routine_2 += Mot_play2(pEm, 0x12, 0, JOINT_FWD);
         break;
@@ -2076,15 +2076,15 @@ static VOID Em22_mv10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             SVECTOR Ck_pos = { 2200, 0, 0, 0 };    // forward vector; its heading snapped to a quarter turn becomes Cdir_y
 
-            pEm->Pos_y += 0xA8C;
+            pEm->Pos_y += 2700;
             Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Ck_pos, &Ck_pos);
-            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 0x100) & 0xC00;
+            G.pEm->Cdir_y = (Direction_ck(0, 0, Ck_pos.vx, Ck_pos.vz) + 256) & 0xC00;
             Em_init_super(pEm);
             SetMove(pEm, 19, 0, 0);
             pEm->Routine_2++;
         }
     case EM22_SCEDROP_TO_FLOOR:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Move_cnt = 0;
         JointMove2(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2133,7 +2133,7 @@ static VOID Em22_mv11(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM22_SCEFALL_FALL:
-        pEm->Spd_y += 0x48;
+        pEm->Spd_y += 72;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Move_cnt = 0;
         JointMove2(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -2205,7 +2205,7 @@ static VOID Em22_mv15(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM22_WCHASE_STEP:
         pEm->Timer0++;
 
-        Goto00_super(pEm, (VECTOR*)&EF->pTarget->Pos_x, 0x40);
+        Goto00_super(pEm, (VECTOR*)&EF->pTarget->Pos_x, 64);
         Mot_play2_sp(pEm, 0, 0xF, JOINT_FWD);
 
         if (pEm->L_pl < 2500 || pEm->Timer0 >= 0x100)
@@ -2374,7 +2374,7 @@ static VOID Em22_damage_after_ck(ENEMY_WORK* pEm)
 {
     if (pEm->L_pl < 2500)
     {
-        if (!Goto00_ck(EF->pTarget, pEm->Pos_x, pEm->Pos_z, 0x140))
+        if (!Goto00_ck(EF->pTarget, pEm->Pos_x, pEm->Pos_z, 320))
         {
             EF->Attribute |= EM22_ATTR_DM_RECOVER;
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM22_R1_CHASE, RNO_INIT);
@@ -2394,7 +2394,7 @@ static VOID Em22_damage_after_ck(ENEMY_WORK* pEm)
     }
     else
     {
-        if (!Goto00_ck(EF->pTarget, pEm->Pos_x, pEm->Pos_z, 0x1E0))
+        if (!Goto00_ck(EF->pTarget, pEm->Pos_x, pEm->Pos_z, 480))
         {
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM22_R1_WALK, RNO_INIT);
         }
@@ -2438,7 +2438,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 1);
             pEm->Spd_x = 100;
             pEm->Spd_y = pEm->Spd_z = 0;
-            Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
+            Goto01(pEm, EF->pTarget->Cdir_y, 128);
 
             SetMove(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
@@ -2474,7 +2474,7 @@ static VOID Em22_dm_s(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 0);
             pEm->Spd_x = 100;
             pEm->Spd_y = pEm->Spd_z = 0;
-            Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 0x80);
+            Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 128);
 
             SetMove(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
@@ -2557,7 +2557,7 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM22_FALL_DETACH:
-        pEm->Pos_y += 0x4F5;
+        pEm->Pos_y += 1269;
         pEm->Cdir_y = ((UCHAR)pEm->Timer2 << 10) - ANGLE_180;
         Em_init_super(pEm);
         pEm->Routine_3++;
@@ -2624,7 +2624,7 @@ static VOID Em22_dm_fall(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Pos_y + pEm->Spd_y + 0x48 < 0)
     {
-        pEm->Spd_y += 0x30;
+        pEm->Spd_y += 48;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Pos_x += pEm->Spd_x;
         pEm->Pos_z += pEm->Spd_z;
@@ -2650,10 +2650,10 @@ static VOID Em22_dm_lf(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 50;
         pEm->Spd_y = pEm->Spd_z = 0;
         Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, (SVECTOR*)&pEm->Spd_x);
-        Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 0x80);
+        Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 128);
         pEm->Timer0 = Rnd() & 0x11;    // random hold time
 
-        pEm->Atd[2].Ofs_x = -0x2A0;
+        pEm->Atd[2].Ofs_x = -672;
         pEm->Atd[2].Ofs_z = 0;
 
         SetMove(pEm, 9, 0, 0);
@@ -2717,7 +2717,7 @@ static VOID Em22_dm_lb(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 100;
         pEm->Spd_y = pEm->Spd_z = 0;
         Rot_vector(EF->pTarget->Cdir_y, (SVECTOR*)&pEm->Spd_x, (SVECTOR*)&pEm->Spd_x);
-        Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
+        Goto01(pEm, EF->pTarget->Cdir_y, 128);
         pEm->Timer0 = 0;
 
         SetMove(pEm, 10, 0, 3);
@@ -2785,7 +2785,7 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM22_FALL_DETACH:
         {
             register ULONG Axis;    // Get_axis2 of the super matrix; picks the X/Z push (none for 0 and 1)
-            pEm->Pos_y += 0x4F5;
+            pEm->Pos_y += 1269;
 
             Axis = Get_axis2((MATRIX*)pEm->pSuper);
 
@@ -2875,7 +2875,7 @@ static VOID Em22_dm_fall_v(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Pos_y += pEm->Spd_y;
         pEm->Pos_x += pEm->Spd_x;
         pEm->Pos_z += pEm->Spd_z;
-        pEm->Spd_y += 0x30;
+        pEm->Spd_y += 48;
     }
     else
     {
@@ -2896,7 +2896,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 1);
             pEm->Spd_x = 100;
             pEm->Spd_y = pEm->Spd_z = 0;
-            Goto01(pEm, EF->pTarget->Cdir_y, 0x80);
+            Goto01(pEm, EF->pTarget->Cdir_y, 128);
 
             SetMove(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
@@ -2932,7 +2932,7 @@ static VOID Em22_dm_flame(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Blood_move(pEm, &Wep_blood_tbl[EF->Wep_no], 0);
             pEm->Spd_x = 100;
             pEm->Spd_y = pEm->Spd_z = 0;
-            Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 0x80);
+            Goto01(pEm, EF->pTarget->Cdir_y + ANGLE_180, 128);
 
             SetMove(pEm, 8, 0, 3);
             EF->Attribute &= ~EM22_ATTR_MOVING;
@@ -2974,7 +2974,7 @@ static VOID Em22_dm_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 25, 0, 0);
         pEm->Spd_y = pEm->Spd_x = pEm->Spd_z = 0;
         EF->Attribute |= EM22_ATTR_MOVING;
-        pEm->Pos_y += 0x546;
+        pEm->Pos_y += 1350;
         pEm->Routine_3++;
     case EM22_LEAPHIT_FALL:
         JointMove2(pEm, Kan, Seq, JOINT_FWD, ONE);
@@ -3014,7 +3014,7 @@ static VOID Em22_dm_leap(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Pos_y + pEm->Spd_y + 0x48 < EF->Ground_y)
     {
-        pEm->Spd_y += 0x30;
+        pEm->Spd_y += 48;
         pEm->Pos_y += pEm->Spd_y;
         pEm->Pos_x += pEm->Spd_x;
         pEm->Pos_z += pEm->Spd_z;

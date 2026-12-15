@@ -10,6 +10,7 @@
  */
 
 #include "TYPES.H"
+#include <KERNEL.H>
 #include <LIBAPI.H>
 #include <LIBDS.H>
 #include <LIBETC.H>
@@ -21,11 +22,13 @@
 #include "SUB.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_STATUS.H"
+#include "SCE\SCE_SND.H"
 
 #include "FILE\FILE_XA.H"     // position of this include fixes the data order within the object
 
 #include "FILE\FILE_LOC.H"    // position of this include fixes the data order within the object
 
+#include "STAGE\STAGE.H"
 #include "STAGE\STG0_XA.H"    // position of this include fixes the data order within the object
 
 #include "STAGE\STG8_XA.H"    // position of this include fixes the data order within the object
@@ -73,7 +76,7 @@ VOID Cd_init(VOID)
     pCd->Use_mode = CD_USE_NONE;
     pCd->Vol = 120;
 
-    Cd_set_stereo(1);
+    Cd_set_stereo(CD_STEREO);
 }
 
 VOID Cd_system_control(VOID)
@@ -94,7 +97,7 @@ VOID Xa_play(ULONG mode, ULONG no)
 
     Xa_file = *(XA_NO_COPY*)Xa_no;
 
-    if (mode != 0)
+    if (mode != XA_MODE_STAGE)
     {
         pwd = Xa_sector00[0];
         file_no = Xa_file.no[0];
@@ -104,23 +107,23 @@ VOID Xa_play(ULONG mode, ULONG no)
         file_no = Xa_file.no[G.SaveData.Stage_no + 1];
         pwd = G.pXa_sector;
 
-        if (G.SaveData.Stage_no == 7)
+        if (G.SaveData.Stage_no == STAGE_8)
         {
             pwd = Xa_sector08[0];
-            file_no = Xa_file.no[8];
+            file_no = Xa_file.no[STAGE_8 + 1];
         }
     }
 
-    pwd += no * 3;
+    pwd += no * XA_SEG_WORDS;
 
     pCd->Filter.file = 1;
-    pCd->Filter.chan = (UCHAR)pwd[0];
+    pCd->Filter.chan = (UCHAR)pwd[XA_SEG_CHAN];
 
     pCd->Start_sector = DiscLBA0(floc[file_no]);
     pCd->End_sector = pCd->Start_sector;
 
-    pCd->Start_sector += (ULONG)pwd[1] * 0x10 + pwd[0];
-    pCd->End_sector += ((ULONG)pwd[1] + pwd[2]) * 0x10 + pwd[0] - 0x1E;
+    pCd->Start_sector += (ULONG)pwd[XA_SEG_START] * XA_SEG_UNIT + pwd[XA_SEG_CHAN];
+    pCd->End_sector += ((ULONG)pwd[XA_SEG_START] + pwd[XA_SEG_LEN]) * XA_SEG_UNIT + pwd[XA_SEG_CHAN] - XA_END_MARGIN;
 
     Cd.Current_sector = pCd->Start_sector;
     DsIntToPos(Cd.Start_sector, &Cd.Fpos);
@@ -133,7 +136,7 @@ VOID Xa_play(ULONG mode, ULONG no)
     Cd.Status = CD_STATUS_FAIL;
     pCd->Use_mode = CD_USE_XA;
 
-    Change_volume(1);
+    Change_volume(CD_RAMP_UP);
 
     G.Status_flg |= STAT_VOICE_OVER;
 
@@ -151,7 +154,7 @@ VOID Xa_error(VOID)
 {
     SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
 
-    Change_volume(0);
+    Change_volume(CD_RAMP_DOWN);
 
     Cd.Xa_rtn_no = XA_RTN_END;
 }
@@ -291,7 +294,7 @@ VOID Xa_control_end(VOID)
 
     SsSetSerialAttr(SS_SERIAL_A, SS_MIX, SS_SOFF);
 
-    Change_volume(0);
+    Change_volume(CD_RAMP_DOWN);
 }
 
 ULONG Cd_read(ULONG File_no, ULONG* Address, ULONG Mode, UCHAR* Mess)
@@ -330,7 +333,7 @@ retry:
     pCd->Sum_cnt = 0;
     pCd->Sum = 0;
     pCd->Time_ctr = 0;
-    pCd->Fsector_num = (USHORT)((pCd->Fsize + 0x7FF) >> 11);
+    pCd->Fsector_num = (USHORT)((pCd->Fsize + CD_SECTOR - 1) / CD_SECTOR);
     pCd->Current_sector = pCd->Fsector;
     pCd->Fsize_now = pCd->Fsize;
 
@@ -444,7 +447,7 @@ retry:
         pCd->Read_ctr = 0;
         pCd->First_flg = 0;
         pCd->Time_ctr = 0;
-        pCd->Fsector_num = (USHORT)((pCd->Fsize + 0x7FF) >> 11);
+        pCd->Fsector_num = (USHORT)((pCd->Fsize + CD_SECTOR - 1) / CD_SECTOR);
         pCd->Current_sector = pCd->Fsector;
         pCd->Fsize_now = pCd->Fsize;
 
@@ -499,7 +502,7 @@ retry:
                         if (Cd_wait_busy++ > 3000)
                         {
                             EnterCriticalSection();
-                            DeliverEvent(0xF0000009, 0x20);
+                            DeliverEvent(HwSPU, EvSpCOMP);
                             ExitCriticalSection();
                         }
                     }
@@ -510,7 +513,7 @@ retry:
                     pCd->First_flg = 1;
                 }
 
-                i = (SHORT)SsVabTransBodyPartly((UCHAR*)(pCd->Buff_adr + pCd->Write_ctr * 0x200), pCd->Ring_size[pCd->Write_ctr], (SHORT)Vab_id);
+                i = (SHORT)SsVabTransBodyPartly((UCHAR*)(pCd->Buff_adr + pCd->Write_ctr * SECTOR_SIZE), pCd->Ring_size[pCd->Write_ctr], (SHORT)Vab_id);
 
                 if (i == (LONG)Vab_id)
                 {
@@ -524,7 +527,7 @@ retry:
                         if (Cd_wait_busy++ > 3000)
                         {
                             EnterCriticalSection();
-                            DeliverEvent(0xF0000009, 0x20);
+                            DeliverEvent(HwSPU, EvSpCOMP);
                             ExitCriticalSection();
                         }
                     }
@@ -597,10 +600,10 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
     CD* pCd = &Cd;
     ULONG read_num;     // ring slot that receives this sector (Read_ctr on entry)
     ULONG* sum_ck;      // checksum read pointer
-    ULONG i;            // 0x200-byte chunks left to checksum in this sector
+    ULONG i;            // CD_SUM_STEP chunks left to checksum in this sector
     ULONG Size;         // bytes of the file's last sector
 
-    i = 4;
+    i = CD_SECTOR / CD_SUM_STEP;
     read_num = pCd->Read_ctr;
 
     if (intr == DslDiskError)
@@ -633,27 +636,27 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
 
     if (Cd.Type == CD_TYPE_DIRECT)
     {
-        if (pCd->Fsize_now > 0x800)
+        if (pCd->Fsize_now > CD_SECTOR)
         {
-            while (DsGetSector(pCd->Read_adr, 0x200) == 0);
+            while (DsGetSector(pCd->Read_adr, SECTOR_SIZE) == 0);
 
-            pCd->Fsize_now -= 0x800;
-            pCd->Fsize_read += 0x800;
+            pCd->Fsize_now -= CD_SECTOR;
+            pCd->Fsize_read += CD_SECTOR;
 
             sum_ck = pCd->Read_adr;
 
             do
             {
                 pCd->Sum ^= (UCHAR)*sum_ck;
-                sum_ck += 0x80;
-                pCd->Sum_cnt += 0x200;
+                sum_ck += CD_SUM_STEP / sizeof(ULONG);
+                pCd->Sum_cnt += CD_SUM_STEP;
             } while (--i != 0);
 
-            pCd->Read_adr += 0x200;
+            pCd->Read_adr += SECTOR_SIZE;
         }
         else
         {
-            while (DsGetSector(pCd->Work_buf, 0x200) == 0);
+            while (DsGetSector(pCd->Work_buf, SECTOR_SIZE) == 0);
 
             sum_ck = (ULONG*)pCd->Work_buf;
 
@@ -665,8 +668,8 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
             do
             {
                 pCd->Sum ^= (UCHAR)*sum_ck;
-                sum_ck += 0x80;
-                pCd->Sum_cnt += 0x200;
+                sum_ck += CD_SUM_STEP / sizeof(ULONG);
+                pCd->Sum_cnt += CD_SUM_STEP;
             } while (pCd->Sum_cnt < pCd->Fsize_read);
 
             DsReadyCallback(NULL);
@@ -680,24 +683,24 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
             return;
         }
 
-        while (DsGetSector(pCd->Buff_adr + read_num * 0x200, 0x200) == 0);
+        while (DsGetSector(pCd->Buff_adr + read_num * SECTOR_SIZE, SECTOR_SIZE) == 0);
 
         pCd->Ring_status[read_num] = CD_RING_FULL;
 
-        if (pCd->Fsize_now > 0x800)
+        if (pCd->Fsize_now > CD_SECTOR)
         {
-            pCd->Fsize_now -= 0x800;
-            pCd->Ring_size[read_num] = 0x800;
+            pCd->Fsize_now -= CD_SECTOR;
+            pCd->Ring_size[read_num] = CD_SECTOR;
 
-            sum_ck = pCd->Buff_adr + read_num * 0x200;
+            sum_ck = pCd->Buff_adr + read_num * SECTOR_SIZE;
 
-            pCd->Fsize_read += 0x800;
+            pCd->Fsize_read += CD_SECTOR;
 
             do
             {
                 pCd->Sum ^= (UCHAR)*sum_ck;
-                sum_ck += 0x80;
-                pCd->Sum_cnt += 0x200;
+                sum_ck += CD_SUM_STEP / sizeof(ULONG);
+                pCd->Sum_cnt += CD_SUM_STEP;
             } while (--i != 0);
         }
         else
@@ -705,7 +708,7 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
             pCd->Ring_size[read_num] = (USHORT)pCd->Fsize_now;
             Size = pCd->Fsize_now;
 
-            sum_ck = pCd->Buff_adr + read_num * 0x200;
+            sum_ck = pCd->Buff_adr + read_num * SECTOR_SIZE;
 
             pCd->Fsize_read += Size;
             pCd->Fsize_now = 0;
@@ -713,8 +716,8 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
             do
             {
                 pCd->Sum ^= (UCHAR)*sum_ck;
-                sum_ck += 0x80;
-                pCd->Sum_cnt += 0x200;
+                sum_ck += CD_SUM_STEP / sizeof(ULONG);
+                pCd->Sum_cnt += CD_SUM_STEP;
             } while (pCd->Sum_cnt < pCd->Fsize_read);
 
             DsReadyCallback(NULL);
@@ -731,13 +734,13 @@ VOID Cd_ready_cb(UCHAR intr, UCHAR* result)
 
 VOID Cd_set_stereo(ULONG mode)
 {
-    if (mode == 1)
+    if (mode == CD_STEREO)
     {
-        Cd.Stereo_flg = 1;
+        Cd.Stereo_flg = CD_STEREO;
     }
     else
     {
-        Cd.Stereo_flg = 0;
+        Cd.Stereo_flg = CD_MONO;
     }
 
     Set_volume(Cd.Vol);
@@ -745,7 +748,7 @@ VOID Cd_set_stereo(ULONG mode)
 
 VOID Set_volume(ULONG vol)
 {
-    if (Cd.Stereo_flg == 1)
+    if (Cd.Stereo_flg == CD_STEREO)
     {
         Cd.Cdvol.val0 = (UCHAR)vol;
         Cd.Cdvol.val1 = 0;
@@ -767,7 +770,7 @@ VOID Change_volume(ULONG mode)
 {
     LONG i;             // volume level
 
-    if (mode == 0)
+    if (mode == CD_RAMP_DOWN)
     {
         for (i = (LONG)Cd.Vol; i >= 0; i--)
         {

@@ -278,7 +278,7 @@ VOID St_init00(VOID)
         St_disp_face();
         St_disp_message();
         St_disp_menu0();
-        St_disp_name(0x10, 0xAF, MOJI_PRI_TEXT, Inventory(pSt->Icursol_main).Id);
+        St_disp_name(16, 175, MOJI_PRI_TEXT, Inventory(pSt->Icursol_main).Id);
         St_disp_cursol0(Inventory(pSt->Icursol_main).Size);
         flg_ret = Fade_status(0);
     } while (flg_ret == 0);
@@ -469,7 +469,7 @@ VOID St_menu0_item(VOID)
             SoundEffect(SE_BANK_CORE, SOUND_CORE_CONFIRM, SE_2D, NULL);
             pSt->Sub_rtn1 = ITEM_STEP_SLIDE_IN;
             pSt->Sub_rtn2 = 0;
-            pSt->Menu1_pos_x += 0x41;
+            pSt->Menu1_pos_x += 65;
         }
         else if (pKeyPress(KEY_CANCEL))
         {
@@ -482,7 +482,7 @@ VOID St_menu0_item(VOID)
             St.Sub_rtn0 = ST_FADE_SET;
         }
     St_lbl_name:
-        St_disp_name(0x10, 0xAF, MOJI_PRI_TEXT, pInventory(pSt->Icursol_main).Id);
+        St_disp_name(16, 175, MOJI_PRI_TEXT, pInventory(pSt->Icursol_main).Id);
         goto St_lbl_afbc;
     case ITEM_STEP_COMMAND:
         pSt->Exit_flg = 1;
@@ -832,7 +832,7 @@ VOID St_com_mix(VOID)
             pSt->Sub_rtn3 = ITEM_MIX_NONE;
         }
         St_disp_cursol1(pInventory(pSt->Icursol_sub).Size);
-        St_disp_name(0x10, 0xAF, MOJI_PRI_TEXT, pInventory(pSt->Icursol_sub).Id);
+        St_disp_name(16, 175, MOJI_PRI_TEXT, pInventory(pSt->Icursol_sub).Id);
         break;
     case ITEM_MIX_SLIDE:
         if (pSt->Sub_rtn4++ < 10)
@@ -1165,7 +1165,7 @@ VOID St_com_inspect(VOID)
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         St_init_disp_frame(0);
         St_init_disp_itp(0);
-        pSt->Frame_pos_y = 0x102;
+        pSt->Frame_pos_y = 258;
         pSt->Sub_rtn3++;
         pSt->Sub_rtn4 = 0;
         // falls through
@@ -1305,10 +1305,10 @@ VOID St_menu0_file(VOID)
         SetTexturePage(23, 9);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
 
-        Memcpy(ST_TMD_A, (ST_LOAD_BUF + 0x4E20), 0x64C);
+        Memcpy(ST_TMD_A, (ST_LOAD_BUF + 0x4E20), 1612);
         Mapping_tmd(1, (ULONG*)ST_TMD_A, 0x17, 9);
 
-        Memcpy(ST_TMD_B, (ST_LOAD_BUF + 0x546C), 0x8C);
+        Memcpy(ST_TMD_B, (ST_LOAD_BUF + 0x546C), 140);
         Mapping_tmd(1, (ULONG*)ST_TMD_B, 0x17, 9);
 
         i = 3;
@@ -1335,7 +1335,7 @@ VOID St_menu0_file(VOID)
 
             pw = (ULONG*)PresetObjectGT4_neo(pOm, pw, 0);
 
-            Texture_Move(pOm, 0x17, 0, i + 0x1E9);
+            Texture_Move(pOm, 23, 0, i + 489);
 
             j = 8;
             while (j)
@@ -1363,7 +1363,7 @@ VOID St_menu0_file(VOID)
         St_init_disp_frame(1);
         St_init_disp_filesel();
 
-        pSt->Frame_pos_y = 0x11E;
+        pSt->Frame_pos_y = 286;
         pSt->F_move_x = ANGLE_90;
 
         pSt->F_sel_book = 0;
@@ -1564,13 +1564,13 @@ VOID St_menu0_file(VOID)
             pSt->Sub_rtn1 = FILE_STEP_BOOK_CLOSE;
             SoundEffect(SE_BANK_CORE, SOUND_CORE_CANCEL, SE_2D, NULL);
         }
-        St_disp_name(0x10, 0xCB, MOJI_PRI_TEXT, G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES + pSt->F_sel_file] + ITEM_FILE_TOP);
+        St_disp_name(16, 203, MOJI_PRI_TEXT, G.SaveData.File_tag_bk[pSt->F_sel_book * FILE_BOOK_FILES + pSt->F_sel_file] + ITEM_FILE_TOP);
         ST_Om_trans();
         break;
     case FILE_STEP_READ_IN:
         if (pSt->Sub_rtn2++ >= 14)
         {
-            if (Task_status(TASK_AUX))
+            if (Task_status(TASK_AUX) != TCB_FREE)
             {
                 pSt->Sub_rtn2 = FILE_LOAD_WAIT;
                 break;
@@ -1582,18 +1582,18 @@ VOID St_menu0_file(VOID)
             Mapping_tim((ULONG*)ST_LOAD_BUF2);
             pSt->Sub_rtn1 = FILE_STEP_NEXT_IN;
             pSt->Sub_rtn2 = 0;
-            pSt->File_pos_x = 0x138;
+            pSt->File_pos_x = 312;
             SoundEffect(SE_BANK_CORE, SOUND_CORE_PAGE, SE_2D, NULL);
             BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
             break;
         }
         else
         {
-            pSt->Frame_pos_y += 0x16;
-            pSt->Status_pos_x -= 0x16;
-            pSt->Menu0_pos_y -= 0x13;
-            pSt->Itemlist_pos_x += 0x15;
-            pSt->Message_pos_y += 0x15;
+            pSt->Frame_pos_y += 22;
+            pSt->Status_pos_x -= 22;
+            pSt->Menu0_pos_y -= 19;
+            pSt->Itemlist_pos_x += 21;
+            pSt->Message_pos_y += 21;
         }
         ST_Om_trans();
         break;
@@ -1604,19 +1604,19 @@ RTN_8:
             BgSetMode(BG_MODE_CLEAR, 8, 8, 32);
             pSt->Sub_rtn1 = FILE_STEP_FILE_SELECT;
             pSt->Sub_rtn2 = 0;
-            pSt->Frame_pos_y -= 0x16;
-            pSt->Status_pos_x += 0x16;
-            pSt->Menu0_pos_y += 0x13;
-            pSt->Itemlist_pos_x -= 0x15;
-            pSt->Message_pos_y -= 0x15;
+            pSt->Frame_pos_y -= 22;
+            pSt->Status_pos_x += 22;
+            pSt->Menu0_pos_y += 19;
+            pSt->Itemlist_pos_x -= 21;
+            pSt->Message_pos_y -= 21;
         }
         else
         {
-            pSt->Frame_pos_y -= 0x16;
-            pSt->Status_pos_x += 0x16;
-            pSt->Menu0_pos_y += 0x13;
-            pSt->Itemlist_pos_x -= 0x15;
-            pSt->Message_pos_y -= 0x15;
+            pSt->Frame_pos_y -= 22;
+            pSt->Status_pos_x += 22;
+            pSt->Menu0_pos_y += 19;
+            pSt->Itemlist_pos_x -= 21;
+            pSt->Message_pos_y -= 21;
         }
         ST_Om_trans();
         break;
@@ -1704,14 +1704,14 @@ file_page_load:
         {
             if (pSt->Sub_rtn1 == FILE_STEP_NEXT_OUT)
             {
-                if (Task_status(TASK_AUX))
+                if (Task_status(TASK_AUX) != TCB_FREE)
                 {
                     pSt->Sub_rtn2 = FILE_LOAD_WAIT;
                     goto W_EXIT;
                 }
                 SetTexturePage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
-                pSt->File_pos_x = 0x138;
+                pSt->File_pos_x = 312;
                 pSt->Sub_rtn1 = FILE_STEP_NEXT_IN;
             }
             else
@@ -1741,14 +1741,14 @@ file_page_load:
         {
             if (pSt->Sub_rtn1 == FILE_STEP_PREV_OUT)
             {
-                if (Task_status(TASK_AUX))
+                if (Task_status(TASK_AUX) != TCB_FREE)
                 {
                     pSt->Sub_rtn2 = FILE_LOAD_WAIT;
                     goto W_EXIT;
                 }
                 SetTexturePage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
-                pSt->File_pos_x = -0x106;
+                pSt->File_pos_x = -262;
                 pSt->Sub_rtn1 = FILE_STEP_PREV_IN;
             }
             else
@@ -2051,10 +2051,10 @@ VOID St_menu0_map(VOID)
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
-        rect.x = 0x1C0;
-        rect.y = 0x100;
-        rect.w = 0x40;
-        rect.h = 0x100;
+        rect.x = 448;
+        rect.y = 256;
+        rect.w = 64;
+        rect.h = 256;
         LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         pSt->Sub_rtn1 = MAP_STEP_SLIDE_IN;
@@ -2070,10 +2070,10 @@ VOID St_menu0_map(VOID)
             pSt->Sub_rtn2 = 0;
             SoundEffect(SE_BANK_CORE, SOUND_CORE_MAP, SE_2D, NULL);
         }
-        pSt->Status_pos_x -= 0x16;
-        pSt->Menu0_pos_y -= 0x13;
-        pSt->Itemlist_pos_x += 0x15;
-        pSt->Message_pos_y += 0x15;
+        pSt->Status_pos_x -= 22;
+        pSt->Menu0_pos_y -= 19;
+        pSt->Itemlist_pos_x += 21;
+        pSt->Message_pos_y += 21;
         break;
     case MAP_STEP_SLIDE_OUT:
         if (0xC < pSt->Sub_rtn2++)
@@ -2082,10 +2082,10 @@ VOID St_menu0_map(VOID)
             pSt->Sub_rtn1 = MAP_STEP_LOAD;
             pSt->Sub_rtn2 = 0;
         }
-        pSt->Status_pos_x += 0x16;
-        pSt->Menu0_pos_y += 0x13;
-        pSt->Itemlist_pos_x -= 0x15;
-        pSt->Message_pos_y -= 0x15;
+        pSt->Status_pos_x += 22;
+        pSt->Menu0_pos_y += 19;
+        pSt->Itemlist_pos_x -= 21;
+        pSt->Message_pos_y -= 21;
         break;
     case MAP_STEP_VIEW:
         old_map = pSt->Map_no;
@@ -2139,10 +2139,10 @@ VOID St_menu0_map(VOID)
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
-        rect.x = 0x1C0;
-        rect.y = 0x100;
-        rect.w = 0x40;
-        rect.h = 0x100;
+        rect.x = 448;
+        rect.y = 256;
+        rect.w = 64;
+        rect.h = 256;
         LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         St_init_disp_map();
@@ -2172,7 +2172,7 @@ VOID St_init_map_floor(VOID)
     tex_v = 0xF8;
     // pMapTbl and tbl_ofs step down by 8 per record, from record 13 (St_map_tbl_start) to record 0 (St_map_tbl_end)
     pMapTbl = (UCHAR*)(map_down_floor + 0x8A);
-    tbl_ofs = 0x70;
+    tbl_ofs = 112;
     do
     {
         pMapTbl -= 8;
@@ -2203,7 +2203,7 @@ VOID St_init_map_floor(VOID)
             sp->w = sz;
             sp->h = sz;
             sz = 0;  // dead store: stops the load of 8 being hoisted out of the loop
-            sp->clut = GetClut(0x100, 0x1FC);
+            sp->clut = GetClut(256, 508);
             sp++;
             col_cnt--;
         } while (col_cnt != 0);
@@ -2291,9 +2291,9 @@ VOID St_init_disp_map(VOID)
         sp->b0 = 0x80;
         sp->u0 = 0;
         sp->v0 = 0;
-        sp->w = 0x0C;
-        sp->h = 0x0C;
-        sp->clut = GetClut(0x100, 0x1EC);
+        sp->w = 12;
+        sp->h = 12;
+        sp->clut = GetClut(256, 492);
         do { j--; } while (0);
         sp++;
     } while (j != 0);
@@ -2311,9 +2311,9 @@ VOID St_init_disp_map(VOID)
             sp->b0 = 0x80;
             sp->u0 = n * 0x0E;
             sp->v0 = 0x0C;
-            sp->w = 0x0E;
-            sp->h = 0x0C;
-            sp->clut = GetClut(0x100, 0x1EC);
+            sp->w = 14;
+            sp->h = 12;
+            sp->clut = GetClut(256, 492);
             sp++;
             j--;
         } while (j != 0);
@@ -2334,7 +2334,7 @@ VOID St_init_disp_map(VOID)
             sp->v0 = Map_char_tbl[i][1];
             sp->w = Map_char_tbl[i][2];
             sp->h = Map_char_tbl[i][3];
-            sp->clut = GetClut(0x100, 0x1F1);
+            sp->clut = GetClut(256, 497);
             sp++;
             j--;
         } while (j != 0);
@@ -2356,7 +2356,7 @@ VOID St_init_disp_map(VOID)
             sp->v0 = pRoomTbl[room_cnt].V;
             sp->w = (USHORT)pRoomTbl[room_cnt].W;
             sp->h = (USHORT)pRoomTbl[room_cnt].H;
-            sp->clut = GetClut(0x100, 0x1F2);
+            sp->clut = GetClut(256, 498);
             sp++;
             j--;
         } while (j != 0);
@@ -2405,7 +2405,7 @@ VOID St_disp_map(VOID)
         while (i)
         {
             i--;
-            setXY0(sp, 0x98, i * 194 + 20);
+            setXY0(sp, 152, i * 194 + 20);
             if (pSt->blink_sw0)
             {
                 setRGB0(sp, 0x40, 0x40, 0x40);
@@ -2572,7 +2572,7 @@ VOID St_disp_map(VOID)
             goto next;
         }
 put:
-        sp->clut = GetClut(0x100, col);
+        sp->clut = GetClut(256, col);
         do { do { AddPrim(pOt, sp); } while (0); } while (0);  // no-op wrappers: scheduling hint
 next:
         sp += 2;
@@ -2583,8 +2583,6 @@ next:
         St_disp_map_floor();
     }
 }
-
-#define RoomWord(stage, room)       (((stage) + 1) * 256 + (room))  // SaveData.Room_no_old value for a stage and room
 
 ULONG Check_map_no(register ULONG stage, register ULONG room)
 {
@@ -2702,7 +2700,7 @@ ULONG Check_map_no(register ULONG stage, register ULONG room)
     case STAGE_6:
         if (room == ROOM_601)
         {
-            if (G.SaveData.Room_no_old == RoomWord(STAGE_6, ROOM_602))
+            if (G.SaveData.Room_no_old == GetRoom(STAGE_6, ROOM_602))
             {
                 return MAP_PAGE_6_0;
             }
@@ -2933,10 +2931,10 @@ VOID St_menu1_map(VOID)
         Cd.Fsum = maps_floc[file_no].sum;
         Cd.Fsector += DiscLBA0(maps_floc[file_no]);
         Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
-        rect.x = 0x1C0;
-        rect.y = 0x100;
-        rect.w = 0x40;
-        rect.h = 0x100;
+        rect.x = 448;
+        rect.y = 256;
+        rect.w = 64;
+        rect.h = 256;
         LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
         DrawSync(0);
         St_init_disp_map();
@@ -2962,10 +2960,10 @@ VOID St_init03(VOID)
     Cd.Fsum = maps_floc[file_no].sum;
     Cd.Fsector += DiscLBA0(maps_floc[file_no]);
     Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
-    rect.x = 0x1C0;
-    rect.y = 0x100;
-    rect.w = 0x40;
-    rect.h = 0x100;
+    rect.x = 448;
+    rect.y = 256;
+    rect.w = 64;
+    rect.h = 256;
     LoadImage(&rect, (ULONG*)ST_LOAD_BUF);
     DrawSync(0);
     St.Map_offset_x = 0;
@@ -3198,7 +3196,7 @@ VOID St_disp_map_rooms(VOID)
             goto next;
         }
 put:
-        sp->clut = GetClut(0x100, col);
+        sp->clut = GetClut(256, col);
         AddPrim(pOt, sp);
 next:
         sp += 2;
@@ -3254,10 +3252,10 @@ VOID St_init_map_rooms(VOID)
     Cd.Fsum = maps_floc[File_no].sum;
     Cd.Fsector += DiscLBA0(maps_floc[File_no]);
     Cd_read(MAPS_PIX, (ULONG*)ST_LOAD_BUF, CD_READ_PRE_VSYNC, (UCHAR*)"MAP FILE");
-    Rect.x = 0x1C0;
-    Rect.y = 0x100;
-    Rect.w = 0x40;
-    Rect.h = 0x100;
+    Rect.x = 448;
+    Rect.y = 256;
+    Rect.w = 64;
+    Rect.h = 256;
     LoadImage(&Rect, (ULONG*)ST_LOAD_BUF);
     DrawSync(0);
     St_init_disp_map();

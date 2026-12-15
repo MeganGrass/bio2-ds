@@ -711,9 +711,9 @@ static VOID Em10_die04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             while (1)
             {
                 i--;
-                Sv.vx = 0x100 - (Rnd() << 1);
-                Sv.vy = 0x38 - (Rnd() << 1);
-                Sv.vz = 0x100 - (Rnd() << 1);
+                Sv.vx = 256 - (Rnd() << 1);
+                Sv.vy = 56 - (Rnd() << 1);
+                Sv.vz = 256 - (Rnd() << 1);
                 EspCall(0x09, 2, 0, (Rnd() << 2) + 0x600, ANGLE_45 + pEm->Timer0 - (Rnd() << 2), &pP_ptr->Workm, &Sv);
 
                 if (!i)
@@ -940,7 +940,7 @@ static VOID Em10_sce01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, EF(pEm)->Walk_no, 0, 15);
         pEm->Routine_2 = EM10_SCE_WALK_LOOP;
     case EM10_SCE_WALK_LOOP:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x24);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 36);
         Spd_get(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD);
         JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x100);
 
@@ -1032,7 +1032,7 @@ static VOID Em10_sce03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 21, Rnd() & 7, 15);
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
     case EM10_SCE_FEED_SIT:
-        Goto00(pEm, pAt->Pos_x, pAt->Pos_z, 0x10);
+        Goto00(pEm, pAt->Pos_x, pAt->Pos_z, 16);
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_REV, 0x100);
         break;
     case EM10_SCE_FEED_LOOP_START:
@@ -1409,7 +1409,7 @@ static VOID Em10_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = Em10_pldm00_blo[pEm->Routine_1 & 1][0];
             Sv.vy = Em10_pldm00_blo[pEm->Routine_1 & 1][1];
             Sv.vz = Em10_pldm00_blo[pEm->Routine_1 & 1][2];
-            EspCall(0x00, 0, 0, 0x17D0, -0x100 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
+            EspCall(0x00, 0, 0, 0x17D0, -256 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
 
             pEm->Timer2 = 0;
         }
@@ -1433,7 +1433,7 @@ static VOID Em10_pldm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = Em10_pldm00_blo[pEm->Routine_1 & 1][0];
             Sv.vy = Em10_pldm00_blo[pEm->Routine_1 & 1][1];
             Sv.vz = Em10_pldm00_blo[pEm->Routine_1 & 1][2];
-            EspCall(0x00, 0, 0, 0x17D0, -0x100 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
+            EspCall(0x00, 0, 0, 0x17D0, -256 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
         }
 
     case EM10_PLDM_BREAK:
@@ -1543,7 +1543,7 @@ static VOID Em10_pldm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = Em10_pldm02_blo[pEm->Routine_1 & 1][0];
             Sv.vy = Em10_pldm02_blo[pEm->Routine_1 & 1][1];
             Sv.vz = Em10_pldm02_blo[pEm->Routine_1 & 1][2];
-            EspCall(0x00, 0, 0, 0xFD0, -0x100 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
+            EspCall(0x00, 0, 0, 0xFD0, -256 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
         }
 
         if (pEm->Move_cnt == 3)
@@ -1552,7 +1552,7 @@ static VOID Em10_pldm02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = Em10_pldm02_blo[pEm->Routine_1 & 1][0];
             Sv.vy = Em10_pldm02_blo[pEm->Routine_1 & 1][1];
             Sv.vz = Em10_pldm02_blo[pEm->Routine_1 & 1][2];
-            EspCall(0x00, 0, 0, 0x17D0, -0x100 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
+            EspCall(0x00, 0, 0, 0x17D0, -256 + (pEm->Cdir_y + (Rnd() << 1)) + ((pEm->Routine_1 & 1) << 11), &pP_ptr->Workm, &Sv);
         }
 
         pEm->Cdir_y += pEm->Timer0;
@@ -1708,7 +1708,7 @@ static VOID Em10_pldie00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = EM10_PLDIE_LOOP;
         pEm->Move_no++;
         pEm->Move_cnt = 0;
-        pEm->Life = -0x8000;
+        pEm->Life = -32768;
 
     case EM10_PLDIE_LOOP:
         pEm->Hokan_flg = 10;
@@ -1944,8 +1944,8 @@ static VOID Em10_Kubigoro(ENEMY_WORK* pEm)
     }
 
     M = GsIDMATRIX;
-    RotMatrixZ(0x80, &M);
-    RotMatrixX(0x40, &M);
+    RotMatrixZ(128, &M);
+    RotMatrixX(64, &M);
     CompM(&pP_ptr->Workm, &M, &pP_ptr->Workm);
     Tv0 = *(VECTOR*)pP_ptr->Workm.t;    // 16-byte copy, one word past t[]
     pP_ptr->Workm.t[0] += pP_ptr->Old_x;

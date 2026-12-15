@@ -46,8 +46,9 @@
 #include "SCE\SCE_ITEM.H"
 #include "SCE\SCE_OM.H"
 #include "EM\EM_SE_TBL.H"
+#include "STAGE\STAGE.H"
 
-// opcode handler table (opcodes 0x00..0x8E), copied to the ScratchPad before tasks run; the 0x400-byte copy exceeds the table
+// opcode handler table (opcodes 0x00..0x8E), copied to the ScratchPad before tasks run; the 1024-byte copy exceeds the table
 SCE_JMP_FUNC Sce_jmp_tbl[143] =
 {
     (SCE_JMP_FUNC)Nop,              // 0 //
@@ -684,25 +685,25 @@ INT Stage_room_to_mapno(INT Stage_no, INT Room_no)
 
     switch (Stage_no)
     {
-    case 0:
+    case STAGE_1:
         Base = MAP_FLG_STG1;
         break;
-    case 1:
+    case STAGE_2:
         Base = MAP_FLG_STG2;
         break;
-    case 2:
+    case STAGE_3:
         Base = MAP_FLG_STG3;
         break;
-    case 3:
+    case STAGE_4:
         Base = MAP_FLG_STG4;
         break;
-    case 4:
+    case STAGE_5:
         Base = MAP_FLG_STG5;
         break;
-    case 5:
+    case STAGE_6:
         Base = MAP_FLG_STG6;
         break;
-    case 6:
+    case STAGE_7:
         Base = MAP_FLG_STG7;
         break;
     }
@@ -725,7 +726,7 @@ VOID Sce_scheduler_set(VOID)
             Flg_off(G.SaveData.Common_flg, COMMON_FLG_255);
         }
     }
-    memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
+    memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 1024);
     Sce_rnd_set();
     Sce_work_clr();
     Sce_work_clr_set();
@@ -746,7 +747,7 @@ VOID Sce_scheduler(VOID)
     Sce_fade_ck();
     if (!StopFlag(STOP_SCE))
     {
-        memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 0x400);
+        memcpy16((ULONG*)SCRATCHPAD, (ULONG*)Sce_jmp_tbl, 1024);
         Sce_rnd_set();
         Sce.Type = 0;
         Sce.pCScd = (UCHAR*)G.pRoom->pScd;

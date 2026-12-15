@@ -15,6 +15,9 @@
 #include "FLAG\FLAG_KEY.H"
 #include "FLAG\FLAG_MAP_O.H"
 
+#define FLOOR_3                     3   // nFloor 3 (Check_map_no, steps of SCA_FLOOR_HEIGHT)
+#define FLOOR_4                     4   // nFloor 4
+
 // map page one floor up, indexed by map page; 0 = none
 UCHAR map_up_floor[24] =
 {

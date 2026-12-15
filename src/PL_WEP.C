@@ -36,6 +36,8 @@
 #include "FLAG\FLAG_SYSTEM.H"
 #include "ITEM\ITEM.H"
 #include "INPUT\PAD_DEF.H"
+#include "ROOM\ROOM.H"
+#include "STAGE\STAGE.H"
 
 // Cd_read file name WEP DATA, padded to 16 bytes (used by Pl_weapon_ch)
 const CHAR WepDataStr[16] = "WEP DATA\0\0\0\0\0\0\0";
@@ -111,25 +113,25 @@ UCHAR W_at_ck[3][9] =
 // [2]/[3] hand height chosen by Mw_ck
 SHORT Ghand_len[19][4] =
 {
-    { -200, 0x012C, 0x0000, 0x0000 },    // 0 //
-    { -200, 0x012C, -2427, -2120 },      // 1 //
-    { -200, 0x012C, -2427, -2120 },      // 2 //
-    { -200, 0x012C, -2427, -2120 },      // 3 //
-    { -200, 0x012C, -2427, 0x0000 },     // 4 //
-    { -200, 0x012C, -2427, 0x0000 },     // 5 //
-    { -500, 0x0096, -1813, 0x0000 },     // 6 //
-    { -500, 0x00C8, -1813, 0x0000 },     // 7 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 8 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 9 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 10 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 11 //
-    { -400, 0x001E, -1850, -1890 },      // 12 //
-    { -600, 0x0258, -1894, -1809 },      // 13 //
-    { -400, 0x00C8, -1894, -1809 },      // 14 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 15 //
-    { -200, 0x012C, 0x0000, 0x0000 },    // 16 //
-    { -200, 0x012C, -2427, -2120 },      // 17 //
-    { -200, 0x012C, -2427, -2120 }       // 18 //
+    { -200, 300,    0,      0      },    // 0 //
+    { -200, 300,    -2427, -2120 },      // 1 //
+    { -200, 300,    -2427, -2120 },      // 2 //
+    { -200, 300,    -2427, -2120 },      // 3 //
+    { -200, 300,    -2427, 0      },     // 4 //
+    { -200, 300,    -2427, 0      },     // 5 //
+    { -500, 150,    -1813, 0      },     // 6 //
+    { -500, 200,    -1813, 0      },     // 7 //
+    { -200, 300,    0,      0      },    // 8 //
+    { -200, 300,    0,      0      },    // 9 //
+    { -200, 300,    0,      0      },    // 10 //
+    { -200, 300,    0,      0      },    // 11 //
+    { -400, 30,     -1850, -1890 },      // 12 //
+    { -600, 600,    -1894, -1809 },      // 13 //
+    { -400, 200,    -1894, -1809 },      // 14 //
+    { -200, 300,    0,      0      },    // 15 //
+    { -200, 300,    0,      0      },    // 16 //
+    { -200, 300,    -2427, -2120 },      // 17 //
+    { -200, 300,    -2427, -2120 }       // 18 //
 };
 
 #include "WEP\WEP_MAG.H"
@@ -137,25 +139,25 @@ SHORT Ghand_len[19][4] =
 // G_rot Cdir_z angle per frame, ended by -32768
 SHORT G_rot_data_z[20] =
 {
-    0x0000,    // 0 //
-    0x0043,    // 1 //
-    0x0086,    // 2 //
-    0x00C9,    // 3 //
-    0x010C,    // 4 //
-    0x010C,    // 5 //
-    0x010C,    // 6 //
-    0x010C,    // 7 //
-    0x010C,    // 8 //
-    0x010C,    // 9 //
-    0x010C,    // 10 //
-    0x010C,    // 11 //
-    0x010C,    // 12 //
-    0x010C,    // 13 //
-    0x010C,    // 14 //
-    0x00C9,    // 15 //
-    0x0086,    // 16 //
-    0x0043,    // 17 //
-    0x0000,    // 18 //
+    0,         // 0 //
+    67,        // 1 //
+    134,       // 2 //
+    201,       // 3 //
+    268,       // 4 //
+    268,       // 5 //
+    268,       // 6 //
+    268,       // 7 //
+    268,       // 8 //
+    268,       // 9 //
+    268,       // 10 //
+    268,       // 11 //
+    268,       // 12 //
+    268,       // 13 //
+    268,       // 14 //
+    201,       // 15 //
+    134,       // 16 //
+    67,        // 17 //
+    0,         // 18 //
     -32768     // 19 //
 };
 
@@ -289,14 +291,14 @@ PL_MV05_FN pl_mv05_w1_tbl[6] =
     pl_mv05_w1_t5     // PL_AIM_TURN //
 };
 
-// Hani_ck box (x origin, z origin, x extent, z extent): when the Stage_no/Room_no word is 0x90004,
+// Hani_ck box (x origin, z origin, x extent, z extent): when the Stage_no/Room_no word is stage 5 room 509,
 // a bow arrow part outside it has 180 subtracted from its y each frame
 SHORT Bow_Room509[4] =
 {
     -8800,     // 0 //
     -29000,    // 1 //
-    0x67E8,    // 2 //
-    0x64C8     // 3 //
+    26600,     // 2 //
+    25800      // 3 //
 };
 
 // weapons 15 and 16 states, index Routine_2
@@ -399,17 +401,17 @@ VOID Pl_weapon_ch(ENEMY_WORK* pEm)
     OpenTIM((ULONG*)(Emd_top + Head[3]));
     pTim = ReadTIM(&Tim_image);
 
-    pTim->prect->x = (pEm->Tpage << 6) - 0x39C;
-    pTim->prect->y = 0x1E0;
-    pTim->prect->w = 0x1C;
-    pTim->prect->h = 0x20;
+    pTim->prect->x = (pEm->Tpage << 6) - 924;
+    pTim->prect->y = 480;
+    pTim->prect->w = 28;
+    pTim->prect->h = 32;
 
     LoadImage(pTim->prect, pTim->paddr);
     DrawSync(0);
 
-    pTim->crect->x = 0xF0;
-    pTim->crect->y = pEm->Clut + 0x1E1;
-    pTim->crect->w = 0x10;
+    pTim->crect->x = 240;
+    pTim->crect->y = pEm->Clut + 481;
+    pTim->crect->w = 16;
 
     LoadImage(pTim->crect, pTim->caddr);
     DrawSync(0);
@@ -495,7 +497,7 @@ VOID Plw02_init(ENEMY_WORK* pEm)
     pO->Be_flg = 0;
     pO->pOya_parts = &pP_ptr->Be_flg;
     pO->Pos_x = 0;
-    pO->Pos_y = 0x96;
+    pO->Pos_y = 150;
     pO->Pos_z = 0;
     if (PlWeapon(pEm) == ITEM_02)
     {
@@ -522,17 +524,17 @@ VOID Plw09_init(ENEMY_WORK *pEm)
     }
     pO->Be_flg = PARTS_BE_PRESENT;
     pO->pSuper = (ULONG*)&pO2->Workm;
-    pO->Pos_x = 0x40;
-    pO->Pos_y = 0x3C0;
+    pO->Pos_x = 64;
+    pO->Pos_y = 960;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_z = 0;
-    pO->Timer3 = 0xFF;
+    pO->Timer3 = 255;
     pO++;
-    pO->Pos_x = 0x87;
+    pO->Pos_x = 135;
     pO->Be_flg = 0;
     pO->pSuper = (ULONG*)&pO2->Workm;
     pO->pOya_parts = &pO2->Be_flg;
-    pO->Pos_y = 0x1C3;
+    pO->Pos_y = 451;
     pO->Pos_z = 0;
 }
 
@@ -555,74 +557,74 @@ VOID Plw0c_init(ENEMY_WORK *pEm)
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = 0;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].Be_flg = 0;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
     pO += 2;
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = -200;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
     pO += 2;
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = 200;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
     pO += 2;
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = 0;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
     pO += 2;
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = -200;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
     pO += 2;
     pO->pSuper = (ULONG*)pMat;
     pO->pOya_parts = &pO2->Be_flg;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = 200;
     PartsBow(pO)->R_0 = 0xFF;
     pO[1].pSuper = (ULONG*)&pO->Workm;
     pO[1].pOya_parts = &pO->Be_flg;
     pO[1].Pos_x = 0;
-    pO[1].Pos_y = 0x1BB;
+    pO[1].Pos_y = 443;
     pO[1].Pos_z = 0;
 }
 
@@ -645,7 +647,7 @@ VOID Plw0f_init(ENEMY_WORK *pEm)
     pO->Be_flg = 0;
     pO->pOya_parts = &pP_ptr->Be_flg;
     pO->Pos_x = 0;
-    pO->Pos_y = 0x96;
+    pO->Pos_y = 150;
     pO->Pos_z = 0;
     if (PlWeapon(pEm) == ITEM_16)
     {
@@ -667,21 +669,21 @@ VOID Plw12_init(ENEMY_WORK *pEm)
     if (((pEm->Id & PLD_CLAIRE) != 0) && (pEm->Id < PLD_0A))
     {
         pO = pP_ptr + 0x14;
-        pP_ptr[0x14].Pos_x = -0xD6;
-        pP_ptr[0x14].Pos_y = 0x188;
+        pP_ptr[0x14].Pos_x = -214;
+        pP_ptr[0x14].Pos_y = 392;
         pP_ptr[0x14].Pos_z = 0;
     }
     else if (pEm->Id == PLD_0E)
     {
         pO++;
-        pO->Pos_x = -0xD6;
-        pO->Pos_y = 0x188;
+        pO->Pos_x = -214;
+        pO->Pos_y = 392;
         pO->Pos_z = 0;
     }
     else
     {
-        pO->Pos_x = -0xC5;
-        pO->Pos_y = 0x18B;
+        pO->Pos_x = -197;
+        pO->Pos_y = 395;
         pO->Pos_z = -1;
     }
     pO->Be_flg = PARTS_BE_PRESENT;
@@ -843,14 +845,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
                 mm_rng = ck_min - ck_max;
                 if (diff_y - ck_max <= mm_rng)
                 {
-                    if (pAt_work->Ck_kin & 8)
-                    {
-                        ck_idx = 1;
-                    }
-                    else
-                    {
-                        ck_idx = 0;
-                    }
+                    SetWepCkRow(ck_idx, pAt_work->Ck_kin);
                     ck_off = 6;
                     if (diff_y >= ck_min + step * 2)
                     {
@@ -886,14 +881,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
                 mm_rng = ck_min - ck_max;
                 if (diff_y - ck_max <= mm_rng)
                 {
-                    if (pAt_work->Ck_tyu & 8)
-                    {
-                        ck_idx = 1;
-                    }
-                    else
-                    {
-                        ck_idx = 0;
-                    }
+                    SetWepCkRow(ck_idx, pAt_work->Ck_tyu);
                     ck_off = 6;
                     if (diff_y >= ck_min + step * 2)
                     {
@@ -930,14 +918,7 @@ ULONG Weapon_at_ck(ENEMY_WORK *pEm, ULONG W_no, ATTACK_WEAPON_TBL *At_tbl_top)
                 mm_rng = ck_min - ck_max;
                 if (diff_y - ck_max <= mm_rng)
                 {
-                    if (pAt_work->Ck_en & 8)
-                    {
-                        ck_idx = 1;
-                    }
-                    else
-                    {
-                        ck_idx = 0;
-                    }
+                    SetWepCkRow(ck_idx, pAt_work->Ck_en);
                     ck_off = 6;
                     if (diff_y >= ck_min + step * 2)
                     {
@@ -1084,43 +1065,43 @@ LONG Set_MinMax(ATTACK_WEAPON_EM* pAwe, UCHAR Ck_flg, LONG* pMax, LONG* pMin)
 
     switch (Mode_no)
     {
-    case 0:
+    case WEP_BAND_GE_DN2:
         Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
         *pMax = pAwe->Ge_ue - Sa * 2;
         *pMin = pAwe->Ge_ge - Sa * 2;
         break;
 
-    case 1:
+    case WEP_BAND_GE_DN1:
         Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
         *pMax = pAwe->Ge_ue - Sa;
         *pMin = pAwe->Ge_ge - Sa;
         break;
 
-    case 2:
+    case WEP_BAND_GE:
         Sa = (pAwe->Ge_ue - pAwe->Ge_ge) / 3;
         *pMax = pAwe->Ge_ue;
         *pMin = pAwe->Ge_ge;
         break;
 
-    case 3:
+    case WEP_BAND_TYU:
         Sa = (pAwe->Tyu_ue - pAwe->Tyu_ge) / 3;
         *pMax = pAwe->Tyu_ue;
         *pMin = pAwe->Tyu_ge;
         break;
 
-    case 4:
+    case WEP_BAND_JYO:
         Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
         *pMax = pAwe->Jyo_ue;
         *pMin = pAwe->Jyo_ge;
         break;
 
-    case 5:
+    case WEP_BAND_JYO_UP1:
         Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
         *pMax = pAwe->Jyo_ue + Sa;
         *pMin = pAwe->Jyo_ge + Sa;
         break;
 
-    case 6:
+    case WEP_BAND_JYO_UP2:
         Sa = (pAwe->Jyo_ue - pAwe->Jyo_ge) / 3;
         *pMax = pAwe->Jyo_ue + Sa * 2;
         *pMin = pAwe->Jyo_ge + Sa * 2;
@@ -1483,7 +1464,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
             // tumble and drift: before the bounce only when Timer3 bit 0 is set
             if (pP_ptr->Timer1 != 0 && (pP_ptr->Timer3 & 1))
             {
-                pP_ptr->Cdir_x = 0x100;
+                pP_ptr->Cdir_x = 256;
                 RotMatrix((SVECTOR*)&pP_ptr->Cdir_x, (MATRIX*)pP_ptr->M);
                 MulMatrix2((MATRIX*)pP_ptr->M, &pP_ptr->Workm);
                 pP_ptr->Workm.t[0] += pP_ptr->Old_y;
@@ -1491,7 +1472,7 @@ VOID Mag_down(ENEMY_WORK* pEm)
             }
             if (pP_ptr->Timer1 == 0)
             {
-                pP_ptr->Cdir_x = 0x100;
+                pP_ptr->Cdir_x = 256;
                 RotMatrix((SVECTOR*)&pP_ptr->Cdir_x, (MATRIX*)pP_ptr->M);
                 MulMatrix2((MATRIX*)pP_ptr->M, &pP_ptr->Workm);
                 pP_ptr->Workm.t[0] += pP_ptr->Old_y;
@@ -1534,7 +1515,7 @@ VOID G_rot(ENEMY_WORK *pEm)
             if (rot_z == 0x8000)
             {
                 pP_ptr->Cdir_z = 0;
-                pP_ptr->Timer3 = 0xFF;
+                pP_ptr->Timer3 = 255;
             }
             else
             {
@@ -1589,11 +1570,11 @@ VOID Gat_rot(ENEMY_WORK *pEm)
         }
         else
         {
-            inc_timer = pP_ptr->Timer3 + 0x20;
+            inc_timer = pP_ptr->Timer3 + 32;
             pP_ptr->Timer3 = inc_timer;
             if (0x200 < inc_timer)
             {
-                pP_ptr->Timer3 = 0x200;
+                pP_ptr->Timer3 = 512;
             }
         }
         pP_ptr->Cdir_y += pP_ptr->Timer3;
@@ -1806,7 +1787,7 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
         pEm->Status_flg = (pEm->Status_flg & (USHORT)~STATUS_FLG_AIM_MASK) | STATUS_FLG_AIM_LEVEL;
         if (PlWeapon(pEm) == ITEM_01)
         {
-            if ((*(INT*)&G.SaveData.Stage_no == 0xA0003) || (*(INT*)&G.SaveData.Stage_no == 0x40006))
+            if ((*(INT*)&G.SaveData.Stage_no == GetStageRoom(STAGE_4, ROOM_40A)) || (*(INT*)&G.SaveData.Stage_no == GetStageRoom(STAGE_7, ROOM_704)))
             {
                 Em_ck(pEm, 30000);
             }
@@ -1863,11 +1844,11 @@ VOID pl_mv05_w1_t0(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq, ULONG Key)
         }
         if ((Key & KEY_LEFT) != 0)
         {
-            pEm->Cdir_y = pEm->Cdir_y + -0x20;
+            pEm->Cdir_y = pEm->Cdir_y + -32;
         }
         if ((Key & KEY_RIGHT) != 0)
         {
-            pEm->Cdir_y = pEm->Cdir_y + 0x20;
+            pEm->Cdir_y = pEm->Cdir_y + 32;
         }
         lim = JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         pEm->Routine_3 = pEm->Routine_3 + (CHAR)lim;
@@ -1992,11 +1973,11 @@ VOID pl_mv05_w1_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
 
     if (Key & KEY_LEFT)
     {
-        pEm->Cdir_y -= 0x40;
+        pEm->Cdir_y -= 64;
     }
     if (Key & KEY_RIGHT)
     {
-        pEm->Cdir_y += 0x40;
+        pEm->Cdir_y += 64;
     }
 
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);

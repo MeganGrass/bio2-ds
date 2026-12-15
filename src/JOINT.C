@@ -40,6 +40,69 @@
 
 #define BeFlag(mask) (Be_flg & (mask))  // bits of mask set in the Be_flg argument of Joint_trans2 (EM_BE_*, DISP_OFF)
 
+#define SEQ_ENTRY(ptr, f_num, base, pW, flg)                            \
+{                                                                       \
+    ptr = (ULONG*)base + (pW)->Move_no;                                 \
+    f_num = *ptr & 0xFFFF;                                              \
+    if ((flg & JOINT_LATE_DIR) != 0)                                    \
+    {                                                                   \
+        ptr = (ULONG*)(base + (*ptr >> 16)) + (LONG)(f_num - (pW)->Move_cnt - 1); \
+    }                                                                   \
+    else                                                                \
+    {                                                                   \
+        ptr = (ULONG*)(base + (*ptr >> 16)) + (pW)->Move_cnt;           \
+    }                                                                   \
+}   // ptr = sequence entry of the current frame of pW->Move_no, counted from the end with JOINT_LATE_DIR; f_num = frame count
+#define KAN_XY0(a)          (((a) & 0xFFF) | (((a) & 0xFFF000) << 4))         // KAN_XYn / KAN_Zn: rotation X|Y (one word) and Z of part n of a group of 8 parts in 9 packed words
+#define KAN_XY1(a)          ((((a) & 0xFFF0) >> 4) | ((a) & 0xFFF0000))
+#define KAN_XY2(a)          ((((a) & 0xFFF00) >> 8) | (((a) & 0xFFF00000) >> 4))
+#define KAN_XY3(a, b)       ((((a) & 0xFFF000) >> 12) | ((((a) & 0xFF000000) >> 8) | (((b) & 0xF) << 24)))
+#define KAN_XY4(a, b)       (((LONG)((a) & 0xFFF0000) >> 16) | ((((a) & 0xF0000000) >> 12) | (((b) & 0xFF) << 20)))
+#define KAN_XY5(a, b)       (((a) >> 20) | (((b) & 0xFFF) << 16))
+#define KAN_XY6(a, b, c)    (((a) >> 24) | (((b) & 0xF) << 8) | (((c) & 0xFFF0) << 12))
+#define KAN_XY7(a, b, c)    (((a) >> 28) | (((b) & 0xFF) << 4) | (((c) & 0xFFF00) << 8))
+#define KAN_Z0(a, b)        (((a) >> 24) | (((b) & 0xF) << 8))
+#define KAN_Z1(a, b)        (((a) >> 28) | (((b) & 0xFF) << 4))
+#define KAN_Z2(b)           ((b) & 0xFFF)
+#define KAN_Z3(b)           (((b) & 0xFFF0) >> 4)
+#define KAN_Z4(b)           (((b) & 0xFFF00) >> 8)
+#define KAN_Z5(b)           (((b) & 0xFFF000) >> 12)
+#define KAN_Z6(b)           (((b) & 0xFFF0000) >> 16)
+#define KAN_Z7(b)           ((b) >> 20)
+#define HOKAN_TURN(v, ck)   if (ck > ANGLE_360) { v += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360; }  // moves the target angle v by a full turn when its biased delta ck is over half a turn away
+#define PC_SAME(x)          (-(-((ULONG)(x) + 0x100UL) + 0x100UL))            // x unchanged, written as Model_color_plus needs it for code generation
+#define PC_HALF(x)          ((ULONG)(-(-(x) + 0x100UL) + 0x100UL) >> 1)       // x >> 1, same reason
+#define PC_WITH_I(x)        (-(-((x) + i) + i))                               // x unchanged: i added and subtracted
+#define PC_MIX(v, c)        (((v) + (c)) >> 1)                                // average of two colour channels
+
+#define HOKAN_BLEND(a, b, out, wa, wb, ck, ck1, ck2)                    \
+{                                                                       \
+    *(LONG*)&(a)->vx &= 0x0FFF0FFF;                                     \
+    (a)->vz &= ANGLE_MASK;                                              \
+    gte_lddp(wa);                                                       \
+    gte_ldsv(a);                                                        \
+    ck = (b)->vx - (a)->vx + ANGLE_180;                                 \
+    ck1 = (b)->vy - (a)->vy + ANGLE_180;                                \
+    ck2 = (b)->vz - (a)->vz + ANGLE_180;                                \
+    if (ck > ANGLE_360)                                                 \
+    {                                                                   \
+        (b)->vx += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;              \
+    }                                                                   \
+    if (ck1 > ANGLE_360)                                                \
+    {                                                                   \
+        (b)->vy += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;             \
+    }                                                                   \
+    if (ck2 > ANGLE_360)                                                \
+    {                                                                   \
+        (b)->vz += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;             \
+    }                                                                   \
+    gte_gpf12_b();                                                      \
+    gte_lddp(wb);                                                       \
+    gte_ldsv(b);                                                        \
+    gte_gpl12();                                                        \
+    gte_stsv(out);                                                      \
+}   // out = a * wa + b * wb (12-bit weights), b first moved by a full turn where needed to take the short way; a and b are modified
+
 VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
 {
     VECTOR v; // uniform scale from pEm->Size
@@ -58,17 +121,7 @@ VOID Joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG Be_flg, VECTOR* pPos)
         }
         else
         {
-            gte_SetRotMatrix((MATRIX*)pEm->pSuper);
-            gte_ldclmv(&M);
-            gte_rtir();
-            gte_stclmv((MATRIX*)pEm->M);
-            // the other two columns
-            gte_ldclmv((MATRIX*)&M.m[0][1]);
-            gte_rtir();
-            gte_stclmv((MATRIX*)&pEm->M[0][1]);
-            gte_ldclmv((MATRIX*)&M.m[0][2]);
-            gte_rtir();
-            gte_stclmv((MATRIX*)&pEm->M[0][2]);
+            gte_MulMatrix0((MATRIX*)pEm->pSuper, &M, (MATRIX*)pEm->M);
         }
     }
     else
@@ -147,26 +200,7 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 
     if ((be_flg & PARTS_BE_KEEP_WORKM) == 0)
     {
-        gte_SetRotMatrix(pSuper);
-        gte_SetTransMatrix(pSuper);
-        gte_ldclmv(pM);
-        gte_rtir();
-        c0 = (UCHAR*)pM + 2;
-        c1 = (UCHAR*)wm + 2;
-        gte_stclmv(wm);
-        gte_ldclmv(c0);
-        gte_rtir();
-        c0 = (UCHAR*)pM + 4;
-        c2 = (UCHAR*)wm + 4;
-        gte_stclmv(c1);
-        gte_ldclmv(c0);
-        gte_rtir();
-        v1 = (VECTOR*)&pP_ptr->Pos_x;
-        gte_stclmv(c2);
-        gte_ldlv0(v1);
-        gte_rt();
-        v1 = (VECTOR*)wm->t;
-        gte_stlvnl(v1);
+        gte_CompMatrixStaged(pSuper, pM, wm, &pP_ptr->Pos_x, c0, c1, c2, v1);
     }
 
     if ((be_flg & PARTS_BE_PARENT_SCALE) != 0)
@@ -199,8 +233,7 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
         Set_light((VECTOR*)pEm->pSin_parts_ptr->Workm.t);
     }
 
-    gte_SetRotMatrix(&GsWSMATRIX);
-    gte_SetTransMatrix(&GsWSMATRIX);
+    gte_SetRotTransMatrix(&GsWSMATRIX);
     gte_ldclmv(wm);
     gte_rtir();
     c0 = (UCHAR*)wm + 2;
@@ -260,8 +293,7 @@ VOID ko_joint_trans2(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
         }
     }
 
-    gte_SetRotMatrix(&lm);
-    gte_SetTransMatrix(&lm);
+    gte_SetRotTransMatrix(&lm);
 
     if ((be_flg & PARTS_BE_NO_DRAW) == 0)
     {
@@ -470,7 +502,7 @@ Loop1:
 
     if (sp >= 0x2000)
     {
-        sp = 0x1FFF;
+        sp = 8191;
     }
 
     pOT = ot + (((ULONG)sp >> 3) & 0x3FF);
@@ -511,26 +543,7 @@ VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
 
     if (!(be_flg & PARTS_BE_KEEP_WORKM))
     {
-        gte_SetRotMatrix(pSuper);
-        gte_SetTransMatrix(pSuper);
-        gte_ldclmv(pM);
-        gte_rtir();
-        pSrc = (MATRIX*)&pM->m[0][1];
-        pDst1 = (MATRIX*)&wm->m[0][1];
-        gte_stclmv(wm);
-        gte_ldclmv(pSrc);
-        gte_rtir();
-        pSrc = (MATRIX*)&pM->m[0][2];
-        pDst2 = (MATRIX*)&wm->m[0][2];
-        gte_stclmv(pDst1);
-        gte_ldclmv(pSrc);
-        gte_rtir();
-        v1 = (VECTOR*)&pP_ptr->Pos_x;
-        gte_stclmv(pDst2);
-        gte_ldlv0(v1);
-        gte_rt();
-        v1 = (VECTOR*)wm->t;
-        gte_stlvnl(v1);
+        gte_CompMatrixStaged(pSuper, pM, wm, &pP_ptr->Pos_x, pSrc, pDst1, pDst2, v1);
     }
 
     if (be_flg & PARTS_BE_DOWN)
@@ -538,26 +551,7 @@ VOID ko_joint_trans3(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG be_flg, MATRIX* wm)
         Parts_down(pP_ptr, wm);
     }
 
-    gte_SetRotMatrix(&GsWSMATRIX);
-    gte_SetTransMatrix(&GsWSMATRIX);
-    gte_ldclmv(wm);
-    gte_rtir();
-    pSrc = (MATRIX*)&wm->m[0][1];
-    pDst1 = (MATRIX*)&lm.m[0][1];
-    gte_stclmv(&lm);
-    gte_ldclmv(pSrc);
-    gte_rtir();
-    pSrc = (MATRIX*)&wm->m[0][2];
-    pDst2 = (MATRIX*)&lm.m[0][2];
-    gte_stclmv(pDst1);
-    gte_ldclmv(pSrc);
-    gte_rtir();
-    v1 = (VECTOR*)wm->t;
-    gte_stclmv(pDst2);
-    gte_ldlv0(v1);
-    gte_rt();
-    v1 = (VECTOR*)lm.t;
-    gte_stlvnl(v1);
+    gte_CompMatrixStaged(&GsWSMATRIX, wm, &lm, wm->t, pSrc, pDst1, pDst2, v1);
 
     if (be_flg & PARTS_BE_BOMB)
     {
@@ -1012,7 +1006,7 @@ VOID Parts_ryu(PARTS_W* pP_ptr)
             pP_ptr->Timer3 = 0;
             pP_ptr->Old_z  = 0;
             pP_ptr->Old_y  = 0;
-            pP_ptr->Timer1 = 0x1E;
+            pP_ptr->Timer1 = 30;
             pP_ptr->Old_x2 = 0;
             pP_ptr->Be_flg |= PARTS_BE_BIT1 | PARTS_BE_DOWN | PARTS_BE_KEEP_WORKM | PARTS_BE_OWN_LIGHT;
             pP_ptr->Old_y2 = (G.pEm)->Cdir_y;
@@ -1027,26 +1021,17 @@ VOID HMatrix(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
     // weighted average of m[0][0..2]
     gte_LoadAverageShort12((SVECTOR*)pM0->m, (SVECTOR*)pM1->m, ONE - Late, Late, (SVECTOR*)pM2->m);
 
-    gte_ldIR0((ONE - Late));
-    gte_ldsv((SVECTOR*)&pM0->m[1][1]);
-    gte_gpf12();
-    gte_ldIR0(Late);
-    gte_ldsv((SVECTOR*)&pM1->m[1][1]);
-    gte_gpl12();
-    gte_stsv((SVECTOR*)&pM2->m[1][1]);
+    // weighted average of m[1][1], m[1][2], m[2][0]
+    gte_LoadAverageShort12((SVECTOR*)&pM0->m[1][1], (SVECTOR*)&pM1->m[1][1], ONE - Late, Late, (SVECTOR*)&pM2->m[1][1]);
 
     Sv0.vx = pM0->m[1][0];
     Sv0.vy = pM0->m[2][1];
     Sv0.vz = pM0->m[2][2];
-    gte_ldIR0((ONE - Late));
-    gte_ldsv(&Sv0);
-    gte_gpf12();
+    gte_ScaleSv12(ONE - Late, &Sv0);
     Sv0.vx = pM1->m[1][0];
     Sv0.vy = pM1->m[2][1];
     Sv0.vz = pM1->m[2][2];
-    gte_ldIR0(Late);
-    gte_ldsv(&Sv0);
-    gte_gpl12();
+    gte_AddScaleSv12(Late, &Sv0);
     gte_stsv(&Sv0);
     pM2->m[1][0] = Sv0.vx;
     pM2->m[2][1] = Sv0.vy;
@@ -1064,28 +1049,18 @@ VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
     // weighted average of m[0][0..2]
     gte_LoadAverageShort12((SVECTOR*)pM0->m, (SVECTOR*)pM1->m, inv, Late, (SVECTOR*)pM2->m);
 
-    gte_ldIR0((inv));
-    gte_ldsv((SVECTOR*)&pM0->m[1][1]);
-    gte_gpf12();
-    gte_ldIR0(Late);
-    gte_ldsv((SVECTOR*)&pM1->m[1][1]);
-    gte_gpl12();
-    gte_stsv((SVECTOR*)&pM2->m[1][1]);
+    // weighted average of m[1][1], m[1][2], m[2][0]
+    gte_LoadAverageShort12((SVECTOR*)&pM0->m[1][1], (SVECTOR*)&pM1->m[1][1], inv, Late, (SVECTOR*)&pM2->m[1][1]);
 
     Sv0.vx = pM0->m[1][0];
     Sv0.vy = pM0->m[2][1];
     Sv0.vz = pM0->m[2][2];
-    gte_ldIR0((inv));
-    // &Sv0 is formed after the first IR0 load, not before it
-    pSv = &Sv0;
-    gte_ldsv(pSv);
-    gte_gpf12();
+    // pSv is set inside the call: &Sv0 is formed after the IR0 load, not before it
+    gte_ScaleSv12(inv, pSv = &Sv0);
     Sv0.vx = pM1->m[1][0];
     Sv0.vy = pM1->m[2][1];
     Sv0.vz = pM1->m[2][2];
-    gte_ldIR0(Late);
-    gte_ldsv(pSv);
-    gte_gpl12();
+    gte_AddScaleSv12(Late, pSv);
     gte_stsv(pSv);
     pM2->m[1][0] = Sv0.vx;
     pM2->m[2][1] = Sv0.vy;
@@ -1096,15 +1071,11 @@ VOID HMatrix1(MATRIX* pM0, MATRIX* pM1, MATRIX* pM2, ULONG Late)
     Sv0.vx = (SHORT)pM0->t[0];
     Sv0.vy = (SHORT)pM0->t[1];
     Sv0.vz = (SHORT)pM0->t[2];
-    gte_ldIR0((inv));
-    gte_ldsv(pSv);
-    gte_gpf12();
+    gte_ScaleSv12(inv, pSv);
     Sv0.vx = (SHORT)pM1->t[0];
     Sv0.vy = (SHORT)pM1->t[1];
     Sv0.vz = (SHORT)pM1->t[2];
-    gte_ldIR0(Late);
-    gte_ldsv(pSv);
-    gte_gpl12();
+    gte_AddScaleSv12(Late, pSv);
     gte_stsv(pSv);
     pM2->t[0] = (LONG)Sv0.vx;
     pM2->t[1] = (LONG)Sv0.vy;
@@ -1146,7 +1117,7 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
     ULONG b3_addr;           // address of the GT4 b3 field, offset back to b2 at the store
 
     // identity expressions like this one are kept for code generation
-    Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
+    Pluscolor_2 = PC_SAME(Pluscolor_2);
 
     i = ((TMD_MEM*)pMw->pTmd)->n_poly;
     pGt3 = (POLY_GT3*)pMw->pPacket + G.Cbuf_id;
@@ -1170,13 +1141,13 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
 
             do
             {
-                gt3_red_mix = (gt3_red + (Pluscolor_2 & 0xFF)) >> 1;
+                gt3_red_mix = PC_MIX(gt3_red, Pluscolor_2 & 0xFF);
                 do
                 {
-                    gt3_green_mix = (gt3_green + ((Pluscolor_2 >> 8) & 0xFF)) >> 1;
+                    gt3_green_mix = PC_MIX(gt3_green, (Pluscolor_2 >> 8) & 0xFF);
                     do
                     {
-                        gt3_blue_mix = (gt3_blue + ((Pluscolor_2 >> 16) & 0xFF)) >> 1;
+                        gt3_blue_mix = PC_MIX(gt3_blue, (Pluscolor_2 >> 16) & 0xFF);
                         pMw = (MODEL_WORK*)(-(-((ULONG)pMw + sizeof(MODEL_WORK)) + sizeof(MODEL_WORK)));
                     } while (0);
                 } while (0);
@@ -1215,7 +1186,7 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
                 red2 = pGt4->r2;
                 green2 = pGt4->g2;
             } while (0);
-            green2_addend = -(-(mix_green + i) + i);
+            green2_addend = PC_WITH_I(mix_green);
             // order preserved: the red mask must stay after the five-channel read region
             do
             {
@@ -1228,18 +1199,18 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
             // order preserved: the RGB3 copy phase must precede the nested averages
             do
             {
-                Pluscolor_2 = -(-((ULONG)Pluscolor_2 + 0x100UL) + 0x100UL);
-                red1_mix = (ULONG)(-(-(red1 + copy_red) + 0x100UL) + 0x100UL) >> 1;
+                Pluscolor_2 = PC_SAME(Pluscolor_2);
+                red1_mix = PC_HALF(red1 + copy_red);
                 do
                 {
-                    green1_mix = (ULONG)(-(-(green1 + ((-(-(copy_green + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                    green1_mix = PC_HALF(green1 + (PC_WITH_I(copy_green) & 0xFFUL));
                     do
                     {
-                        blue1_mix = (ULONG)(-(-(blue1 + ((-(-(copy_blue + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                        blue1_mix = PC_HALF(blue1 + (PC_WITH_I(copy_blue) & 0xFFUL));
 
                         do
                         {
-                            red2_mix = (ULONG)(-(-(red2 + ((-(-(Pluscolor_2 + i) + i)) & 0xFFUL)) + 0x100UL) + 0x100UL) >> 1;
+                            red2_mix = PC_HALF(red2 + (PC_WITH_I(Pluscolor_2) & 0xFFUL));
                             do
                             {
                                 green2_sum = (ULONG)(-(-(green2 + green2_addend) + 0x100UL) + 0x100UL);
@@ -1249,7 +1220,7 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
                                 } while (0);
                                 // order preserved: the blue read must sit between the green sum and its shift
                                 green2_mix = green2_sum >> 1;
-                                Pluscolor_1 = -(-((ULONG)Pluscolor_1 + 0x100UL) + 0x100UL);
+                                Pluscolor_1 = PC_SAME(Pluscolor_1);
                             } while (0);
                         } while (0);
                     } while (0);
@@ -1269,7 +1240,7 @@ VOID Model_color_plus(MODEL_WORK* pMw, ULONG Pluscolor_1, ULONG Pluscolor_2)
             {
                 do
                 {
-                    blue2_mix = (ULONG)(-(-(blue2 + mix_blue) + 0x100UL) + 0x100UL) >> 1;
+                    blue2_mix = PC_HALF(blue2 + mix_blue);
                 } while (0);
             } while (0);
             // i cancels out and the b3 - b2 member offset comes off b3_addr, so the store lands on pGt4->b2
@@ -1286,16 +1257,8 @@ ULONG Joint_move(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_f
     ULONG* seq_ptr; // sequence entry of the current frame
     ULONG f_num;    // frame count of the move
 
-    seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
-    f_num = *seq_ptr & 0xFFFF;
-    if ((Late_flg & JOINT_LATE_DIR) != 0)
-    {
-        pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + (LONG)(f_num - pEm->Move_cnt - 1);
-    }
-    else
-    {
-        pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + pEm->Move_cnt;
-    }
+    SEQ_ENTRY(seq_ptr, f_num, Seq_t_ptr, pEm, Late_flg);
+    pEm->pNow_seq = seq_ptr;
     return J_seq(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
 
@@ -1308,9 +1271,9 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     ULONG hokan;      // interpolation frames remaining (Hokan_flg)
     VECTOR TV0;       // previous root position, the blend source
     LONG Pos_y;       // scratch: scaled root Y, later the blend weight
-    ULONG ck;         // X delta between the two rotations, biased by 0x800
-    ULONG ck1;        // Y delta, biased by 0x800
-    ULONG ck2;        // Z delta, biased by 0x800
+    ULONG ck;         // X delta between the two rotations, biased by 2048
+    ULONG ck1;        // Y delta, biased by 2048
+    ULONG ck2;        // Z delta, biased by 2048
     ULONG f_num;      // frame count of the move
     ENEMY_WORK* pEm;  // enemy being animated (G.pEm)
     MATRIX M0;        // unused; reserves a stack slot
@@ -1342,8 +1305,7 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
         TV0.vy = pP_ptr1->Old_y;
         TV0.vz = pP_ptr1->Old_z;
         Pos_y = (Late_flg & JOINT_LATE_RATE) * hokan;
-        gte_lddp(ONE - Pos_y);
-        gte_ldlvl(&pP_ptr1->Pos_x); gte_gpf12(); gte_lddp(Pos_y); gte_ldlvl(&TV0); gte_gpl12(); gte_stlvl(&pP_ptr1->Pos_x);
+        gte_LoadAverage12(&pP_ptr1->Pos_x, &TV0, ONE - Pos_y, Pos_y, &pP_ptr1->Pos_x);
     }
 
     pP_ptr1->Old_x = pP_ptr1->Pos_x;
@@ -1355,70 +1317,64 @@ ULONG J_seq(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
     // goto loop form: keeps the masks in the body and the first step uncopied
 Rot_loop:
 
-        *(LONG*)&pP_ptr1->Rot_x = (*data_ptr & 0xFFF) | ((*data_ptr & 0xFFF000) << 4);
-
-        pP_ptr1->Rot_z = (*data_ptr >> 24) | ((*++data_ptr & 0xF) << 8);
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY0(*data_ptr);
+        pP_ptr1->Rot_z = KAN_Z0(*data_ptr, *++data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = ((*data_ptr & 0xFFF0) >> 4) | (*data_ptr & 0xFFF0000);
-
-        pP_ptr1->Rot_z = (*data_ptr >> 28) | ((*++data_ptr & 0xFF) << 4);
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY1(*data_ptr);
+        pP_ptr1->Rot_z = KAN_Z1(*data_ptr, *++data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = ((*data_ptr & 0xFFF00) >> 8) | ((*data_ptr & 0xFFF00000) >> 4);
-
-        pP_ptr1->Rot_z = *++data_ptr & 0xFFF;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY2(*data_ptr);
+        pP_ptr1->Rot_z = KAN_Z2(*++data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = ((*data_ptr & 0xFFF000) >> 12) | (((*data_ptr & 0xFF000000) >> 8) | ((*++data_ptr & 0xF) << 24));
-
-        pP_ptr1->Rot_z = (*data_ptr & 0xFFF0) >> 4;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY3(*data_ptr, *++data_ptr);
+        pP_ptr1->Rot_z = KAN_Z3(*data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = ((LONG)(*data_ptr & 0xFFF0000) >> 16) | (((*data_ptr & 0xF0000000) >> 12) | ((*++data_ptr & 0xFF) << 20));
-
-        pP_ptr1->Rot_z = (*data_ptr & 0xFFF00) >> 8;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY4(*data_ptr, *++data_ptr);
+        pP_ptr1->Rot_z = KAN_Z4(*data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = (*data_ptr >> 20) | ((*++data_ptr & 0xFFF) << 16);
-
-        pP_ptr1->Rot_z = (*data_ptr & 0xFFF000) >> 12;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY5(*data_ptr, *++data_ptr);
+        pP_ptr1->Rot_z = KAN_Z5(*data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = (*data_ptr >> 24) | ((*++data_ptr & 0xF) << 8) | ((*data_ptr & 0xFFF0) << 12);
-        pP_ptr1->Rot_z = (*data_ptr & 0xFFF0000) >> 16;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY6(*data_ptr, *++data_ptr, *data_ptr);
+        pP_ptr1->Rot_z = KAN_Z6(*data_ptr);
         pP_ptr1++;
         if (--j == 0)
         {
             goto Rot_end;
         }
 
-        *(LONG*)&pP_ptr1->Rot_x = (*data_ptr >> 28) | ((*++data_ptr & 0xFF) << 4) | ((*data_ptr & 0xFFF00) << 8);
-        pP_ptr1->Rot_z = *data_ptr >> 20;
+        *(LONG*)&pP_ptr1->Rot_x = KAN_XY7(*data_ptr, *++data_ptr, *data_ptr);
+        pP_ptr1->Rot_z = KAN_Z7(*data_ptr);
         data_ptr++;
         pP_ptr1++;
 
@@ -1461,20 +1417,9 @@ Rot_end:
 
             gte_gpf12_b(); // issued before the wrap fix-ups
 
-            if (ck > ANGLE_360)
-            {
-                PartsW(Seq_t_ptr)->Rot_x += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
-            }
-
-            if (ck1 > ANGLE_360)
-            {
-                PartsW(Seq_t_ptr)->Rot_y += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-            }
-
-            if (ck2 > ANGLE_360)
-            {
-                PartsW(Seq_t_ptr)->Rot_z += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-            }
+            HOKAN_TURN(PartsW(Seq_t_ptr)->Rot_x, ck);
+            HOKAN_TURN(PartsW(Seq_t_ptr)->Rot_y, ck1);
+            HOKAN_TURN(PartsW(Seq_t_ptr)->Rot_z, ck2);
 
             gte_lddp(ONE - Pos_y);
             gte_ldsv(&PartsW(Seq_t_ptr)->Rot_x);
@@ -1509,41 +1454,11 @@ Rot_end:
 
 VOID hokan_svec(SVECTOR* sv0, SVECTOR* sv1, SVECTOR* sv2, ULONG late)
 {
-    ULONG ck;  // X delta between the two rotations, biased by 0x800
-    ULONG ck1; // Y delta, biased by 0x800
-    ULONG ck2; // Z delta, biased by 0x800
+    ULONG ck;  // X delta between the two rotations, biased by 2048
+    ULONG ck1; // Y delta, biased by 2048
+    ULONG ck2; // Z delta, biased by 2048
 
-    *(LONG*)&sv0->vx &= 0x0FFF0FFF;
-    sv0->vz &= ANGLE_MASK;
-
-    gte_ldIR0(ONE - late);
-    gte_ldsv(sv0);
-
-    ck  = sv1->vx - sv0->vx + ANGLE_180;
-    ck1 = sv1->vy - sv0->vy + ANGLE_180;
-    ck2 = sv1->vz - sv0->vz + ANGLE_180;
-
-    if (ck > ANGLE_360)
-    {
-        sv1->vx += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
-    }
-
-    if (ck1 > ANGLE_360)
-    {
-        sv1->vy += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-    }
-
-    if (ck2 > ANGLE_360)
-    {
-        sv1->vz += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-    }
-
-    gte_gpf12_b();
-
-    gte_ldIR0(late);
-    gte_ldsv(sv1);
-    gte_gpl12();
-    gte_stsv(sv2);
+    HOKAN_BLEND(sv0, sv1, sv2, ONE - late, late, ck, ck1, ck2);
 }
 
 VOID Pl_set_packet(VOID)
@@ -1587,7 +1502,7 @@ VOID Pl_set_packet(VOID)
         if ((pPl->Id == PLD_00 || pPl->Id == PLD_02) && Flg_ck(G.SaveData.Common_flg, COMMON_FLG_62) != 0)
         {
             pP_ptr = pPl->pSin_parts_ptr;
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pPl->Tpage + 2, 0, pPl->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pPl->Tpage + 2, 0, pPl->Clut + 482);
         }
     }
 }
@@ -1601,26 +1516,16 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
     ULONG hokan;      // interpolation frames remaining (Hokan_flg)
     VECTOR TV0;       // unused; reserves a stack slot
     LONG Pos_y;       // scratch: scaled root Y, later the blend weight (Late_flg low half)
-    ULONG ck;         // X delta between the two rotations, biased by 0x800
-    ULONG ck1;        // Y delta, biased by 0x800
-    ULONG ck2;        // Z delta, biased by 0x800
+    ULONG ck;         // X delta between the two rotations, biased by 2048
+    ULONG ck1;        // Y delta, biased by 2048
+    ULONG ck2;        // Z delta, biased by 2048
     ULONG f_num;      // frame count of the move
     ENEMY_WORK* pEm;  // enemy being animated (G.pEm)
     ULONG* pSeq_ptr;  // sequence entry of the current frame
     ULONG k;          // P0_parts_no, never counted down: P0 is captured (then k = -1) only if it is 0
     ULONG Jp_flg;     // On_parts_flg shifted per part; bit 0 set means the part is updated
 
-    pSeq_ptr = (ULONG*)Seq_t_ptr + pJp->Move_no;
-    f_num = *pSeq_ptr & 0xFFFF;
-
-    if (Late_flg & JOINT_LATE_DIR)
-    {
-        pSeq_ptr = (ULONG*)(Seq_t_ptr + (*pSeq_ptr >> 16)) + (LONG)(f_num - pJp->Move_cnt - 1);
-    }
-    else
-    {
-        pSeq_ptr = (ULONG*)(Seq_t_ptr + (*pSeq_ptr >> 16)) + pJp->Move_cnt;
-    }
+    SEQ_ENTRY(pSeq_ptr, f_num, Seq_t_ptr, pJp, Late_flg);
 
     pEm = G.pEm;
     f_num = *(USHORT*)(Seq_t_ptr + pJp->Move_no * 4);
@@ -1651,14 +1556,14 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
     {
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = (*data_ptr & 0xFFF) | ((*data_ptr & 0xFFF000) << 4);
-            PartsW(Seq_t_ptr)->Rot_z = (*data_ptr >> 24) | ((data_ptr[1] & 0xF) << 8);
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY0(*data_ptr);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z0(*data_ptr, data_ptr[1]);
         }
         if (k == 0)
         {
             k = -1;
-            *(LONG*)&pJp->P0_sv.vx = (*data_ptr & 0xFFF) | ((*data_ptr & 0xFFF000) << 4);
-            pJp->P0_sv.vz = (*data_ptr >> 24) | ((data_ptr[1] & 0xF) << 8);
+            *(LONG*)&pJp->P0_sv.vx = KAN_XY0(*data_ptr);
+            pJp->P0_sv.vz = KAN_Z0(*data_ptr, data_ptr[1]);
             RotMatrix(&pJp->P0_sv, &pJp->P0_m);
         }
 
@@ -1672,8 +1577,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = ((*data_ptr & 0xFFF0) >> 4) | (*data_ptr & 0xFFF0000);
-            PartsW(Seq_t_ptr)->Rot_z = (*data_ptr >> 28) | ((data_ptr[1] & 0xFF) << 4);
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY1(*data_ptr);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z1(*data_ptr, data_ptr[1]);
         }
         Jp_flg >>= 1;
         data_ptr++;
@@ -1685,8 +1590,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = ((*data_ptr << 12) >> 20) | ((*data_ptr & 0xFFF00000) >> 4);
-            PartsW(Seq_t_ptr)->Rot_z = data_ptr[1] & 0xFFF;
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY2(*data_ptr);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z2(data_ptr[1]);
         }
         Jp_flg >>= 1;
         data_ptr++;
@@ -1698,8 +1603,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = ((*data_ptr & 0xFFF000) >> 12) | (((*data_ptr & 0xFF000000) >> 8) | ((data_ptr[1] & 0xF) << 24));
-            PartsW(Seq_t_ptr)->Rot_z = (data_ptr[1] & 0xFFF0) >> 4;
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY3(*data_ptr, data_ptr[1]);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z3(data_ptr[1]);
         }
         Jp_flg >>= 1;
         data_ptr++;
@@ -1711,7 +1616,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = ((LONG)(*data_ptr & 0xFFF0000) >> 16) | (((*data_ptr & 0xF0000000) >> 12) | ((data_ptr[1] & 0xFF) << 20));
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY4(*data_ptr, data_ptr[1]);
             PartsW(Seq_t_ptr)->Rot_z = (data_ptr[1] << 12) >> 20;
         }
         Jp_flg >>= 1;
@@ -1724,8 +1629,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
 
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = (*data_ptr >> 20) | ((data_ptr[1] & 0xFFF) << 16);
-            PartsW(Seq_t_ptr)->Rot_z = (data_ptr[1] & 0xFFF000) >> 12;
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY5(*data_ptr, data_ptr[1]);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z5(data_ptr[1]);
         }
         Jp_flg >>= 1;
         data_ptr++;
@@ -1738,8 +1643,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
         data_ptr++;
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = (data_ptr[-1] >> 24) | ((*data_ptr & 0xF) << 8) | ((*data_ptr & 0xFFF0) << 12);
-            PartsW(Seq_t_ptr)->Rot_z = (*data_ptr & 0xFFF0000) >> 16;
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY6(data_ptr[-1], *data_ptr, *data_ptr);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z6(*data_ptr);
         }
         Jp_flg >>= 1;
         Seq_t_ptr += sizeof(PARTS_W);
@@ -1751,8 +1656,8 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
         data_ptr++;
         if (Jp_flg & 1)
         {
-            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = (data_ptr[-1] >> 28) | ((*data_ptr & 0xFF) << 4) | ((*data_ptr & 0xFFF00) << 8);
-            PartsW(Seq_t_ptr)->Rot_z = *data_ptr >> 20;
+            *(LONG*)&PartsW(Seq_t_ptr)->Rot_x = KAN_XY7(data_ptr[-1], *data_ptr, *data_ptr);
+            PartsW(Seq_t_ptr)->Rot_z = KAN_Z7(*data_ptr);
         }
         Jp_flg >>= 1;
         data_ptr++;
@@ -1785,33 +1690,7 @@ ULONG Joint_move_p(JOINT_P* pJp, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_fl
         {
             if (Jp_flg & 1)
             {
-                *(LONG*)&pP_ptr1->Cdir_x &= 0x0FFF0FFF;
-                pP_ptr1->Cdir_z &= ANGLE_MASK;
-                gte_lddp(Pos_y);
-                gte_ldsv(&pP_ptr1->Cdir_x);
-                ck  = pP_ptr1->Rot_x - pP_ptr1->Cdir_x + ANGLE_180;
-                ck1 = pP_ptr1->Rot_y - pP_ptr1->Cdir_y + ANGLE_180;
-                ck2 = pP_ptr1->Rot_z - pP_ptr1->Cdir_z + ANGLE_180;
-                if (ck > ANGLE_360)
-                {
-                    pP_ptr1->Rot_x += (ck & 0x8000) ? ANGLE_360 : -ANGLE_360;
-                }
-
-                if (ck1 > ANGLE_360)
-                {
-                    pP_ptr1->Rot_y += (ck1 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-                }
-
-                if (ck2 > ANGLE_360)
-                {
-                    pP_ptr1->Rot_z += (ck2 & 0x8000) ? ANGLE_360 : -ANGLE_360;
-                }
-
-                gte_gpf12_b();
-                gte_lddp(ONE - Pos_y);
-                gte_ldsv(&pP_ptr1->Rot_x);
-                gte_gpl12();
-                gte_stsv(&pP_ptr1->Cdir_x);
+                HOKAN_BLEND((SVECTOR*)&pP_ptr1->Cdir_x, (SVECTOR*)&pP_ptr1->Rot_x, (SVECTOR*)&pP_ptr1->Cdir_x, Pos_y, ONE - Pos_y, ck, ck1, ck2);
                 RotMatrix((SVECTOR*)&pP_ptr1->Cdir_x, (MATRIX*)pP_ptr1->M);
             }
             Jp_flg >>= 1;
@@ -1835,16 +1714,8 @@ ULONG Joint_move2(ENEMY_WORK* pEm, ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG Late_
     ULONG* seq_ptr; // sequence entry of the current frame
     ULONG f_num;    // frame count of the move
 
-    seq_ptr = (ULONG*)Seq_t_ptr + pEm->Move_no;
-    f_num = *seq_ptr & 0xFFFF;
-    if ((Late_flg & JOINT_LATE_DIR) != 0)
-    {
-        pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + (LONG)(f_num - pEm->Move_cnt - 1);
-    }
-    else
-    {
-        pEm->pNow_seq = seq_ptr = (ULONG*)(Seq_t_ptr + (*seq_ptr >> 16)) + pEm->Move_cnt;
-    }
+    SEQ_ENTRY(seq_ptr, f_num, Seq_t_ptr, pEm, Late_flg);
+    pEm->pNow_seq = seq_ptr;
     return J_seq2(Kan_t_ptr, Seq_t_ptr, seq_ptr, Late_flg);
 }
 
@@ -1897,13 +1768,7 @@ ULONG J_seq2(ULONG Kan_t_ptr, ULONG Seq_t_ptr, ULONG* pSeq_ptr, ULONG Late_flg)
         TV0_old[0] = (INT)pP_ptr->Old_x;
         TV0_old[1] = (INT)pP_ptr->Old_y;
         TV0_old[2] = (INT)pP_ptr->Old_z;
-        gte_ldIR0(ONE - Ipol_w);
-        gte_ldlvl((VECTOR*)&pP_ptr->Pos_x);
-        gte_gpf12();
-        gte_ldIR0(Ipol_w);
-        gte_ldlvl((VECTOR*)TV0_old);
-        gte_gpl12();
-        gte_stlvl((VECTOR*)&pP_ptr->Pos_x);
+        gte_LoadAverage12((VECTOR*)&pP_ptr->Pos_x, (VECTOR*)TV0_old, ONE - Ipol_w, Ipol_w, (VECTOR*)&pP_ptr->Pos_x);
     }
 
     pP_ptr->Old_x = (SHORT)pP_ptr->Pos_x;

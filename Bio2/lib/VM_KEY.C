@@ -6,7 +6,7 @@
 /*
     key on every tone of a program that matches the note; a zero voll keys the note off instead
 
-    seq_sep_no    sequence number in the low byte, SEP in the high byte (0x21: sound effect)
+    seq_sep_no    sequence number in the low byte, SEP in the high byte (33: sound effect)
     vabId         VAB id
     prog          program number
     note          note number
@@ -141,7 +141,7 @@ int _SsVmKeyOff(short seq_sep_no, short vabId, short prog, unsigned short note)
 }
 
 /*
-    sound-effect note on: turns voll/volr into a volume and pan (equal: pan 0x40) and calls _SsVmKeyOn with seq_sep_no 0x21
+    sound-effect note on: turns voll/volr into a volume and pan (equal: pan 0x40) and calls _SsVmKeyOn with seq_sep_no 33
 
     vabId      VAB id
     prog       program number
@@ -171,11 +171,11 @@ void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
         vol = volr;
         pan = 0x7F - (voll * 0x40) / volr;
     }
-    _SsVmKeyOn(0x21, vabId, prog, note, vol, pan);
+    _SsVmKeyOn(33, vabId, prog, note, vol, pan);
 }
 
 /*
-    sound-effect note off: _SsVmKeyOff with seq_sep_no 0x21
+    sound-effect note off: _SsVmKeyOff with seq_sep_no 33
 
     vabId      VAB id
     prog       program number
@@ -183,7 +183,7 @@ void _SsVmSeKeyOn(short vabId, short prog, unsigned short note, int pitch,
  */
 void _SsVmSeKeyOff(short vabId, short prog, unsigned short note)
 {
-    _SsVmKeyOff(0x21, vabId, prog, note);
+    _SsVmKeyOff(33, vabId, prog, note);
 }
 
 void KeyOnCheck(void)

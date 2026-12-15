@@ -456,7 +456,7 @@ ULONG Open_movie(ULONG Movie_id)
 
     pWork->End_frame = Movie_tbl[Movie_id].N_frame;
     pWork->Cbuf_id = 0;
-    pWork->Rl_buff[0] = (ULONG*)&pAtv[1] + (MOVIE_RING_SIZE * 0x800) / 4;
+    pWork->Rl_buff[0] = (ULONG*)&pAtv[1] + (MOVIE_RING_SIZE * CD_SECTOR) / 4;
     if (pDisp->Attribute & MOVIE_ATTR_RL_DOUBLE)
     {
         pWork->Rl_buff[1] = (ULONG*)((UCHAR*)pWork->Rl_buff[0] + Movie_tbl[Movie_id].Rl_size);
@@ -488,11 +488,11 @@ ULONG Open_movie(ULONG Movie_id)
     pChannel = &Channel;
     Channel.chan = 1;
     pChannel->file = 1;
-    Param[0] = 0xA8;  // double speed | 2340-byte sectors | filter
+    Param[0] = DslModeSpeed | DslModeSize1 | DslModeSF;
     DsCommand(DslPause, NULL, NULL, -1);
     DsCommand(DslSetmode, Param, NULL, -1);
     DsCommand(DslSetfilter, (UCHAR*)pChannel, NULL, -1);
-    DsRead2(pLoc, 0x1C8);  // stream | speed | RT | SF
+    DsRead2(pLoc, DslModeStream | DslModeSpeed | DslModeRT | DslModeSF);
 
     // wait for the first frame of the stream
     for (Time_out = 0; StGetNext((ULONG**)&pBs_buff, (ULONG**)&pRead_header) != 0;)
@@ -673,18 +673,18 @@ static LONG CdReset2(LONG Mode)
     Time_out = 0;
     if (Mode == 0)
     {
-        Param = 0x90;  // double speed | size0
+        Param = DslModeSpeed | DslModeSize0;
     }
     else
     {
-        Param = 0xA8;  // double speed | 2340-byte sectors | filter
+        Param = DslModeSpeed | DslModeSize1 | DslModeSF;
     }
     // the SetMode command and status read run on entry and after every continue
     for (DsControlB(DslSetmode, &Param, pMovie_result), Status = *pMovie_result;
-         (Status & 0x15) != 0;
+         (Status & (DslStatShellOpen | DslStatSeekError | DslStatError)) != 0;
          DsControlB(DslSetmode, &Param, pMovie_result), Status = *pMovie_result)
     {
-        while (Status & 0x10)  // shell open
+        while (Status & DslStatShellOpen)
         {
             VSync(5);
             DsControlB(DslNop, NULL, pMovie_result);
@@ -696,7 +696,7 @@ static LONG CdReset2(LONG Mode)
             }
         }
         Time_out = 0;
-        if (Status & 2)  // motor on: retry
+        if (Status & DslStatStandby)  // motor on: retry
         {
             continue;
         }
@@ -712,7 +712,7 @@ static LONG CdReset2(LONG Mode)
             {
                 return 0;
             }
-        } while ((Status & 2) == 0);
+        } while ((Status & DslStatStandby) == 0);
     }
 
     VSync(3);

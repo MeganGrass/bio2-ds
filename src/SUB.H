@@ -51,7 +51,7 @@ VOID Memclr(VOID* p, LONG r);
 
 /*
     loads a TIM into VRAM: the image at texture page G.Ctpage and its CLUT, if any, at row
-    0x1E0 + G.Cclut. Advances G.Ctpage by the 64-wide pages covered and G.Cclut by the CLUT
+    480 + G.Cclut. Advances G.Ctpage by the 64-wide pages covered and G.Cclut by the CLUT
     rows
 
     pTim_Adr  TIM data
@@ -157,7 +157,7 @@ VOID Rot_vector_super(SHORT dir, MATRIX* pM, SVECTOR* p, SVECTOR* q);
 VOID Rot_add_matrix(LONG* pPos, SHORT* pDir, MATRIX* pM, SVECTOR* Add_dir);
 
 /*
-    sets Fpos_x and Fpos_z to the point Atd[0].W * 0xB3 / 128 ahead of the enemy's position,
+    sets Fpos_x and Fpos_z to the point Atd[0].W * 179 / 128 ahead of the enemy's position,
     along Cdir_y
 
     pEm       enemy work

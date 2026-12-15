@@ -555,7 +555,7 @@ static VOID Foot_set(ENEMY_WORK* pEm, ULONG Foot_no);
 static ULONG Em2b_add_dm(ULONG Att);
 
 /*
-    cycles the morph weight of part 5 (the chest) between 0 and 0x1000 with eased
+    cycles the morph weight of part 5 (the chest) between 0 and 4096 with eased
     10-step ramps and applies it
 
     pEm  enemy work

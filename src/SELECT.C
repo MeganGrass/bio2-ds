@@ -241,10 +241,10 @@ ULONG Select_dir_L[4][4] =    // [current cursor][model] target L_spl for the tu
 
 SHORT Select_dir_fpos[4][4] =    // [current cursor][model] target Fpos_y
 {
-    { (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180, 0x0 },  // 0 //
-    { 0x0, (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180 },  // 1 //
-    { ANGLE_180, 0x0, (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192) },  // 2 //
-    { (ANGLE_360 - 192), ANGLE_180, 0x0, (ANGLE_270 + ANGLE_45) },  // 3 //
+    { (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180, 0   },  // 0 //
+    { 0,   (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192), ANGLE_180 },  // 1 //
+    { ANGLE_180, 0,   (ANGLE_270 + ANGLE_45), (ANGLE_360 - 192) },  // 2 //
+    { (ANGLE_360 - 192), ANGLE_180, 0,   (ANGLE_270 + ANGLE_45) },  // 3 //
 };
 
 SELECT_NAME_UV Select_name_uv[16] =    // name-label glyph UVs, indexed by Select_name_idx
@@ -483,13 +483,13 @@ VOID Select_pl_hide(ENEMY_WORK* pEm)
 
 VOID Select_view_init(VOID)
 {
-    Select_view.Eye.vx = 0x1446;
-    Select_view.Eye.vy = -0x960;
-    Select_view.Eye.vz = 0x30C;
+    Select_view.Eye.vx = 5190;
+    Select_view.Eye.vy = -2400;
+    Select_view.Eye.vz = 780;
     Select_view.Unk = 0;
     Select_view.Ref.vx = 0;
-    Select_view.Ref.vy = -0x7D0;
-    Select_view.Ref.vz = 0x82;
+    Select_view.Ref.vy = -2000;
+    Select_view.Ref.vz = 130;
 }
 
 VOID Select_sprt_init(VOID)
@@ -585,16 +585,16 @@ VOID Select_pl_tim_load(ENEMY_WORK* pEm, ULONG* pWork)
     OpenTIM((ULONG*)((UCHAR*)pWork + piVar[3]));
     pT = ReadTIM(&tim);
 
-    pT->prect->x = (USHORT)pEm->Tpage * 0x40 - 0x39C;
-    pT->prect->y = 0xE0;
-    pT->prect->w = 0x1C;
-    pT->prect->h = 0x20;
+    pT->prect->x = (USHORT)pEm->Tpage * 64 - 924;
+    pT->prect->y = 224;
+    pT->prect->w = 28;
+    pT->prect->h = 32;
     LoadImage(pT->prect, pT->paddr);
     DrawSync(0);
 
-    pT->crect->x = 0xF0;
-    pT->crect->y = pEm->Clut + 0x1E1;
-    pT->crect->w = 0x10;
+    pT->crect->x = 240;
+    pT->crect->y = pEm->Clut + 481;
+    pT->crect->w = 16;
     LoadImage(pT->crect, pT->caddr);
     DrawSync(0);
 }
@@ -694,18 +694,18 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     register PARTS_W* pRoot;    // root part; part 0x13's pOya_parts points at its Pos_x
 
     pEm->Atd[0].At_w = 0x15E;
-    pEm->Atd[0].Ofs_y = -0x546;
+    pEm->Atd[0].Ofs_y = -1350;
     pEm->Atd[0].At_d = 0x15E;
     pEm->Atd[0].W = 0x15E;
     pEm->Atd[0].D = 0x15E;
     pEm->Atd[0].At_h = 0x546;
     pP = pEm->pSin_parts_ptr;
-    pP[0xF].Pos_x = -0x28;
-    pP[0xF].Pos_y = -0x170;
-    pP[0x10].Pos_x = -0x30;
-    pP[0x10].Pos_y = -0x20;
-    pP[0x11].Pos_x = -0x5B;
-    pP[0x11].Pos_y = 0x61;
+    pP[0xF].Pos_x = -40;
+    pP[0xF].Pos_y = -368;
+    pP[0x10].Pos_x = -48;
+    pP[0x10].Pos_y = -32;
+    pP[0x11].Pos_x = -91;
+    pP[0x11].Pos_y = 97;
     pP[0x12].Pos_x = -1;
     pP[0xF].Pos_z = 0;
     PartsNeck(&pP[0xF])->N_rot_y = 0;
@@ -722,7 +722,7 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     PartsNeck(&pP[0x11])->N_rot_z = 0;
     pP[0x11].Cdir_y = 0;
     pP[0x11].Be_flg |= PARTS_BE_PRESENT | PARTS_BE_KEEP_WORKM;
-    pP[0x12].Pos_y = 0x7F;
+    pP[0x12].Pos_y = 127;
     pP[0x12].Pos_z = 0;
     PartsNeck(&pP[0x12])->N_rot_y = 0;
     PartsNeck(&pP[0x12])->N_rot_z = 0;
@@ -731,10 +731,10 @@ VOID Select_claire_set(ENEMY_WORK* pEm)
     pP[0x13].Be_flg = PARTS_BE_PRESENT;
     pP[0x13].pSuper = (ULONG*)&pEm->pSin_parts_ptr[0xB].Workm;
     pRoot = pEm->pSin_parts_ptr;
-    pP[0x13].Pos_x = 0x40;
-    pP[0x13].Pos_y = 0x3C0;
+    pP[0x13].Pos_x = 64;
+    pP[0x13].Pos_y = 960;
     pP[0x13].Pos_z = 0;
-    pP[0x13].Timer3 = 0xFF;
+    pP[0x13].Timer3 = 255;
     pP[0x13].pOya_parts = (ULONG*)&pRoot->Pos_x;
 }
 
@@ -742,7 +742,7 @@ VOID Select_ada_set(ENEMY_WORK* pEm)
 {
     PARTS_W* pP;    // model parts array
 
-    pEm->Atd[0].Ofs_y = -0x546;
+    pEm->Atd[0].Ofs_y = -1350;
     pP = pEm->pSin_parts_ptr;
     pEm->Atd[0].At_w = 0x15E;
     pEm->Atd[0].At_h = 0x546;
@@ -751,10 +751,10 @@ VOID Select_ada_set(ENEMY_WORK* pEm)
     pEm->Atd[0].D = 0x15E;
 
     pP[0xF].pSuper = (ULONG*)&pP->Workm;
-    pP[0xF].Pos_x = 0x42;
+    pP[0xF].Pos_x = 66;
     pP[0xF].Be_flg = 0;
     pP[0xF].pOya_parts = &pP->Be_flg;
-    pP[0xF].Pos_y = -0x28E;
+    pP[0xF].Pos_y = -654;
     pP[0xF].Pos_z = 0;
     pP[0xF].Cdir_x = 0;
     pP[0xF].Cdir_y = 0;
@@ -777,12 +777,12 @@ VOID Select_pl_set(ENEMY_WORK* pEm, ULONG No)
     pEm->pEnemy_neck = (ULONG*)&pEm->Be_flg;
     pEm->Neck_flg = 0;
 
-    PartsNeck(&pP[8])->Add_dir_y = 0x60;
-    PartsNeck(&pP[8])->Add_dir_z = 0x60;
+    PartsNeck(&pP[8])->Add_dir_y = 96;
+    PartsNeck(&pP[8])->Add_dir_z = 96;
     PartsNeck(&pP[8])->L_rot_y = ANGLE_45;
     PartsNeck(&pP[8])->N_rot_y = 0;
     PartsNeck(&pP[8])->N_rot_z = 0;
-    PartsNeck(&pP[8])->L_rot_z = 0x138;
+    PartsNeck(&pP[8])->L_rot_z = 312;
 
     if (pEm->Id == PLD_01)
     {
@@ -993,7 +993,7 @@ VOID Select_sprt_disp(VOID)
                 pSp->r0 = pSp->g0 = pSp->b0 = pSel->Blink_cnt;
                 pSp->x0 = Select_cur_x[pSel->Cursor_no][k - 8];
                 SetSemiTrans(pSp, 1);
-                SetDrawMode(pDr, 0, 0, GetTPage(1, 1, 0x280, 0x100), NULL);
+                SetDrawMode(pDr, 0, 0, GetTPage(1, 1, 640, 256), NULL);
                 AddPrim(&G.Ot1[G.Cbuf_id][2], pSp);
                 AddPrim(&G.Ot1[G.Cbuf_id][2], pDr);
             }
@@ -1126,7 +1126,7 @@ VOID Select_light_ctrl(ENEMY_WORK* pEm)
     pLt = &Select_wk.Light[pEm->Routine_0];
     Select_light_proc_tbl[pLt->Wait](pEm, (ULONG*)&pLt->Wait);
 
-    pLt->X = (SHORT)pEm->Pos_x + 0x4B0;
+    pLt->X = (SHORT)pEm->Pos_x + 1200;
     pLt->Y = (SHORT)pEm->Pos_y - 1000;
     pLt->Z = (SHORT)pEm->Pos_z;
 
@@ -1205,7 +1205,7 @@ VOID Select_light_init(ENEMY_WORK* pEm)
     pLt->R = 0;
     pLt->G = 0;
     pLt->B = 0;
-    pLt->X = (SHORT)Select_pl_init[pEm->Routine_0].Pos_x + 0x4B0;
+    pLt->X = (SHORT)Select_pl_init[pEm->Routine_0].Pos_x + 1200;
     pLt->Y = (SHORT)Select_pl_init[pEm->Routine_0].Pos_y - 1000;
     pLt->Z = (SHORT)Select_pl_init[pEm->Routine_0].Pos_z;
 }
@@ -1244,7 +1244,7 @@ VOID Select_light_calc(LONG* pPos, ENEMY_WORK* pEm)
     }
 
     Select_light_set(pEm->Routine_0, &vec, col);
-    SetBackColor(0x40, 0x40, 0x40);
+    SetBackColor(64, 64, 64);
 }
 
 VOID Select_light_set(ULONG No, VECTOR* pVec, UCHAR* pCol)
@@ -1540,8 +1540,8 @@ VOID Select_pl_rot(VOID)
             {
                 pEm->L_pl = uVal + 0x40;
             }
-            pEm->Pos_x = (rsin(pEm->L_pl) * 0x8CA) >> 12;
-            pEm->Pos_z = (rcos(pEm->L_pl) * 0x8CA) >> 12;
+            pEm->Pos_x = (rsin(pEm->L_pl) * 2250) >> 12;
+            pEm->Pos_z = (rcos(pEm->L_pl) * 2250) >> 12;
         }
 
         // Cdir_y eases towards Fpos_y
@@ -1570,7 +1570,7 @@ VOID Select_pl_rot(VOID)
                 d = (LONG)pEm->Fpos_y - (LONG)pEm->Cdir_y;
                 if (d < 0)
                 {
-                    d += 0xF;
+                    d += 15;
                 }
                 pEm->Spd_y = (SHORT)(d >> 4);
             }
@@ -1586,9 +1586,9 @@ VOID Select_moji_set(ULONG* pDst, ULONG* pSrc)
 
     pD = (SELECT_MOJI_REC*)pDst;
     pS = (SELECT_MOJI_REC*)pSrc;
-    pD->Word0 = pS->Word0;
-    pD->Word1 = pS->Word1;
-    pD->Word2 = pS->Word2 + ((ULONG)GetClut(0, 0x1EF) << 16);
+    MojiXY(pD) = MojiXY(pS);
+    MojiWH(pD) = MojiWH(pS);
+    MojiUV(pD) = MojiUV(pS) + ((ULONG)GetClut(0, 495) << 16);
     // the fourth word is rebuilt from its four bytes (byte 0 in the low position)
     pDst[3] = pS->Ot + (pS->R << 8) + (pS->G << 16) + (pS->Vis << 24);
 }
@@ -1780,7 +1780,7 @@ last_line:
 
 update_moji:
     Select_moji_update(1);
-    Select_moji_trans(0x8D);
+    Select_moji_trans(141);
 }
 
 VOID Select_moji_clear(VOID)
@@ -1824,18 +1824,18 @@ VOID Select_moji_update(LONG Disp)
         {
             Uv = *pText - 0x20;
             Uv = ((Uv / 32) * 0xA00) | ((Uv % 32) << 3);
-            pRec->Word1 = 0xA0008;
-            pRec->Word2 = Uv + ((ULONG)GetClut(0, 0x1EF) << 16);
+            MojiWH(pRec) = 0xA0008;
+            MojiUV(pRec) = Uv + ((ULONG)GetClut(0, 495) << 16);
             pRec->Vis = (UCHAR)Disp;
         }
         pRec++;
         pText++;
     } while (&pRec->Vis < &pEnd->Vis);
 
-    // record 0 is the blinking cursor: x and y halfwords of Word0, clut halfword of Word2
-    ((USHORT*)&pM->Rec[0].Word2)[1] = 0x7BC0;
-    ((USHORT*)&pM->Rec[0].Word0)[0] = pM->Col * 8 + 0xE;
-    ((USHORT*)&pM->Rec[0].Word0)[1] = pM->Row * 10 + 0xA0;
+    // record 0 is the blinking cursor
+    pM->Rec[0].clut = 0x7BC0;
+    pM->Rec[0].x = pM->Col * 8 + 0xE;
+    pM->Rec[0].y = pM->Row * 10 + 0xA0;
     pM->Blink = (pM->Blink + 1) & 0x1F;
     if (Disp != 0)
     {
@@ -1852,8 +1852,8 @@ VOID Select_moji_trans(LONG Num)
 {
     SELECT_MOJI* pM;        // message window work
     SELECT_MOJI_REC* pR;    // walks the glyph records
-    ULONG* pW;              // walks the record Word0 (x/y) fields
-    ULONG* pEnd;            // end of the record Word0 walk
+    ULONG* pW;              // walks the record x/y words
+    ULONG* pEnd;            // end of the record x/y walk
     SPRT* pSp;              // next SPRT packet to fill
     ULONG ofs;              // byte offset of this draw buffer's packets inside the work
 
@@ -1862,7 +1862,7 @@ VOID Select_moji_trans(LONG Num)
     ofs = G.Cbuf_id * 0xB04 + 0xAB8;
     pSp = (SPRT*)((UCHAR*)pM + ofs);
     pR = &pM->Rec[0];
-    pW = &pM->Rec[0].Word0;
+    pW = &MojiXY(&pM->Rec[0]);
     pEnd = pW + Num * 4;
 
     do
@@ -1872,8 +1872,8 @@ VOID Select_moji_trans(LONG Num)
             *(ULONG*)pSp = 0x04000000;
             *(ULONG*)&pSp->r0 = ((ULONG)pR->R << 24) + 0x64000000 + (ULONG)pR->G + ((ULONG)pR->G << 8) + ((ULONG)pR->G << 16);
             *(ULONG*)&pSp->x0 = *pW;
-            *(ULONG*)&pSp->w = pR->Word1;
-            *(ULONG*)&pSp->u0 = pR->Word2;
+            *(ULONG*)&pSp->w = MojiWH(pR);
+            *(ULONG*)&pSp->u0 = MojiUV(pR);
             AddPrim(&G.Ot1[G.Cbuf_id][pR->Ot], pSp);
             pSp++;
         }

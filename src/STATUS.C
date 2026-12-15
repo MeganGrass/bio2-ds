@@ -48,6 +48,7 @@
 #include "INPUT\PAD_DEF.H"
 #include "PL\PL_ID.H"
 #include "SCE\SCE_FADE.H"
+#include "STAGE\STAGE.H"
 
 UCHAR bk_cut;               // cut saved while the status screen is up, restored by St_exit
 STATUS St;                  // status-screen state
@@ -171,16 +172,16 @@ VOID Status_init(VOID)
     {
         switch (G.SaveData.Player_life)
         {
-        case EX_CHARA_LEON:
+        case EX_PL_LEON:
             tblBase = INIT_ITEM_EX_LEON;
             break;
-        case EX_CHARA_CLAIRE:
+        case EX_PL_CLAIRE:
             tblBase = INIT_ITEM_EX_CLAIRE;
             break;
-        case EX_CHARA_ADA:
+        case EX_PL_ADA:
             tblBase = INIT_ITEM_EX_ADA;
             break;
-        case EX_CHARA_CHRIS:
+        case EX_PL_CHRIS:
             tblBase = INIT_ITEM_EX_CHRIS;
             break;
         }
@@ -211,7 +212,7 @@ VOID Status_init(VOID)
 
     if (SysFlag(SYS_EX_BATTLE))
     {
-        if (G.SaveData.Player_life >= EX_CHARA_ADA)
+        if (G.SaveData.Player_life >= EX_PL_ADA)
         {
             pSt->Equip_item_id = init_item_tbl[tblBase + 2][0];
             pSt->Equip_item_no = 2;
@@ -350,25 +351,25 @@ VOID Status_init_m(VOID)
         switch (G.SaveData.Player_life)
         {
 #ifdef DISC2
-        case EX_CHARA_LEON:
-        case EX_CHARA_ADA:
+        case EX_PL_LEON:
+        case EX_PL_ADA:
             Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
-        case EX_CHARA_CLAIRE:
+        case EX_PL_CLAIRE:
             Cd_read(ST1_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
 #else
-        case EX_CHARA_LEON:
+        case EX_PL_LEON:
             Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
-        case EX_CHARA_CLAIRE:
+        case EX_PL_CLAIRE:
             Cd_read(ST1_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
-        case EX_CHARA_ADA:
+        case EX_PL_ADA:
             Cd_read(ST0_TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST0");
             break;
 #endif
-        case EX_CHARA_CHRIS:
+        case EX_PL_CHRIS:
             Cd_read(ST1__TIM, ST_IMG_BUF, CD_READ_VSYNC, (UCHAR*)"ST1");
             break;
         }
@@ -929,13 +930,13 @@ VOID St_room_set(VOID)
     flag = MAP_FLG_STG1;
     switch (G.SaveData.Stage_no)
     {
-    case 0: break;
-    case 1: flag = MAP_FLG_STG2; break;
-    case 2: flag = MAP_FLG_STG3; break;
-    case 3: flag = MAP_FLG_STG4; break;
-    case 4: flag = MAP_FLG_STG5; break;
-    case 5: flag = MAP_FLG_STG6; break;
-    case 6: flag = MAP_FLG_STG7; break;
+    case STAGE_1: break;
+    case STAGE_2: flag = MAP_FLG_STG2; break;
+    case STAGE_3: flag = MAP_FLG_STG3; break;
+    case STAGE_4: flag = MAP_FLG_STG4; break;
+    case STAGE_5: flag = MAP_FLG_STG5; break;
+    case STAGE_6: flag = MAP_FLG_STG6; break;
+    case STAGE_7: flag = MAP_FLG_STG7; break;
     }
     // Room_no is added before Map_flg's address is formed
     flag += G.SaveData.Room_no;
@@ -1245,10 +1246,10 @@ VOID Pix_trans(register ULONG set_no, register ULONG* data_addr)
 {
     auto RECT rect;                     // VRAM rectangle of the icon cell
 
-    rect.w = 0x14;
-    rect.h = 0x1E;
-    rect.x = (SHORT)(((set_no % 3) * 0x28 - 0x80) >> 1) + 0x2C0;
-    rect.y = (set_no / 3) * 0x1E + 0x100;
+    rect.w = 20;
+    rect.h = 30;
+    rect.x = (SHORT)(((set_no % 3) * 40 - 128) >> 1) + 704;
+    rect.y = (set_no / 3) * 30 + 256;
     LoadImage(&rect, data_addr);
     DrawSync(0);
 }
@@ -1257,16 +1258,16 @@ VOID Pix_trans_pl(register ULONG set_no, register ULONG id, register ULONG* data
 {
     auto RECT rect;                     // VRAM rectangle of the icon cell
 
-    rect.w = 0x14;
-    rect.h = 0x1E;
-    rect.x = (SHORT)(((set_no % 3) * 0x28 - 0x80) >> 1) + 0x200;
-    rect.y = (set_no / 3) * 0x1E + 0x100;
+    rect.w = 20;
+    rect.h = 30;
+    rect.x = (SHORT)(((set_no % 3) * 40 - 128) >> 1) + 512;
+    rect.y = (set_no / 3) * 30 + 256;
     LoadImage(&rect, data_addr);
     DrawSync(0);
     if ((id != ITEM_19) && (id >= ITEM_14 && id <= ITEM_19))
     {
-        rect.x = (SHORT)((((set_no + 1) % 3) * 0x28 - 0x80) >> 1) + 0x200;
-        rect.y = ((set_no + 1) / 3) * 0x1E + 0x100;
+        rect.x = (SHORT)((((set_no + 1) % 3) * 40 - 128) >> 1) + 512;
+        rect.y = ((set_no + 1) / 3) * 30 + 256;
         LoadImage(&rect, data_addr);
         DrawSync(0);
         LoadImage(&rect, data_addr + 0x64C8);
@@ -1278,14 +1279,14 @@ VOID Pix_move(register ULONG base, register ULONG object)
 {
     auto RECT rect;                     // VRAM rectangle of the icon cell
 
-    rect.w = 0x14;
-    rect.h = 0x1E;
-    rect.x = (SHORT)(((base % 3) * 0x28 - 0x80) >> 1) + 0x2C0;
-    rect.y = (base / 3) * 0x1E + 0x100;
+    rect.w = 20;
+    rect.h = 30;
+    rect.x = (SHORT)(((base % 3) * 40 - 128) >> 1) + 704;
+    rect.y = (base / 3) * 30 + 256;
     {
-        ULONG dst_x = (object % 3) * 0x28;   // column offset (0, 40 or 80); VRAM x is 0x2C0 + (dst_x - 128) / 2
+        ULONG dst_x = (object % 3) * 0x28;   // column offset (0, 40 or 80); VRAM x is 704 + (dst_x - 128) / 2
         ULONG dst_y = 0x100 + 0x1E * (object / 3);   // VRAM y of the cell row
-        MoveImage(&rect, 0x2C0 + (dst_x - 0x80 >> 1), dst_y);
+        MoveImage(&rect, 704 + (dst_x - 128 >> 1), dst_y);
     }
     DrawSync(0);
 }
@@ -1298,12 +1299,12 @@ VOID Pix_clear(register ULONG set_no)
 
     auto RECT rect;                     // VRAM rectangle of the icon cell
     rect.x = x;
-    rect.y = 0x100;
-    rect.w = 0x14;
+    rect.y = 256;
+    rect.w = 20;
     dst_x = (set_no % 3) * 0x28;
-    rect.h = 0x1E;
+    rect.h = 30;
     dst_y = 0x100 + 0x1E * (set_no / 3);
-    MoveImage(&rect, 0x2C0 + (dst_x - 0x80 >> 1), dst_y);
+    MoveImage(&rect, 704 + (dst_x - 128 >> 1), dst_y);
     DrawSync(0);
 }
 
@@ -1311,10 +1312,10 @@ VOID St_pltex_operation(register ULONG type)
 {
     auto RECT rect;                     // VRAM rectangle of the player texture region
 
-    rect.x = 0x1C0;
-    rect.y = 0x100;
-    rect.w = 0x40;
-    rect.h = 0x100;
+    rect.x = 448;
+    rect.y = 256;
+    rect.w = 64;
+    rect.h = 256;
     if (type != 0)
     {
         LoadImage(&rect, ST_PLTEX_BUF);

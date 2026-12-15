@@ -54,8 +54,10 @@
 #include "INPUT\PAD_DEF.H"
 #include "MSG\MSG_PRINT.H"
 #include "OVL\TASK_NO.H"
+#include "ROOM\ROOM.H"
 #include "SCE\SCE_FADE.H"
 #include "PL\PL_ID.H"
+#include "STAGE\STAGE.H"
 
 // last printed digit of the count-up timer (SYS_4TH_SURVIVOR), indexed by Col % 9
 static SCHAR Timer_col_tbl[9] =
@@ -228,7 +230,7 @@ VOID Game_loop(VOID)
             G.System_flg &= ~SYS_CURTAIN_OFF;
             G.Stop_flg |= (STOP_MASK & ~STOP_ESP);
             FadeSet(0, FADE_BLEND_SUB, -6144, FADE_MASK_RGB, 1);
-            if (SysFlag(SYS_4TH_SURVIVOR) && *(ULONG*)&pG->SaveData.Stage_no == 0x1C0000)
+            if (SysFlag(SYS_4TH_SURVIVOR) && *(ULONG*)&pG->SaveData.Stage_no == GetStageRoom(STAGE_1, ROOM_11C))
             {
                 if (Time_cnt == 0)
                 {
@@ -286,7 +288,7 @@ VOID Game_loop(VOID)
                 {
                     goto col_reset;
                 }
-                if (!Game.Doordemo_flg && Fade_status(0) && *(ULONG*)&pG->SaveData.Stage_no != 0x1C0000)
+                if (!Game.Doordemo_flg && Fade_status(0) && *(ULONG*)&pG->SaveData.Stage_no != GetStageRoom(STAGE_1, ROOM_11C))
                 {
                     Col = ++Time_cnt;
                 }
@@ -312,7 +314,7 @@ VOID Game_loop(VOID)
             }
             if (pG->SaveData.Count_down_timer < 0)
             {
-                if (!Game.Doordemo_flg && Fade_status(0) && !Task_status(TASK_SUB))
+                if (!Game.Doordemo_flg && Fade_status(0) && Task_status(TASK_SUB) == TCB_FREE)
                 {
                     G.Status_flg &= ~STAT_TIMER;
                     Time_cnt = 0;
@@ -342,7 +344,7 @@ VOID Game_loop(VOID)
             Cut_check(0);
         }
         Sce_scheduler();
-        if (!Task_status(TASK_SUB))
+        if (Task_status(TASK_SUB) == TCB_FREE)
         {
             if (pG->SaveData.Cut_no == pG->Next_cut_no && Main.Bg_chg_flg == BG_CHG_NONE && !Game.Doordemo_flg && !StatFlag(STAT_PL_BUSY) && !StopFlag(STOP_PAD) && !pG->Player.Damage_cnt && !SysFlag(SYS_GAME_OVER | SYS_MOVIE))
             {
@@ -410,7 +412,7 @@ VOID Game_loop(VOID)
                 Set_front_pos(pEm);
                 V.vx = pG->Player.Fpos_x;
                 V.vz = pG->Player.Fpos_z;
-                pG->Player.Sca_info |= Sca_ck_hit(&V, 0x1C2, 1 << pG->Player.nFloor, SCA_PL) << PL_SCA_FRONT_SHIFT;
+                pG->Player.Sca_info |= Sca_ck_hit(&V, 450, 1 << pG->Player.nFloor, SCA_PL) << PL_SCA_FRONT_SHIFT;
             }
         }
         Om_move();
@@ -421,7 +423,7 @@ VOID Game_loop(VOID)
         }
         ResetSpadStack();
     ev_check:
-        if (SysFlag(SYS_GAME_OVER) && !Task_status(TASK_SUB) && Main.Bg_chg_flg == BG_CHG_NONE && G.SaveData.Cut_no == G.Next_cut_no)
+        if (SysFlag(SYS_GAME_OVER) && Task_status(TASK_SUB) == TCB_FREE && Main.Bg_chg_flg == BG_CHG_NONE && G.SaveData.Cut_no == G.Next_cut_no)
         {
             Task_lexecute(TASK_SUB, TASK_DIEDEMO);
             G.System_flg &= ~SYS_GAME_OVER;
@@ -585,7 +587,7 @@ VOID Set_door(VOID)
     G.Player.nFloor = G.pSce_aot_on->Next_nfloor;
     G.Player.Ground = -(G.Player.nFloor * 1800);
     G.SaveData.Cut_no = G.Next_cut_no = G.pSce_aot_on->Next_cut;
-    G.SaveData.Room_no_old = G.SaveData.Room_no + (G.SaveData.Stage_no + 1) * 256;
+    G.SaveData.Room_no_old = GetRoom(G.SaveData.Stage_no, G.SaveData.Room_no);
     G.SaveData.Room_no = G.pSce_aot_on->Next_room;
     if (G.SaveData.Stage_no != G.pSce_aot_on->Next_stage % 9)
     {
@@ -621,14 +623,14 @@ VOID Gun_light_set(VOID)
     SVECTOR* pV;            // rotated light offset, kept in EspOfs
 
     pLight = G.pRoom->pLight + G.SaveData.Cut_no;
-    Memcpy(Game.Plight_bak, pLight, 0x28);
+    Memcpy(Game.Plight_bak, pLight, 40);
     pLight->Mode[2] = 0;
     pLight->L[2] = 1;
     pV = EspOfs;
-    pV->vx = 0x4B0;
+    pV->vx = 1200;
     EspOfs->vz = 0;
     Rot_vector(G.Player.Cdir_y, pV, pV);
-    Game.Plight_pos.vy = -0x960;
+    Game.Plight_pos.vy = -2400;
     Game.Plight_col[0] = 0xFF;
     Game.Plight_col[1] = 0xE6;
     Game.Plight_col[2] = 0xA0;
@@ -678,7 +680,7 @@ VOID Gun_light_set(VOID)
 
 VOID Gun_light_reset(VOID)
 {
-    Memcpy(&G.pRoom->pLight[G.SaveData.Cut_no], Game.Plight_bak, 0x28);
+    Memcpy(&G.pRoom->pLight[G.SaveData.Cut_no], Game.Plight_bak, 40);
     if (Game.Plight_cnt >= 2)
     {
         Game.Plight_flg = 0;

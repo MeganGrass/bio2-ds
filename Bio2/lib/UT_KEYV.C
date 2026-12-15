@@ -31,7 +31,7 @@ short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
         _snd_ev_flag = 0;
         return -1;
     }
-    _svm_cur.seq_sep_no = 0x21;
+    _svm_cur.seq_sep_no = 33;
     _svm_cur.note = note;
     _svm_cur.fine = fine;
     _svm_cur.tone = tone;
@@ -69,7 +69,7 @@ short SsUtKeyOnV(short voice, short vabId, short prog, short tone, short note,
         return -1;
     }
     _svm_cur.voice = voice;
-    _svm_voice[voice].unke = 0x21;
+    _svm_voice[voice].unke = 33;
     _svm_voice[voice].vabId = vabId;
     _svm_voice[voice].unk10 = _svm_cur.field_7_fake_program;
     _svm_voice[voice].prog = prog;

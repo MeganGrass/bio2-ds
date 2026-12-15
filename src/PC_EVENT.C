@@ -107,8 +107,7 @@ VOID Computer200(VOID)
 
         case E1_A1:
             pM2 = ComputerMessage(MES_A00);
-            // the trailing \0 bytes pad each string to a multiple of 4 bytes
-            Cprint(1, (UCHAR*)"DOOR LOCK SERVICE]------------------------------\0\0\0", &Mend);
+            Cprint(1, (UCHAR*)"DOOR LOCK SERVICE]------------------------------", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E1_A3;
@@ -130,7 +129,7 @@ VOID Computer200(VOID)
             }
             pM1 = ComputerMessage(MES_A20);
             pM2 = ComputerMessage(MES_A21);
-            Cprint(1, (UCHAR*)"Hall side doors:      |2LOCKED|0]\0\0", &Mend);
+            Cprint(1, (UCHAR*)"Hall side doors:      |2LOCKED|0]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E1_A8;
@@ -140,7 +139,7 @@ VOID Computer200(VOID)
         case E1_A8:
             pM1 = ComputerMessage(MES_CARD00);
             pM2 = ComputerMessage(MES_CARD01);
-            Cprint(1, (UCHAR*)"]The doors can be unlocked]by a |2CARD KEY|0.]\0", &Mend);
+            Cprint(1, (UCHAR*)"]The doors can be unlocked]by a |2CARD KEY|0.]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 if (Flg_ck(G.SaveData.Common_flg, COMMON_FLG_70) != 0)
@@ -201,7 +200,7 @@ VOID Computer200(VOID)
 
         case E1_A11:
             pM2 = ComputerMessage(MES_CARD10);
-            Cprint(1, (UCHAR*)"]Checking up ID CARD[025.[025.[025.[025.\0\0\0", &Mend);
+            Cprint(1, (UCHAR*)"]Checking up ID CARD[025.[025.[025.[025.", &Mend);
             if (Mend != 0)
             {
                 G.Up_eve_rtn = E1_A12;
@@ -292,7 +291,7 @@ VOID Computer200(VOID)
             if (Flg_ret != 0)
             {
                 Console_clr();
-                G.Up_key_rtn = 2;
+                G.Up_key_rtn = WFRAME_KEY_CLOSE;
                 G.Up_eve_rtn = E1_EXIT;
             }
             break;
@@ -402,8 +401,7 @@ VOID Computer613(VOID)
             // fall through
 
         case E2_SET_UP:
-            // the trailing \0 bytes pad each string to a multiple of 4 bytes
-            Cprint(1, (UCHAR*)"UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]\0", &Mend);
+            Cprint(1, (UCHAR*)"UMBRELLA \"RODEM\" SYSTEM]                      Ver 5.0]", &Mend);
             if (Mend != 0)
             {
                 G.Up_eve_rtn = E2_SET_UP2;
@@ -417,7 +415,7 @@ VOID Computer613(VOID)
             M1 = 2;
             M2 = 3;
 #endif
-            Cprint(1, (UCHAR*)"Culture Experiment Room Staff Registry.]]\0\0", &Mend);
+            Cprint(1, (UCHAR*)"Culture Experiment Room Staff Registry.]]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E2_SET_UP3;
@@ -431,7 +429,7 @@ VOID Computer613(VOID)
             M1 = 2;
             M2 = 3;
 #endif
-            Cprint(1, (UCHAR*)"Accessing[020.[020.[020.[020.[020.]]\0\0\0", &Mend);
+            Cprint(1, (UCHAR*)"Accessing[020.[020.[020.[020.[020.]]", &Mend);
             if (Mend != 0)
             {
                 G.Up_eve_rtn = E2_INPUT1;
@@ -449,7 +447,7 @@ VOID Computer613(VOID)
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E2_INPUT2;
-                G.Up_key_rtn = 1;
+                G.Up_key_rtn = WFRAME_KEY_OPEN;
             }
             break;
 
@@ -457,8 +455,8 @@ VOID Computer613(VOID)
             Key_ret = Keyboard_Input(8, 0);
             if (Key_ret != 0)
             {
-                G.Up_key_rtn = 2;
-                if (strcmp((CHAR*)pCom->In_buf, "GUEST\0\0") == 0)
+                G.Up_key_rtn = WFRAME_KEY_CLOSE;
+                if (strcmp((CHAR*)pCom->In_buf, "GUEST") == 0)
                 {
                     G.Up_eve_rtn = E2_GUEST;
                     Console_clr();
@@ -477,7 +475,7 @@ VOID Computer613(VOID)
             M1 = 6;
             M2 = 7;
 #endif
-            Cprint(1, (UCHAR*)"|1This name is not in the]researcher data base.|0]\0", &Mend);
+            Cprint(1, (UCHAR*)"|1This name is not in the]researcher data base.|0]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E2_INPUT1;
@@ -491,7 +489,7 @@ VOID Computer613(VOID)
             M1 = 10;
             M2 = 11;
 #endif
-            Cprint(1, (UCHAR*)"Register your fingerprint.\0", &Mend);
+            Cprint(1, (UCHAR*)"Register your fingerprint.", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Status_flg |= STAT_GUEST_REG;
@@ -506,7 +504,7 @@ VOID Computer613(VOID)
 #elif defined(LOCALE_IT_IT) || defined(LOCALE_DE_DE) || defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
             M2 = 13;
 #endif
-            Cprint(1, (UCHAR*)"Please wait[025.[025.[025.[025.[025.]\0\0", &Mend);
+            Cprint(1, (UCHAR*)"Please wait[025.[025.[025.[025.[025.]", &Mend);
             if (Mend != 0)
             {
                 G.Up_eve_rtn = E2_ENTRY_END2;
@@ -520,7 +518,7 @@ VOID Computer613(VOID)
             M1 = 14;
             M2 = 15;
 #endif
-            Cprint(1, (UCHAR*)"Registration complete.]]\0\0\0", &Mend);
+            Cprint(1, (UCHAR*)"Registration complete.]]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Up_eve_rtn = E2_ENTRY_END3;
@@ -535,7 +533,7 @@ VOID Computer613(VOID)
             M1 = 16;
             M2 = 17;
 #endif
-            Cprint(1, (UCHAR*)"Guest registration is valid]for 24 hours.]\0", &Mend);
+            Cprint(1, (UCHAR*)"Guest registration is valid]for 24 hours.]", &Mend);
             if ((Mend & Kend) != 0)
             {
                 G.Status_flg &= ~STAT_GUEST_REG;
@@ -619,7 +617,7 @@ VOID Computer_init(ULONG Cut_no, ULONG Open_flg)
     if (Open_flg != 0)
     {
         SoundEffect(SE_BANK_ROOM, 0x06, SE_2D, NULL);
-        G.Up_wnd_rtn = 0;
+        G.Up_wnd_rtn = WFRAME_GROW;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {
             Sprite_Trans(0x16C);
@@ -636,7 +634,7 @@ VOID Computer_exit(ULONG Close_flg)
     if (Close_flg != 0)
     {
         SoundEffect(SE_BANK_ROOM, 0x07, SE_2D, NULL);
-        G.Up_wnd_rtn = 1;
+        G.Up_wnd_rtn = WFRAME_SHRINK;
         while (Wframe_move(0xC, 10, 0xFC, 0x8B) != 0)
         {
             Task_sleep(1);

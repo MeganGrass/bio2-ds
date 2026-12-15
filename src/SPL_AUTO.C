@@ -724,8 +724,8 @@ static VOID Aida_mv01_br(register ENEMY_WORK* pEm)
             SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
             rnd_a = Rnd();
             rnd_b = Rnd();
-            SplFree(pEm)->Sake_timer = 0x1E;
-            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+            SplFree(pEm)->Sake_timer = 30;
+            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
             SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
             return;
         }
@@ -748,7 +748,7 @@ turn_ck:
 timer_ck:
     if (SplFree(pEm)->Sake_timer != 0)
     {
-        Goto01(pEm, SplFree(pEm)->Sake_dir, 0x28);
+        Goto01(pEm, SplFree(pEm)->Sake_dir, 40);
         s_work = SplFree(pEm)->Sake_timer - 1;
         SplFree(pEm)->Sake_timer = s_work;
         if (s_work != 0)
@@ -812,8 +812,8 @@ static VOID Aida_mv01_br_1(register ENEMY_WORK* pEm)
             SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
             rnd_a = Rnd();
             rnd_b = Rnd();
-            SplFree(pEm)->Sake_timer = 0x1E;
-            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+            SplFree(pEm)->Sake_timer = 30;
+            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
             SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
             return;
         }
@@ -836,7 +836,7 @@ turn_ck:
 timer_ck:
     if (SplFree(pEm)->Sake_timer != 0)
     {
-        Goto01(pEm, SplFree(pEm)->Sake_dir, 0x28);
+        Goto01(pEm, SplFree(pEm)->Sake_dir, 40);
         s_work = SplFree(pEm)->Sake_timer - 1;
         SplFree(pEm)->Sake_timer = s_work;
         if (s_work != 0)
@@ -863,7 +863,7 @@ dist_ck:
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_BACK, RNO_INIT);
         return;
     }
-    Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x28);
+    Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 40);
     Oma_Spl_updown_ck(pEm);
 }
 
@@ -878,8 +878,8 @@ static VOID Aida_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
     case RNO_INIT:
         m_work = Mot[pEm->D_life_u];
         pEm->Routine_2 = PL_MV_LOOP;
-        pEm->Timer0 = 0x3C;
-        pEm->Timer1 = 0x3C;
+        pEm->Timer0 = 60;
+        pEm->Timer1 = 60;
         SetMove(pEm, m_work, 0, PL_HOKAN_NORMAL);
         // fall through
     case PL_MV_LOOP:
@@ -898,7 +898,7 @@ static VOID Aida_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
         }
         else
         {
-            pEm->Timer0 = 0x3C;
+            pEm->Timer0 = 60;
         }
         if (pEm->L_pl < 0x5DC)
         {
@@ -909,7 +909,7 @@ static VOID Aida_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
         }
         else
         {
-            pEm->Timer1 = 0x3C;
+            pEm->Timer1 = 60;
         }
         break;
     }
@@ -938,8 +938,8 @@ static VOID Aida_mv02_br(register ENEMY_WORK* pEm)
             SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
             rnd_a = Rnd();
             rnd_b = Rnd();
-            SplFree(pEm)->Sake_timer = 0x0F;
-            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+            SplFree(pEm)->Sake_timer = 15;
+            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
             SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
             return;
         }
@@ -962,7 +962,7 @@ turn_ck:
 timer_ck:
     if (SplFree(pEm)->Sake_timer != 0)
     {
-        Goto01(pEm, SplFree(pEm)->Sake_dir, 0x50);
+        Goto01(pEm, SplFree(pEm)->Sake_dir, 80);
         s_work = SplFree(pEm)->Sake_timer - 1;
         SplFree(pEm)->Sake_timer = s_work;
         if (s_work != 0)
@@ -1003,8 +1003,8 @@ static VOID Aida_mv02_br_1(register ENEMY_WORK* pEm)
             SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
             rnd_a = Rnd();
             rnd_b = Rnd();
-            SplFree(pEm)->Sake_timer = 0x0F;
-            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+            SplFree(pEm)->Sake_timer = 15;
+            s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
             SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
             return;
         }
@@ -1027,7 +1027,7 @@ turn_ck:
 timer_ck:
     if (SplFree(pEm)->Sake_timer != 0)
     {
-        Goto01(pEm, SplFree(pEm)->Sake_dir, 0x50);
+        Goto01(pEm, SplFree(pEm)->Sake_dir, 80);
         s_work = SplFree(pEm)->Sake_timer - 1;
         SplFree(pEm)->Sake_timer = s_work;
         if (s_work != 0)
@@ -1043,7 +1043,7 @@ dist_ck:
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_WALK, RNO_INIT);
         return;
     }
-    Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x38);
+    Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 56);
     Oma_Spl_updown_ck(pEm);
 }
 
@@ -1087,9 +1087,9 @@ static VOID Aida_mv03_br(register ENEMY_WORK* pEm)
 {
     if (pEm->Routine_2 == RNO_INIT)
     {
-        if ((pEm->Timer1 = Goto00_ck((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 1) * 0x60) == 0)
+        if ((pEm->Timer1 = Goto00_ck((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 1) * 96) == 0)
         {
-            pEm->Timer1 = 0x60;
+            pEm->Timer1 = 96;
         }
         pEm->Timer2 = 0;
     }
@@ -1119,9 +1119,9 @@ static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
         SetMove(pEm, mv_no, 0, PL_HOKAN_NORMAL);
         if ((pEm->Timer1 = Goto00_ck((ENEMY_WORK*)&G.Player, pEm->Pos_x, pEm->Pos_z, 1) << 7) == 0)
         {
-            pEm->Timer1 = 0x80;
+            pEm->Timer1 = 128;
         }
-        pEm->Timer0 = 0x3C;
+        pEm->Timer0 = 60;
         // fall through
     case PL_MV_LOOP:
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
@@ -1142,13 +1142,13 @@ static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULO
 
 static VOID Aida_mv04_br(register ENEMY_WORK* pEm)
 {
-    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x50) == 0)
+    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 80) == 0)
     {
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
     }
     else
     {
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x50);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 80);
     }
 }
 
@@ -1227,7 +1227,7 @@ static VOID Aida_mv05_w1_t0(register ENEMY_WORK* pEm, register ULONG Kan, regist
         pTarget = (ENEMY_WORK*)pEm->pEnemy_ptr;
         if (pTarget != pEm)
         {
-            Goto00(pEm, pTarget->Pos_x, pTarget->Pos_z, 0xD8);
+            Goto00(pEm, pTarget->Pos_x, pTarget->Pos_z, 216);
         }
         joint_res = JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         pEm->Routine_3 = pEm->Routine_3 + (CHAR)joint_res;
@@ -1271,7 +1271,7 @@ static VOID Aida_em10_at05(register ENEMY_WORK* pEm)
             }
 timer3_reset:
             *(USHORT*)&pEm->Routine_2 = SetActorSubState(PL_AIM_FIRE, RNO_INIT);
-            pEm->Timer3 = 0x0D;
+            pEm->Timer3 = 13;
             return;
         }
         if ((pTarget->Life >= 0) && ((pTarget->Type & EM_TYPE_LOW_PRIO_FLG) == 0))
@@ -1314,7 +1314,7 @@ static VOID Aida_mv05_w1_t1(register ENEMY_WORK* pEm, register ULONG Kan, regist
     {
         pEm->Routine_3 = PL_AIM_RUN;
         move_no = MOVE_WORD(Gun_taiki_mot[mot_idx], 0, PL_HOKAN_NORMAL);
-        pEm->Timer0 = 0x1E;
+        pEm->Timer0 = 30;
         SET_MOVE_WORD(pEm, move_no);
     }
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
@@ -1365,8 +1365,8 @@ static VOID Aida_mv05_w1_t2(register ENEMY_WORK* pEm, register ULONG Kan, regist
         }
         // pmat is loaded before the Sv stores
         pmat = &pEm->pSin_parts_ptr[0xB].Workm;
-        Sv.vx = 0x8A;
-        Sv.vy = 0x267;
+        Sv.vx = 138;
+        Sv.vy = 615;
         Sv.vz = 8;
         EspCall(0x03, 2, 1, 0xE00, 0, pmat, &Sv);
         Esp[EspCall(0x01, 0, 0, 0xE00, 0, pmat, &Sv)].Padd0 = 1;
@@ -1443,8 +1443,8 @@ static VOID Aida_mv05_w1_t5(register ENEMY_WORK* pEm)
             register ENEMY_WORK* pTa;
 
             pTa = (ENEMY_WORK*)pEm->pEnemy_ptr;
-            Goto00(pEm, pTa->Pos_x, pTa->Pos_z, 0xD8);
-            if (Goto00_ck(pEm, pTa->Pos_x, pTa->Pos_z, 0x10) == 0)
+            Goto00(pEm, pTa->Pos_x, pTa->Pos_z, 216);
+            if (Goto00_ck(pEm, pTa->Pos_x, pTa->Pos_z, 16) == 0)
             {
                 *(USHORT*)&pEm->Routine_2 = SetActorSubState(PL_AIM_READY, RNO_INIT);
             }
@@ -1511,12 +1511,12 @@ VOID Aida_mv07(register ENEMY_WORK* pEm)
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
         // fall through
     case PL_MV07_APPROACH:
-        Goto01(pEm, pEm->Timer0, 0x50);
-        goto_res = Goto01_ck(pEm, pEm->Timer0, 0x28);
+        Goto01(pEm, pEm->Timer0, 80);
+        goto_res = Goto01_ck(pEm, pEm->Timer0, 40);
         if (goto_res == 0)
         {
             pEm->Routine_2 = PL_MV07_ENTER;
-            Goto01(pEm, pEm->Timer0, 0x50);
+            Goto01(pEm, pEm->Timer0, 80);
         }
         JointMove(pEm, (ULONG)pEm->pSub0_kan_t_ptr, (ULONG)pEm->pSub0_seq_t_ptr, JOINT_FWD, 0x200);
         break;
@@ -1606,7 +1606,7 @@ VOID Aida_mv08(register ENEMY_WORK* pEm)
         pEm->Hokan_flg = PL_HOKAN_NORMAL;
         pEm->Move_cnt = 0;
         SetMove(pEm, PL_WMOT_WALK, 0, PL_HOKAN_NORMAL);
-        pEm->Spd_x = 0x32;
+        pEm->Spd_x = 50;
         pEm->Cdir_y = (SHORT)*(USHORT*)&SplClimbDir(pEm);
         pEm->Be_flg |= EM_BE_FALLING;
         // fall through
@@ -1650,8 +1650,8 @@ VOID Aida_mv08(register ENEMY_WORK* pEm)
                     pEm->Spd_x = Up_add_Spl_tbl[pEm->Id - EMD_40];
                 }
                 Add_speedXZ(pEm, 0);
-                pEm->Pos_y -= 0x708;
-                pEm->Ground -= 0x708;
+                pEm->Pos_y -= 1800;
+                pEm->Ground -= 1800;
                 pEm->nFloor++;
                 pEm->Old_x = pEm->Sca_old_x = (SHORT)pEm->Pos_x;
                 pEm->Old_z = pEm->Sca_old_z = (SHORT)pEm->Pos_z;
@@ -1676,8 +1676,8 @@ VOID Aida_mv08(register ENEMY_WORK* pEm)
                     pEm->Spd_x = Up_add_Spl_tbl[pEm->Id - EMD_40];
                 }
                 Add_speedXZ(pEm, 0);
-                pEm->Pos_y -= 0x708;
-                pEm->Ground -= 0x708;
+                pEm->Pos_y -= 1800;
+                pEm->Ground -= 1800;
                 pEm->nFloor++;
                 pEm->Old_x = pEm->Sca_old_x = (SHORT)pEm->Pos_x;
                 pEm->Old_z = pEm->Sca_old_z = (SHORT)pEm->Pos_z;
@@ -1779,7 +1779,7 @@ VOID Aida_mv09(register ENEMY_WORK* pEm)
         }
         pEm->Spd_z = 0;
         Add_speedXZ(pEm, 0);
-        pEm->Pos_y += 0x226;
+        pEm->Pos_y += 550;
         pEm->nFloor -= 1;
         pEm->Old_x = pEm->Sca_old_x = pEm->Pos_x;
         pEm->Old_z = pEm->Sca_old_z = pEm->Pos_z;
@@ -1789,7 +1789,7 @@ VOID Aida_mv09(register ENEMY_WORK* pEm)
     case PL_MV09_FALL:
         tick = pEm->Timer0;
         pEm->Timer0 = tick + 1;
-        pEm->Pos_y = pEm->Pos_y + tick * 0x1E;
+        pEm->Pos_y = pEm->Pos_y + tick * 30;
         pEm->Ground = Sca_get_ground((VECTOR*)&pEm->Pos_x, 400, SCA_PL, SCA_GROUND_MAP);
         pEm->nFloor = (CHAR)(pEm->Pos_y / -0x708);
         pEm->Old_x = pEm->Sca_old_x = pEm->Pos_x;
@@ -1857,13 +1857,13 @@ static VOID Aida_mv0a(register ENEMY_WORK* pEm)
 {
     register SHORT* pCdir = &G.Player.Cdir_y;    // pointer kept for code generation
 
-    if (Goto01_ck(pEm, *pCdir, 0x50) == 0)
+    if (Goto01_ck(pEm, *pCdir, 80) == 0)
     {
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
     }
     else
     {
-        Goto01(pEm, *pCdir, 0xA0);
+        Goto01(pEm, *pCdir, 160);
     }
 }
 
@@ -1872,13 +1872,13 @@ static VOID Aida_mv0b_br(register ENEMY_WORK* pEm)
     LONG goto_res;    // 0 once the heading is within the step
 
     // Cdir_y + 0x800 is passed unnarrowed, so Goto01_ck goes through a function-pointer cast with LONG arguments
-    goto_res = ((LONG (*)(ENEMY_WORK*, LONG, LONG))Goto01_ck)(pEm, G.Player.Cdir_y + ANGLE_180, 0x50);
+    goto_res = ((LONG (*)(ENEMY_WORK*, LONG, LONG))Goto01_ck)(pEm, G.Player.Cdir_y + ANGLE_180, 80);
     if (goto_res == 0)
     {
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
         return;
     }
-    Goto01(pEm, G.Player.Cdir_y + ANGLE_180, 0xA0);
+    Goto01(pEm, G.Player.Cdir_y + ANGLE_180, 160);
 }
 
 static VOID Aida_mv0b_nop(VOID)
@@ -1895,7 +1895,7 @@ static VOID Aida_mv0b_br_1(register ENEMY_WORK* pEm)
     em_l0 = Em_l[0];
     if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Timer0 = 0x3C;
+        pEm->Timer0 = 60;
     }
     if (pEm->Timer0 != 0)
     {
@@ -1922,11 +1922,11 @@ static VOID Aida_mv0b_br_1(register ENEMY_WORK* pEm)
         }
         if ((em_l0 < 0x5DC) && ((pEm->Sca_info & SCA_HIT_SOLID) == 0))
         {
-            Goto00(pEm, pNear0->Pos_x, pEm->Pos_z, 0x30);
+            Goto00(pEm, pNear0->Pos_x, pEm->Pos_z, 48);
         }
         else
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -0x30);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -48);
         }
     }
 }
@@ -1937,7 +1937,7 @@ static VOID Aida_mv0b(register ENEMY_WORK* pEm)
 
     if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Timer0 = 0x3C;
+        pEm->Timer0 = 60;
     }
     if (pEm->Timer0 != 0)
     {
@@ -1962,7 +1962,7 @@ static VOID Aida_mv0b(register ENEMY_WORK* pEm)
         {
             SplRoutine(pEm, PL_R0_MOVE, SPL_R1_FACE_GOAL, RNO_INIT);
         }
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -0x30);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -48);
     }
 }
 
@@ -1970,14 +1970,14 @@ static VOID Aida_mv0c_br(register ENEMY_WORK* pEm)
 {
     LONG goto_res;    // 0 once the heading is within the step
 
-    goto_res = Goto00_ck(pEm, SplFree(pEm)->Dest_x, SplFree(pEm)->Dest_z, 0x50);
+    goto_res = Goto00_ck(pEm, SplFree(pEm)->Dest_x, SplFree(pEm)->Dest_z, 80);
     if (goto_res == 0)
     {
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_WALK, RNO_INIT);
     }
     else
     {
-        Goto00(pEm, SplFree(pEm)->Dest_x, SplFree(pEm)->Dest_z, 0xA0);
+        Goto00(pEm, SplFree(pEm)->Dest_x, SplFree(pEm)->Dest_z, 160);
     }
 }
 
@@ -2343,14 +2343,14 @@ static VOID Sherry_mv01_br(register ENEMY_WORK* pEm)
                 SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
                 rnd_a = Rnd();
                 rnd_b = Rnd();
-                SplFree(pEm)->Sake_timer = 0x0F;
-                s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+                SplFree(pEm)->Sake_timer = 15;
+                s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
                 SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
                 if ((pTa != NULL) && (L < 3000))
                 {
                     s_work = Direction_ck(pEm->Pos_x, pEm->Pos_z, pTa->Pos_x, pTa->Pos_z);
                     SplFree(pEm)->Sake_dir = s_work;
-                    SplFree(pEm)->Sake_timer = 0x1E;
+                    SplFree(pEm)->Sake_timer = 30;
                 }
                 SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_RUN, RNO_INIT);
                 return;
@@ -2412,7 +2412,7 @@ static VOID Sherry_mv01_br(register ENEMY_WORK* pEm)
     }
     if (pTa != NULL)
     {
-        if ((L < 0x5DC) && (Goto00_ck(pEm, pTa->Pos_x, pTa->Pos_z, 0x4B0) == 0) && ((pEm->Sca_info & SCA_HIT_SOLID) == 0))
+        if ((L < 0x5DC) && (Goto00_ck(pEm, pTa->Pos_x, pTa->Pos_z, 1200) == 0) && ((pEm->Sca_info & SCA_HIT_SOLID) == 0))
         {
             Goto00(pEm, pTa->Pos_x, pTa->Pos_z, -40);
         }
@@ -2449,14 +2449,14 @@ static VOID Sherry_mv02_br(register ENEMY_WORK* pEm)
                 SplFree(pEm)->Move_flg = SplFree(pEm)->Move_flg | SPL_FLG_AVOID_TURN;
                 rnd_a = Rnd();
                 rnd_b = Rnd();
-                SplFree(pEm)->Sake_timer = 0x0F;
-                s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 0x100 - (ANGLE_180 + 128);
+                SplFree(pEm)->Sake_timer = 15;
+                s_work = ((rnd_a >> (rnd_b & 3)) & 1) * 256 - (ANGLE_180 + 128);
                 SplFree(pEm)->Sake_dir = pEm->Cdir_y - s_work;
                 if ((pNear0 != NULL) && (em_l0 < 3000))
                 {
                     s_work = Direction_ck(pEm->Pos_x, pEm->Pos_z, pNear0->Pos_x, pNear0->Pos_z);
                     SplFree(pEm)->Sake_dir = s_work;
-                    SplFree(pEm)->Sake_timer = 0x1E;
+                    SplFree(pEm)->Sake_timer = 30;
                 }
                 SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_RUN, RNO_INIT);
                 return;
@@ -2474,7 +2474,7 @@ static VOID Sherry_mv02_br(register ENEMY_WORK* pEm)
     {
         if (SplFree(pEm)->Sake_timer != 0)
         {
-            Goto01(pEm, SplFree(pEm)->Sake_dir, 0x50);
+            Goto01(pEm, SplFree(pEm)->Sake_dir, 80);
             if (--SplFree(pEm)->Sake_timer != 0)
             {
                 return;
@@ -2492,7 +2492,7 @@ static VOID Sherry_mv02_br(register ENEMY_WORK* pEm)
                 SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
                 return;
             }
-            Goto00(pEm, pNear0->Pos_x, pNear0->Pos_z, -0x38);
+            Goto00(pEm, pNear0->Pos_x, pNear0->Pos_z, -56);
         }
         if (SplFree(pEm)->Dest_ll < 3000)
         {
@@ -2571,13 +2571,13 @@ static VOID Sherry_mv06(register ENEMY_WORK* pEm)
 {
     register SHORT* pDir = &G.Player.Cdir_y;    // pointer kept for code generation
 
-    if (Goto01_ck(pEm, *pDir, 0x50) == 0)
+    if (Goto01_ck(pEm, *pDir, 80) == 0)
     {
         SplRoutine(pEm, PL_R0_MOVE, PL_R1_MV_STAND, RNO_INIT);
     }
     else
     {
-        Goto01(pEm, *pDir, 0xA0);
+        Goto01(pEm, *pDir, 160);
     }
 }
 
@@ -2591,7 +2591,7 @@ static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm)
     em_l0 = Em_l[0];
     if (pEm->Routine_2 == RNO_INIT)
     {
-        pEm->Timer0 = 0x32;
+        pEm->Timer0 = 50;
     }
     if (pEm->Timer0 != 0)
     {
@@ -2614,11 +2614,11 @@ static VOID Sherry_mv0b_br(register ENEMY_WORK* pEm)
         }
         if ((em_l0 < 0x5DC) && ((pEm->Sca_info & SCA_HIT_SOLID) == 0))
         {
-            Goto00(pEm, pNear0->Pos_x, pEm->Pos_z, 0x30);
+            Goto00(pEm, pNear0->Pos_x, pEm->Pos_z, 48);
         }
         else
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -0x30);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -48);
         }
     }
 }

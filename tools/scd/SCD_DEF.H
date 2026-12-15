@@ -47,7 +47,7 @@
         FLAG_SYSTEM      SYS_*            BIT(SYS_WESTERN_VER)
         FLAG_STATUS      STAT_*           BIT(STAT_CINESCO)
         FLAG_STOP        STOP_*           BIT(STOP_PAD)
-        FLAG_MESSAGE     MESS_ON          BIT(MESS_ON)
+        FLAG_MESSAGE     MESS_*           BIT(MESS_CANCEL)
         FLAG_ROOM_ENEMY  ROOM_EF_*        BIT(ROOM_EF_04)                Room_enemy_flg, the low half of the word
                          ROOM_PF_*        BIT(ROOM_PF_STATE_A << 16)     Room_player_flg, the high half
         FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index already: ZAPPING_EVENT_5, no BIT
@@ -152,19 +152,19 @@
 #define VAR_DEF_AOT_SET      0x22 // Def_aot_set: set to -1 at room start; no other engine use
 #define CDOWN_TIMER          0x23 // Count_down_timer: game timer in seconds, counted by Game_loop
 
-// Sub-player movement flags (Plc_motion: Sce_flg; Plc_flg: Num). They are the bits of the Sce_flg word
-// of the sub-player work, the SCE_FLG_* values of Bio2\em\EM_BE.H under script names.
+// Sub-player movement flags (Plc_motion: Sce_flg; Plc_flg: Num): the bits of the Sce_flg word of the
+// sub-player work, the same names and values as in Bio2\em\EM_BE.H.
 // @scd SCE_FLG flags
-#ifndef R_LOCK
-#define R_LOCK              (1UL << 0) // Spl_Scenario calls Foot_set_pl(pEm, 0, 0) on every call
-#define L_LOCK              (1UL << 1) // Spl_Scenario calls Foot_set_pl(pEm, 0, 1) on every call
-#define SCE_FLG_LOOP_ON     (1UL << 2) // holds the current movement step; the routine chain does not advance
-#define M_Q                 (1UL << 3) // second Joint_move pass when the first has not reached its target
-#define SCE_FLG_SKIP_GATE   (1UL << 4) // with SCE_FLG_SKIP_TOGGLE: skips the Routine_1 dispatch of this call
-#define SCE_FLG_SKIP_TOGGLE (1UL << 5) // inverted on every call; with SCE_FLG_SKIP_GATE the dispatch runs every other call
-#define H_N                 (1UL << 6) // Hokan_flg 0 (no interpolation) instead of 7 at the start of a move
-#define M_R                 (1UL << 7) // joint move flag bit 16 and the Spd_get mode of a move
-#define SCE_FLG_SPD_INIT    (1UL << 8) // one extra Spd_get call before the loop of Spl_sce_mv04
+#ifndef SCE_FLG_FOOT_LOCK_R
+#define SCE_FLG_FOOT_LOCK_R      (1UL << 0) // Foot_set_pl keeps foot 0 (parts 2-4) planted after every Spl_Scenario call
+#define SCE_FLG_FOOT_LOCK_L      (1UL << 1) // Foot_set_pl keeps foot 1 (parts 5-7) planted after every Spl_Scenario call
+#define SCE_FLG_LOOP_ON          (1UL << 2) // a finished motion or move stays in its routine; Plc_dest does not restart it
+#define SCE_FLG_DOUBLE_SPEED     (1UL << 3) // Spl_sce_mv00/04 advance the motion a second time per call
+#define SCE_FLG_HALF_SPEED       (1UL << 4) // the Routine_1 handler runs only while SCE_FLG_HALF_SPEED_PHASE is clear
+#define SCE_FLG_HALF_SPEED_PHASE (1UL << 5) // inverted on every Spl_Scenario call
+#define SCE_FLG_NO_HOKAN         (1UL << 6) // Spl_sce_mv00/04 start with PL_HOKAN_NONE instead of PL_HOKAN_NORMAL
+#define SCE_FLG_REVERSE          (1UL << 7) // Spl_sce_mv00/04 play the motion backwards (JOINT_REV; also Spd_get's R_flg)
+#define SCE_FLG_SPD_INIT         (1UL << 8) // Spl_sce_mv04 calls Spd_get on entry
 #endif
 
 #endif      // SCD_DEF_H

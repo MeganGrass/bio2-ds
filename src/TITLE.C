@@ -57,6 +57,7 @@
 #include "SAVE\SAV_HEADER.H"
 
 #include "MSG\MSG_TITLE.H"
+#include "STAGE\STAGE.H"
 
 #define CELL_GAME_MODE      14  // first TitlePrim cell (Moji_work_tbl index) of the game-mode menu, MOJI_GAME_MODE_NUM entries of 2 cells
 #ifdef LOCALE_JA_JP
@@ -107,22 +108,22 @@ static CODE_PTR Title_ex_tbl[4] =
 // by Player.Id: the 0-3 value Title_game_init stores in SaveData.Player_life for Extreme Battle; also selects the core sound bank
 UCHAR Ex_battle_life[] =
 {
-    EX_CHARA_LEON,     //  0 // PL00
-    EX_CHARA_CLAIRE,   //  1 // PL01
-    EX_CHARA_LEON,     //  2 // PL02
-    EX_CHARA_CLAIRE,   //  3 // PL03
-    EX_CHARA_LEON,     //  4 // PL04
-    EX_CHARA_CLAIRE,   //  5 // PL05
-    EX_CHARA_LEON,     //  6 // PL06
-    EX_CHARA_CLAIRE,   //  7 // PL07
-    EX_CHARA_LEON,     //  8 // PL08
-    EX_CHARA_CLAIRE,   //  9 // PL09
-    EX_CHARA_LEON,     // 10 // PL0A
-    EX_CHARA_CHRIS,    // 11 // PL0B
-    EX_CHARA_LEON,     // 12 // PL0C
-    EX_CHARA_LEON,     // 13 // PL0D
-    EX_CHARA_ADA,      // 14 // PL0E
-    EX_CHARA_LEON       // 15 // PL0F
+    EX_PL_LEON,        //  0 // PL00
+    EX_PL_CLAIRE,      //  1 // PL01
+    EX_PL_LEON,        //  2 // PL02
+    EX_PL_CLAIRE,      //  3 // PL03
+    EX_PL_LEON,        //  4 // PL04
+    EX_PL_CLAIRE,      //  5 // PL05
+    EX_PL_LEON,        //  6 // PL06
+    EX_PL_CLAIRE,      //  7 // PL07
+    EX_PL_LEON,        //  8 // PL08
+    EX_PL_CLAIRE,      //  9 // PL09
+    EX_PL_LEON,        // 10 // PL0A
+    EX_PL_CHRIS,       // 11 // PL0B
+    EX_PL_LEON,        // 12 // PL0C
+    EX_PL_LEON,        // 13 // PL0D
+    EX_PL_ADA,         // 14 // PL0E
+    EX_PL_LEON          // 15 // PL0F
 };
 
 // two 320x40 tiles (row 0 at y 0, row 1 at y 200), one copy per frame buffer: [row][Cbuf_id]
@@ -166,9 +167,9 @@ VOID Title_ex_init(VOID)
     FadeAdjust(3, 0x7C00, 0, 0, 0, NULL);
     Cd_read(EXTITLE_TIM, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"Extitle");
     Moji_set_work();
-    Ti.Kido = 0xF8;
+    Ti.Kido = 248;
     Ti.Disp_add = 2;
-    Ti.Bg_y = 0xF0;
+    Ti.Bg_y = 240;
     Ti.Fade_val = 0;
     Ti.Fade_add = 0;
     Ti.Fade_val2 = 0;
@@ -214,7 +215,7 @@ static VOID Ex_fade(VOID)
     }
     else
     {
-        ti->Kido = ti->Kido + -0x20;
+        ti->Kido = ti->Kido + -32;
     }
     if (ti->Kido < 1)
     {
@@ -336,9 +337,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    pTitlePrim(CELL_EX_MODE + i, j).x0 = 0x60;
-                    pTitlePrim(CELL_EX_MODE + 2 + i, j).x0 = 0x90;
-                    pTitlePrim(CELL_EX_MODE + 4 + i, j).x0 = 0xC0;
+                    pTitlePrim(CELL_EX_MODE + i, j).x0 = 96;
+                    pTitlePrim(CELL_EX_MODE + 2 + i, j).x0 = 144;
+                    pTitlePrim(CELL_EX_MODE + 4 + i, j).x0 = 192;
                 }
             }
         }
@@ -348,9 +349,9 @@ static VOID Ex_mode_sel(VOID)
             {
                 for (j = 0; j < 2; j++)
                 {
-                    pTitlePrim(CELL_EX_MODE + i, j).x0 = 0x78;
-                    pTitlePrim(CELL_EX_MODE + 2 + i, j).x0 = 0xA8;
-                    pTitlePrim(CELL_EX_MODE + 4 + i, j).x0 = 0x140;
+                    pTitlePrim(CELL_EX_MODE + i, j).x0 = 120;
+                    pTitlePrim(CELL_EX_MODE + 2 + i, j).x0 = 168;
+                    pTitlePrim(CELL_EX_MODE + 4 + i, j).x0 = 320;
                 }
             }
         }
@@ -443,7 +444,7 @@ static VOID Ex_mode_sel(VOID)
         break;
     }
     Title_mode_disp((LONG)ti->Cur, (LONG)ti->Ex_cur);
-    Title_moji_disp(TI_EX_ROW_GAME, 3, 0x18, Ex_mode_sel_flg);
+    Title_moji_disp(TI_EX_ROW_GAME, 3, 24, Ex_mode_sel_flg);
 }
 
 static VOID Ex_mode_wait(VOID)
@@ -514,8 +515,8 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
     ULONG j;           // column index within the row
     TITLE_WORK* ti = &Ti;
     register ULONG Cnt;  // animation step 0-8 (Moji_move_cnt, or 8 minus it) fed to the quartic ease
-    LONG disp_fp;        // squared slide-in timer scaled by 128; divided by 0x400 it is the x offset in pixels
-    LONG quotient;       // disp_fp / 0x400, the x offset of the sliding sprites
+    LONG disp_fp;        // squared slide-in timer scaled by 128; divided by 1024 it is the x offset in pixels
+    LONG quotient;       // disp_fp / 1024, the x offset of the sliding sprites
     SHORT coord;         // quotient narrowed to a halfword for the x0 store
     register SPRT* pSp;  // sprite of the moji cell being updated
 
@@ -525,9 +526,9 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
         {
             Ti.Timer--;
             disp_fp = Ti.Timer * (Ti.Timer << 7);
-            TitleSp(CELL_EX_SLIDE).x0 = -(quotient = disp_fp / 0x400);
+            TitleSp(CELL_EX_SLIDE).x0 = -(quotient = disp_fp / 1024);
             coord = quotient;
-            TitleSp(CELL_EX_SLIDE + 1).x0 = 0xBC - (disp_fp / 0x400);
+            TitleSp(CELL_EX_SLIDE + 1).x0 = 188 - (disp_fp / 1024);
             TitleSp(CELL_EX_SLIDE + 2).x0 = coord;
             {
                 ULONG address = G.Cbuf_id * 5UL;  // byte offset of the current frame buffer (Cbuf_id * 20), then the address of TitleSp(CELL_EX_SLIDE + 3)
@@ -541,7 +542,7 @@ static VOID Title_moji_disp(ULONG Cur, ULONG Pass_mask, LONG Disp_dist, LONG Dis
                     address <<= 2;
                     negative = -address;
                     address = base - negative;
-                    ((SPRT*)address)->x0 = quotient + 0xBC;
+                    ((SPRT*)address)->x0 = quotient + 188;
                     timer = Ti.Timer;
                 } while (0);
                 if (!timer)
@@ -855,7 +856,7 @@ VOID Title_bg_load(VOID)
 
 VOID Title_bg_reload(VOID)
 {
-    memcpy16(SCRL_BUF, TITLE_BG_WORK_BUF, 0x25814);
+    memcpy16(SCRL_BUF, TITLE_BG_WORK_BUF, 153620);
 }
 
 VOID Title_init(VOID)
@@ -867,7 +868,7 @@ VOID Title_init(VOID)
     ti = &Ti;
     SetGeomOffset(ASPECT_X, ASPECT_Y);
     Main.Scrl_type = 1;
-    Ti.Bg_y = -0x2E;
+    Ti.Bg_y = -46;
     Ti.Bg_cnt = -1;
     Main.Vloop = 0;
     Ti.Sel_mode = TI_ACT_LOAD;
@@ -884,7 +885,7 @@ VOID Title_init(VOID)
     Ti.Rookie_flg = 0;
     Ti.Tile_kido = 0;
     Ti.Fade_val = 0;
-    Ti.Fade_add = 0x20;
+    Ti.Fade_add = 32;
     Ti.Fade_val2 = 0;
     if (SysFlag(SYS_INTRO_PENDING))
     {
@@ -893,7 +894,7 @@ VOID Title_init(VOID)
         Title_bg_reload();
         FadeSet(0, FADE_BLEND_ADD, 0, FADE_MASK_RGB, 1);
         FadeAdjust(0, 0x7F80, 0, 0, 0, NULL);
-        Ti.Bg_y = 0xF0;
+        Ti.Bg_y = 240;
         Ti.Sub_rtn0 = TI_MAIN_BG_INIT;
     }
     else
@@ -902,8 +903,8 @@ VOID Title_init(VOID)
         Title_bg_reload();
         FadeSet(0, FADE_BLEND_SUB, 0, FADE_MASK_RGB, 1);
         FadeAdjust(0, 0x7C00, 0, 0, 0, NULL);
-        Ti.Add = -0x400;
-        Ti.Kido = 0x7C00;
+        Ti.Add = -1024;
+        Ti.Kido = 31744;
         Ti.Sub_rtn0 = TI_MAIN_SELECT;
     }
     for (i = 0; i < 2; i++)
@@ -1022,15 +1023,15 @@ VOID Title_main_wait(VOID)
     else
     {
 skip_fade:
-        Ti.Fade_val2 = 0x80;
-        Ti.Fade_val = 0x80;
+        Ti.Fade_val2 = 128;
+        Ti.Fade_val = 128;
         Ti.Fade_add = 0;
         if ((*pTrg & (PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE | PAD_SELECT | PAD_START)) != 0)
         {
             SoundEffect(SE_BANK_CORE, SOUND_CORE_CONFIRM, SE_2D, NULL);
         }
     }
-    ti->Add = -0x1000;
+    ti->Add = -4096;
     ti->Timer = 0;
     ti->Sub_rtn0 = TI_MAIN_SELECT;
     ti->Sub_rtn1 = TI_SEL_MENU;
@@ -1047,8 +1048,8 @@ static VOID Title_bg_init(VOID)
     {
     case TI_BG_SETUP:
         BgSetMode(BG_MODE_ROOM, 0, 0, 0);
-        Ti.Tile_kido = 0x36;
-        Ti.Bg_cnt = 0x16;
+        Ti.Tile_kido = 54;
+        Ti.Bg_cnt = 22;
         Ti.Bg_y = 0;
         Ti.Sub_rtn1 = TI_BG_DONE;
     case TI_BG_DONE:
@@ -1083,7 +1084,7 @@ VOID Title_main_select(VOID)
     {
         if (Ti.Timer == 0x708)
         {
-            Ti.Add = 0x100;
+            Ti.Add = 256;
             Ti.Kido = 0;
         }
         else
@@ -1107,7 +1108,7 @@ VOID Title_main_select(VOID)
         {
             SoundEffect(SE_BANK_CORE, SOUND_CORE_CANCEL, SE_2D, NULL);
             Ti.Timer = 0;
-            Ti.Add = -0x1000;
+            Ti.Add = -4096;
             Ti.Sub_rtn2 = TI_STEP_INIT;
         }
     }
@@ -1115,8 +1116,8 @@ VOID Title_main_select(VOID)
     {
         if (G.Padd1_trg != 0)
         {
-            Ti.Fade_val2 = 0x80;
-            Ti.Fade_val = 0x80;
+            Ti.Fade_val2 = 128;
+            Ti.Fade_val = 128;
             Ti.Fade_add = 0;
             Ti.Timer = 0;
         }
@@ -1674,7 +1675,7 @@ VOID Title_spy_init(VOID)
     }
     Moji_set_work();
     ti->Disp_add = 2;
-    ti->Bg_y = 0xF0;
+    ti->Bg_y = 240;
     ti->Fade_val = 0;
     ti->Fade_add = 0;
     ti->Fade_val2 = 0;
@@ -1722,8 +1723,8 @@ static VOID Spy_sub0(VOID)
         if (ti->Moji_kido2 >= 0x80)
         {
             ti->Moji_kido2 = 0x80;
-            ti->Add = -0x100;
-            ti->Kido = 0x5A00;
+            ti->Add = -256;
+            ti->Kido = 23040;
             ti->Sub_rtn1++;
         }
         break;
@@ -1743,11 +1744,11 @@ static VOID Spy_sub0(VOID)
     if (KeyTrgPad1(PAD_START | PAD_L2 | PAD_R2 | PAD_L1 | PAD_R1 | PAD_TRIANGLE | PAD_CIRCLE | PAD_X | PAD_SQUARE | PAD_SELECT))
     {
         SoundEffect(SE_BANK_CORE, SOUND_CORE_CONFIRM, SE_2D, NULL);
-        ti->Add = -0x1000;
+        ti->Add = -4096;
         ti->Sub_rtn0++;  // gives 2 if TI_SPY_STEP_SCREEN above has just set TI_SPY_SEL; Title_spy_tbl has entries 0 and 1 only
         if (ti->Kido == 0)
         {
-            ti->Kido = 0x5A00;
+            ti->Kido = 23040;
         }
     }
 }
@@ -1821,7 +1822,7 @@ static VOID Spy_sel(VOID)
             Title_bg_reload();
             return;
         }
-        ti->Add = -0x1000;
+        ti->Add = -4096;
     }
     Title_disp_flicker();
     if (KeyTrgPad1(PAD_UP) && (ti->Cur == TI_SUB_ROW_BACK))
@@ -1856,7 +1857,7 @@ static VOID Title_information(VOID)
     LONG state;      // 0 fade-in wait, 1 input, 2 slide right, 3 slide left, 4 fade-out start, 5 fade-out wait, 6 movie
     LONG choice;     // 0 none or cancel, 1 play MOVIE_R200_3, 2 set SYS_4TH_SURVIVOR
     LONG move_cnt;   // slide step counter 8..0 driving the quartic ease
-    LONG ofs_x;      // shift of the edge between the two information tiles, 0 to 0x94
+    LONG ofs_x;      // shift of the edge between the two information tiles, 0 to 148
     LONG side;       // selected side, 0 left and 1 right
 
     Task_suspend(TASK_MAIN);
@@ -1878,7 +1879,7 @@ static VOID Title_information(VOID)
             USHORT tpage;  // texture page for the semi-transparent tile draw mode
             SetTile(&Frame[i][j]);
             SetSemiTrans(&Frame[i][j], 1);
-            tpage = GetTPage(1, 2, 0x200, 0);
+            tpage = GetTPage(1, 2, 512, 0);
             SetDrawMode(&Frame_d[i][j], 0, 0, (ULONG)tpage, NULL);
         }
     }
@@ -1937,7 +1938,7 @@ Title_info_restart:
                 break;
             case 2:
                 side = 1;
-                ofs_x = 0x94 - (0x94 * move_cnt * move_cnt * move_cnt * move_cnt) / 0x1000;
+                ofs_x = 148 - (148 * move_cnt * move_cnt * move_cnt * move_cnt) / 4096;
                 move_cnt--;
                 if (move_cnt < 0)
                 {
@@ -1946,7 +1947,7 @@ Title_info_restart:
                 break;
             case 3:
                 side = 0;
-                ofs_x = (0x94 * move_cnt * move_cnt * move_cnt * move_cnt) / 0x1000;
+                ofs_x = (148 * move_cnt * move_cnt * move_cnt * move_cnt) / 4096;
                 move_cnt--;
                 if (move_cnt < 0)
                 {
@@ -1988,9 +1989,9 @@ Title_info_restart:
                 FadeAdjust(0, 0x7FFF, 255, 255, 255, NULL);
                 goto Title_info_restart;
             }
-            Frame[G.Cbuf_id][0].w = ofs_x + 0x14;
-            Frame[G.Cbuf_id][1].x0 = ofs_x + 0x98;
-            Frame[G.Cbuf_id][1].w = 0xA8 - ofs_x;
+            Frame[G.Cbuf_id][0].w = ofs_x + 20;
+            Frame[G.Cbuf_id][1].x0 = ofs_x + 152;
+            Frame[G.Cbuf_id][1].w = 168 - ofs_x;
             for (i = 0; i < 2; i++)
             {
                 AddPrim(G.pOt1 + 1, &Frame[G.Cbuf_id][i]);
@@ -2044,9 +2045,9 @@ VOID Moji_set_work(VOID)
     if (SysFlag(SYS_TOFU_SURVIVOR))
     {
         SPRT2* pt = TitlePrim;
-        pt[CELL_LOGO + 4].Sp[0].x0 += 0x10;
+        pt[CELL_LOGO + 4].Sp[0].x0 += 16;
         pt[CELL_LOGO + 4].Sp[0].y0 = pt[CELL_LOGO + 4].Sp[0].y0 + -4;
-        pt[CELL_LOGO + 4].Sp[1].x0 += 0x10;
+        pt[CELL_LOGO + 4].Sp[1].x0 += 16;
         pt[CELL_LOGO + 4].Sp[1].y0 = pt[CELL_LOGO + 4].Sp[1].y0 + -4;
     }
 }
@@ -2541,11 +2542,11 @@ static VOID Title_bg_disp(VOID)
     {
         Ti.Bg_cnt--;
         tmp_i = Ti.Bg_cnt;
-        Ti.Bg_y = (SHORT)((tmp_i * 0x2E * tmp_i) / 0x1E4) + -0x2E;
+        Ti.Bg_y = (SHORT)((tmp_i * 46 * tmp_i) / 484) + -46;
     }
-    TitleSp(CELL_BG).y0 = Ti.Bg_y + 0x4C;
-    TitleSp(CELL_BG + 1).y0 = Ti.Bg_y + 0x4C;
-    TitleSp(CELL_BG + 2).y0 = Ti.Bg_y + 0x4C;
+    TitleSp(CELL_BG).y0 = Ti.Bg_y + 76;
+    TitleSp(CELL_BG + 1).y0 = Ti.Bg_y + 76;
+    TitleSp(CELL_BG + 2).y0 = Ti.Bg_y + 76;
     AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG));
     AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleDm(CELL_BG));
     AddPrim(G.pOt0 + OT_TITLE_BG, (VOID*)&TitleSp(CELL_BG + 1));
@@ -2563,15 +2564,15 @@ static VOID Title_bg_disp(VOID)
             }
             if (Ti.Fade_val == 0x100)
             {
-                Ti.Fade_val = 0xFF;
+                Ti.Fade_val = 255;
                 Ti.Fade_add = -4;
             }
         }
         if ((Ti.Fade_add < 0) && (Ti.Fade_val == 0x7F))
         {
             Ti.Fade_add = 0;
-            Ti.Fade_val = 0x80;
-            Ti.Fade_val2 = 0x80;
+            Ti.Fade_val = 128;
+            Ti.Fade_val2 = 128;
         }
     }
     pPrim = TitlePrim;
@@ -2716,7 +2717,7 @@ VOID Title_game_init(VOID)
         Init_tbl_load();
         if (SysFlag(SYS_4TH_SURVIVOR))
         {
-            g->SaveData.Stage_no = 2;
+            g->SaveData.Stage_no = STAGE_3;
             g->SaveData.Room_no = 4;
             g->SaveData.Cut_no = 3;
             g->Player.Pos_x = -7423;
@@ -2740,10 +2741,10 @@ VOID Title_game_init(VOID)
             g->SaveData.Player_life = (SHORT)*(Ex_battle_life + (ULONG)g->Player.Id);
             g->SaveData.Ex_open_level = (USHORT)g->Ex_battle.Open_level;
             g->SaveData.Sce_timer = Ti.Ex_cur + 1;
-            Memcpy(g->SaveData.Ex_rec, g->Ex_battle.Rec, 0x3C);
-            g->SaveData.Stage_no = 5;
+            Memcpy(g->SaveData.Ex_rec, g->Ex_battle.Rec, 60);
+            g->SaveData.Stage_no = STAGE_6;
             g->Font_type = 9;
-            g->SaveData.Room_no = 0x12;
+            g->SaveData.Room_no = 18;
             g->SaveData.Cut_no = 1;
             g->Player.Pos_x = -17674;
             g->Player.Pos_z = -7923;
@@ -2759,7 +2760,7 @@ VOID Title_game_init(VOID)
             {
                 g->Player.Pos_x = 18802;
                 g->Player.Pos_z = -3164;
-                g->SaveData.Stage_no = 0;
+                g->SaveData.Stage_no = STAGE_1;
                 g->SaveData.Room_no = 0;
                 g->SaveData.Cut_no = 0;
                 g->Player.Pos_y = 0;
@@ -2771,7 +2772,7 @@ VOID Title_game_init(VOID)
                 g->SaveData.Room_no = 4;
                 g->Player.Pos_x = -17920;
                 g->Player.Pos_z = -21722;
-                g->SaveData.Stage_no = 0;
+                g->SaveData.Stage_no = STAGE_1;
                 g->SaveData.Cut_no = 0;
                 g->Player.Pos_y = 0;
                 g->Player.Cdir_y = 400;
@@ -2817,7 +2818,7 @@ VOID Title_game_init(VOID)
             g->Player.Cdir_y = Demo.Cdir_y;
             // floor number: signed height divided by -0x708 (1800)
             g->Player.nFloor = Demo.Pos_y / -0x708;
-            Memcpy(g->SaveData.Item_work, Demo.Item_wk, 0x2C);
+            Memcpy(g->SaveData.Item_work, Demo.Item_wk, 44);
             g->SaveData.Pl_life = 200;
             g->Player.Life = g->SaveData.Pl_life;
             SkipState = SKIP_NONE;
@@ -2839,7 +2840,7 @@ VOID Title_game_init(VOID)
                 g->Font_type = 9;
             }
         }
-        g->SaveData.Room_no_old = 0xFF;
+        g->SaveData.Room_no_old = 255;
     }
     Status_init_m();
 #ifdef LOCALE_JA_JP
@@ -2884,16 +2885,16 @@ VOID Title_game_init(VOID)
     case SAV_DATA_EX_BATTLE:
         switch (Ex_battle_life[g->Player.Id])
         {
-        case EX_CHARA_LEON:
+        case EX_PL_LEON:
             Snd_sys_core_set(PLD_00, CORE_VB_READ);
             break;
-        case EX_CHARA_CLAIRE:
+        case EX_PL_CLAIRE:
             Snd_sys_core_set(PLD_01, CORE_VB_READ);
             break;
-        case EX_CHARA_ADA:
+        case EX_PL_ADA:
             Snd_sys_core_set(PLD_0E, CORE_VB_READ);
             break;
-        case EX_CHARA_CHRIS:
+        case EX_PL_CHRIS:
             Snd_sys_core_set(PLD_0B, CORE_VB_READ);
             break;
         }

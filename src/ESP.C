@@ -299,14 +299,14 @@ static VOID Esp_data_set1(ULONG* plong, ULONG* ptr)
 
         if (Tim.caddr)
         {
-            *(LONG*)&Tim.crect->x = (cluty << 16) + 0x120;
+            *(LONG*)&Tim.crect->x = (cluty << 16) + 288;
             LoadImage(Tim.crect, Tim.caddr);
             DrawSync(0);
         }
 
         pU32 = pEspdt[Espid[D0 + 8]];
 
-        EspData(pU32)->Clut = GetClut(0x120, cluty);
+        EspData(pU32)->Clut = GetClut(288, cluty);
 
         *(CHAR*)&EspData(pU32)->Tpage = (CHAR)GetTPage(0, 0, Tim.prect->x, Tim.prect->y);
 
@@ -1229,18 +1229,12 @@ VOID Esp_pos_matrix(VOID)
 
     if (pESP->Be_flg & ESP_BE_LOCAL)
     {
-        gte_SetRotMatrix(EspMat);
-        gte_ldv0((SVECTOR*)&pESP->Mov_x);
-        gte_rtv0();
-        gte_stlvnl(EspPos);
+        gte_ApplyMatrix(EspMat, (SVECTOR*)&pESP->Mov_x, EspPos);
         EspOfs->vx = (SHORT)(pESP->Hot_x + EspPos->vx);
         EspOfs->vy = (SHORT)(pESP->Hot_y + EspPos->vy);
         EspOfs->vz = (SHORT)(pESP->Hot_z + EspPos->vz);
 
-        gte_SetRotMatrix((MATRIX*)pESP->m);
-        gte_ldv0(EspOfs);
-        gte_rtv0();
-        gte_stlvnl(EspPos);
+        gte_ApplyMatrix((MATRIX*)pESP->m, EspOfs, EspPos);
         pESP->Pos_x = (SHORT)(pESP->t[0] + EspPos->vx);
         pESP->Pos_y = (SHORT)(pESP->t[1] + EspPos->vy);
         pESP->Pos_z = (SHORT)(pESP->t[2] + EspPos->vz);
@@ -1248,16 +1242,12 @@ VOID Esp_pos_matrix(VOID)
     else
     {
         RotMatrixY(pESP->DirY, EspMat);
-        gte_SetRotMatrix(EspMat);
-        gte_ldv0((SVECTOR*)&pESP->Mov_x);
-        gte_rtv0();
-        gte_stlvnl(EspPos);
+        gte_ApplyMatrix(EspMat, (SVECTOR*)&pESP->Mov_x, EspPos);
         pESP->Pos_x = (SHORT)EspPos->vx;
         pESP->Pos_y = (SHORT)EspPos->vy;
         pESP->Pos_z = (SHORT)EspPos->vz;
 
-        gte_SetRotMatrix((MATRIX*)pESP->m);
-        gte_ApplyRotMatrix((SVECTOR*)&pESP->Hot_x, EspPos);
+        gte_ApplyMatrix((MATRIX*)pESP->m, (SVECTOR*)&pESP->Hot_x, EspPos);
         pESP->Pos_x = (SHORT)(pESP->Pos_x + (pESP->t[0] + EspPos->vx));
         pESP->Pos_y = (SHORT)(pESP->Pos_y + (pESP->t[1] + EspPos->vy));
         pESP->Pos_z = (SHORT)(pESP->Pos_z + (pESP->t[2] + EspPos->vz));

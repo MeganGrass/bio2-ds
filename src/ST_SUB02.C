@@ -36,6 +36,7 @@
 #include "SCE\SCE_AOT.H"
 #include "SCE\SCE_FADE.H"
 #include "SCE\SCE_ITEM.H"
+#include "STAGE\STAGE.H"
 
 UCHAR timer;  // frame counter of the pickup animation
 SHORT yy;     // item picture quad height, shrinks while it moves
@@ -93,14 +94,14 @@ VOID St_init02(VOID)
         do
         {
             Task_sleep(1);
-        } while (Task_status(TASK_AUX) != 0);
+        } while (Task_status(TASK_AUX) != TCB_FREE);
         SetTexturePage(23, 9);
         Mapping_tim((ULONG*)ST_LOAD_BUF);
         SetTexturePage(23, 10);
         Mapping_tim((ULONG*)ST_LOAD_BUF2);
         BgSetMode(BG_MODE_CLEAR, 0, 0, 0);
         St_init_disp_file();
-        pSt->File_pos_x = 0x138;
+        pSt->File_pos_x = 312;
         pSt->Main_rtn = ST_PHASE_MAIN;
         pSt->Sub_rtn0 = ST_GET_FILE;
         pSt->Sub_rtn1 = GET_FILE_STEP_NEXT_IN;
@@ -291,12 +292,12 @@ VOID St_get_item(VOID)
             xx = xx + -6;
             if (xx < 0x2E)
             {
-                xx = 0x2D;
+                xx = 45;
             }
             yy = yy + -4;
             if (yy < 0x1F)
             {
-                yy = 0x1E;
+                yy = 30;
             }
             pSt->Sub_rtn3--;
         }
@@ -358,7 +359,7 @@ VOID St_get_item(VOID)
             }
         }
         G.SaveData.Get_id = pData[0];
-        if (G.SaveData.Stage_no >= 4)
+        if (G.SaveData.Stage_no >= STAGE_5)
         {
             Flg_on(G.SaveData.Item_flg2, (UINT)pData[2]);
         }
@@ -436,17 +437,17 @@ VOID St_disp_file2(VOID)
     sp += 2;
     AddPrim(pOt, &St.Dmode[0x16][G.Cbuf_id]);
 
-    setXY0(sp, 100, 0x3C);
+    setXY0(sp, 100, 60);
     AddPrim(pOt, sp);
     sp += 2;
     AddPrim(pOt, &St.Dmode[0x12][G.Cbuf_id]);
 
     if (St.F_page_no == page_max)
     {
-        setWH(sp, 0x2A, 0x0E);
+        setWH(sp, 42, 14);
         setUV0(sp, 0x38, 0x0C);
-        setXY0(sp, 0x118, 0x6E);
-        sp->clut = GetClut(0x100, 0x1EA);
+        setXY0(sp, 280, 110);
+        sp->clut = GetClut(256, 490);
         if (St.Sub_rtn1 == GET_FILE_STEP_PAGE_END)
         {
             setRGB0(sp, 0x80, 0x80, 0x80);
@@ -458,10 +459,10 @@ VOID St_disp_file2(VOID)
     }
     else
     {
-        setWH(sp, 0x0C, 0x0D);
+        setWH(sp, 12, 13);
         setUV0(sp, 0x2A, 0x0C);
-        setXY0(sp, 0x11A + St.blink_sw0 * 3, 0x6E);
-        sp->clut = GetClut(0x100, 0x1EC);
+        setXY0(sp, 282 + St.blink_sw0 * 3, 110);
+        sp->clut = GetClut(256, 492);
         setRGB0(sp, 0x80, 0x80, 0x80);
     }
 
@@ -472,7 +473,7 @@ VOID St_disp_file2(VOID)
     sp += 2;
 
     setRGB0(sp, 0x80, 0x80, 0x80);
-    setXY0(sp, 0x0C - pSt->blink_sw0 * 3, 0x6E);
+    setXY0(sp, 12 - pSt->blink_sw0 * 3, 110);
     if (pSt->Sub_rtn1 == GET_FILE_STEP_PAGE && pSt->F_page_no)
     {
         AddPrim(pOt, sp);
@@ -585,14 +586,14 @@ check_prev:
         {
             if (pSt->Sub_rtn1 == GET_FILE_STEP_NEXT_OUT)
             {
-                if (Task_status(TASK_AUX) != 0)
+                if (Task_status(TASK_AUX) != TCB_FREE)
                 {
                     pSt->Sub_rtn2 = FILE_LOAD_WAIT;
                     break;
                 }
                 SetTexturePage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
-                pSt->File_pos_x = 0x138;
+                pSt->File_pos_x = 312;
                 pSt->Sub_rtn1 = GET_FILE_STEP_NEXT_IN;
             }
             else
@@ -613,14 +614,14 @@ check_prev:
         {
             if (pSt->Sub_rtn1 == GET_FILE_STEP_PREV_OUT)
             {
-                if (Task_status(TASK_AUX) != 0)
+                if (Task_status(TASK_AUX) != TCB_FREE)
                 {
                     pSt->Sub_rtn2 = FILE_LOAD_WAIT;
                     break;
                 }
                 SetTexturePage(23, 10);
                 Mapping_tim((ULONG*)ST_LOAD_BUF);
-                pSt->File_pos_x = -0x106;
+                pSt->File_pos_x = -262;
                 pSt->Sub_rtn1 = GET_FILE_STEP_PREV_IN;
             }
             else
@@ -658,7 +659,7 @@ get_item:
             pData = (USHORT*)&pAot->Data;
         }
         pG->SaveData.Get_id = pData[0];
-        if (G.SaveData.Stage_no >= 4)
+        if (G.SaveData.Stage_no >= STAGE_5)
         {
             Flg_on(G.SaveData.Item_flg2, (UINT)pData[2]);
         }

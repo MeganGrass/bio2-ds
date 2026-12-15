@@ -505,7 +505,7 @@ VOID Moji_Sample(VOID);
 /*
     updates and draws the title background: lowers Ti.Tile_kido by 2 while non-zero;
     while Ti.Bg_cnt counts down, moves the three cells from CELL_BG (y0 = Ti.Bg_y +
-    0x4C, Bg_y 0 to -0x2E); once Bg_cnt < 0 and Main.Fade[0].Kido < 1, steps
+    76, Bg_y 0 to -46); once Bg_cnt < 0 and Main.Fade[0].Kido < 1, steps
     Ti.Fade_val and Fade_val2. The first two cells from CELL_BG_FADE take brightness
     Fade_val and the other two Fade_val2, each pair queued while its value is positive
  */

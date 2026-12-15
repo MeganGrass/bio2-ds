@@ -71,7 +71,7 @@ extern long _snd_ev_flag;
 
 struct SpuVoice
 {
-    /* 0x00 */ short unk0;            // VAG index being played, 0xFF = noise tone
+    /* 0x00 */ short unk0;            // VAG index being played, 255 = noise tone
     /* 0x02 */ short unk2;            // age: _SsVmAlloc increments every voice's and zeroes the chosen one's
     /* 0x04 */ short unk04;           // pitch set by _SsVmKeyOnNow, 10 for a noise voice, cleared on key off
     /* 0x06 */ unsigned short unk6;   // envelope level read by _SsVmFlush; _SsVmDoAllocate presets 0x7FFF
@@ -80,7 +80,7 @@ struct SpuVoice
     /* 0x0B */ char unkb;             // unidentified
     /* 0x0C */ short unkc;            // score channel of a sequence note, indexes SeqStruct.vol[]
     /* 0x0E */ short note;            // key-on note
-    /* 0x10 */ short unke;            // seq_sep_no that keyed the voice (0x21 from SsUtKeyOn/V and _SsVmSeKeyOn)
+    /* 0x10 */ short unke;            // seq_sep_no that keyed the voice (33 from SsUtKeyOn/V and _SsVmSeKeyOn)
     /* 0x12 */ short unk10;           // _svm_cur.field_7_fake_program at key on: 16-tone block index into _svm_tn
     /* 0x14 */ short prog;            // key-on program
     /* 0x16 */ short tone;            // key-on tone
@@ -315,7 +315,7 @@ int _SsVmVSetUp(short vabId, short prog);
     note on: key each tone chosen by _SsVmSelectToneAndVag on a voice from _SsVmAlloc.  voll == 0
     does _SsVmKeyOff instead
 
-    seq_sep_no  score; 0x21 for keys not played from a sequence
+    seq_sep_no  score; 33 for keys not played from a sequence
     vabId       VAB id
     prog        program number
     note        MIDI note
@@ -365,7 +365,7 @@ void _SsVmKeyOffNow(int mode);
     seq_sep_no  score that keyed the voice
     vabId       VAB id
     prog        program number
-    pbend       pitch bend value, 0x40 = none; range from the tone's pbmax / pbmin
+    pbend       pitch bend value, 64 = none; range from the tone's pbmax / pbmin
     returns     1 on a match, else 0
  */
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend);

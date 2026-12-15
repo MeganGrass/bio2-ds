@@ -131,7 +131,7 @@ static VOID Wall_turn_init(ENEMY_WORK* pEm)
 {
     register SHORT Dir;    // direction 0..3 of the surface met; Wall_dir_new is Dir ^ 2
 
-    SVECTOR Add_vec = { 0x8A2, 0, 0, 0 };    // step off the hit wall, rotated to the wall's facing
+    SVECTOR Add_vec = { 2210,  0, 0, 0 };    // step off the hit wall, rotated to the wall's facing
     VECTOR Vec;                              // enemy position snapped onto the hit wall
 
     if (G.pSca_hit_data[0])
@@ -163,12 +163,12 @@ static VOID Wall_turn_init(ENEMY_WORK* pEm)
                 {
                     Dir = 1;
 
-                    EF->Dest_y -= 0x898;
+                    EF->Dest_y -= 2200;
                 }
                 else
                 {
                     Dir = 3;
-                    EF->Dest_y += 0x898;
+                    EF->Dest_y += 2200;
                 }
                 break;
 
@@ -177,12 +177,12 @@ static VOID Wall_turn_init(ENEMY_WORK* pEm)
                 {
                     Dir = 2;
 
-                    EF->Dest_y -= 0x898;
+                    EF->Dest_y -= 2200;
                 }
                 else
                 {
                     Dir = 0;
-                    EF->Dest_y += 0x898;
+                    EF->Dest_y += 2200;
                 }
             }
 
@@ -204,7 +204,7 @@ static VOID Wall_turning(ENEMY_WORK* pEm)
     if (!(EF->Attribute & EM22_ATTR_WALL_XZ_DONE))
     {
         {
-            if (Approach(&pEm->Pos_x, &Vec, 0x30))
+            if (Approach(&pEm->Pos_x, &Vec, 48))
             {
                 EF->Attribute |= EM22_ATTR_WALL_XZ_DONE;
             }
@@ -213,19 +213,19 @@ static VOID Wall_turning(ENEMY_WORK* pEm)
     if (!(EF->Attribute & EM22_ATTR_WALL_Y_DONE))
     {
         {
-            if (Approach_one(&pEm->Pos_y, EF->Dest_y, 0x30))
+            if (Approach_one(&pEm->Pos_y, EF->Dest_y, 48))
             {
                 EF->Attribute |= EM22_ATTR_WALL_XZ_DONE;
             }
         }
     }
 
-    Goto01_super(pEm, EF->Wall_dir_new << 10, 0x20);
+    Goto01_super(pEm, EF->Wall_dir_new << 10, 32);
 }
 
 static VOID Wall_turn_end(ENEMY_WORK* pEm)
 {
-    SVECTOR Svec = { 0x898, 0xF963, 0, 0 };    // offset to the new resting position, rotated through the super matrix
+    SVECTOR Svec = { 2200,  -1693,  0, 0 };    // offset to the new resting position, rotated through the super matrix
     LONG Axis;                                 // Get_axis2 of the super matrix, the Axis_add_tbl row
 
     Rot_vector_super(pEm->Cdir_y, (MATRIX*)pEm->pSuper, &Svec, &Svec);
@@ -340,7 +340,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
     case 3:
 
         pP_ptr->Be_flg = PARTS_BE_PRESENT;
-        ((SHORT*)pP_ptr->pSa_dat_head)[6] += 0x800;
+        ((SHORT*)pP_ptr->pSa_dat_head)[6] += 2048;
         Sa_parts_allmv(pEm, pP_ptr);
         if (((SHORT*)pP_ptr->pSa_dat_head)[6] >= 0x1000)
         {
@@ -348,7 +348,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
         }
         break;
     case 4:
-        ((SHORT*)pP_ptr->pSa_dat_head)[8] += 0x400;
+        ((SHORT*)pP_ptr->pSa_dat_head)[8] += 1024;
         Sa_parts_allmv(pEm, pP_ptr);
         if (((SHORT*)pP_ptr->pSa_dat_head)[8] >= 0x1000)
         {
@@ -357,7 +357,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
         }
         break;
     case 5:
-        ((SHORT*)pP_ptr->pSa_dat_head)[EF->Tongue_cnt * 2 + 2] += 0x1000;
+        ((SHORT*)pP_ptr->pSa_dat_head)[EF->Tongue_cnt * 2 + 2] += 4096;
         Sa_parts_allmv(pEm, pP_ptr);
         if (((SHORT*)pP_ptr->pSa_dat_head)[EF->Tongue_cnt * 2 + 2] >= 0x1000)
         {
@@ -377,7 +377,7 @@ static ULONG Em22_tongue_move(ENEMY_WORK* pEm)
         }
         break;
     case 6:
-        ((SHORT*)pP_ptr->pSa_dat_head)[22] -= 0x1000;
+        ((SHORT*)pP_ptr->pSa_dat_head)[22] -= 4096;
         Sa_parts_allmv(pEm, pP_ptr);
         if (((SHORT*)pP_ptr->pSa_dat_head)[22] <= 0)
         {
@@ -561,8 +561,8 @@ static VOID Em22_Atd_set_1(ENEMY_WORK* pEm)
 {
     pEm->nOba = 2;
 
-    pEm->Atd[0].Ofs_x = 0x2A0;
-    pEm->Eff_at_r = 0x2BC;
+    pEm->Atd[0].Ofs_x = 672;
+    pEm->Eff_at_r = 700;
     pEm->Atd[0].Ofs_y = 0;
     pEm->Atd[0].Ofs_z = 0;
     pEm->Atd[0].At_w = 0x250;
@@ -572,8 +572,8 @@ static VOID Em22_Atd_set_1(ENEMY_WORK* pEm)
     pEm->Atd[0].D = 1000;
     pEm->Atd[0].W = 1000;
 
-    pEm->Atd[1].Ofs_x = -0x60;
-    pEm->Atd[1].Ofs_y = -0x180;
+    pEm->Atd[1].Ofs_x = -96;
+    pEm->Atd[1].Ofs_y = -384;
     pEm->Atd[1].Ofs_z = 0;
     pEm->Atd[1].W = 0x180;
     pEm->Atd[1].At_w = 0x180;
@@ -586,9 +586,9 @@ static VOID Em22_Atd_set_2(ENEMY_WORK* pEm)
 {
     pEm->nOba = 3;
 
-    pEm->Atd[0].Ofs_x = 0x2A0;
+    pEm->Atd[0].Ofs_x = 672;
     pEm->Atd[0].Ofs_y = -200;
-    pEm->Eff_at_r = 0x1E4;
+    pEm->Eff_at_r = 484;
     pEm->Atd[0].Ofs_z = 0;
     pEm->Atd[0].W = 0x180;
     pEm->Atd[0].At_w = 0x180;
@@ -597,8 +597,8 @@ static VOID Em22_Atd_set_2(ENEMY_WORK* pEm)
     pEm->Atd[0].D = 0x180;
     pEm->Atd[0].At_d = 0x180;
 
-    pEm->Atd[1].Ofs_x = -0x60;
-    pEm->Atd[1].Ofs_y = -0x180;
+    pEm->Atd[1].Ofs_x = -96;
+    pEm->Atd[1].Ofs_y = -384;
     pEm->Atd[1].Ofs_z = 0;
     pEm->Atd[1].W = 0x180;
     pEm->Atd[1].At_w = 0x180;
@@ -606,8 +606,8 @@ static VOID Em22_Atd_set_2(ENEMY_WORK* pEm)
     pEm->Atd[1].D = 0x180;
     pEm->Atd[1].At_d = 0x180;
 
-    pEm->Atd[2].Ofs_x = 0x400;
-    pEm->Atd[2].Ofs_y = 0x70;
+    pEm->Atd[2].Ofs_x = 1024;
+    pEm->Atd[2].Ofs_y = 112;
     pEm->Atd[2].Ofs_z = 0;
     pEm->Atd[2].W = 0x380;
     pEm->Atd[2].At_w = 0x380;

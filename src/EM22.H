@@ -183,7 +183,7 @@ static ULONG Wall_turn_ck(ENEMY_WORK* pEm, SVECTOR* pSv);
 
 /*
     starts a surface turn: sets the turn destination (beside the hit SCA
-    wall, or a Y level 0x898 short of Dest_y), Wall_dir_new and which of the
+    wall, or a Y level 2200 short of Dest_y), Wall_dir_new and which of the
     X/Z and Y approaches runs, and sets SC_AT. without an SCA hit, a Get_axis
     result other than 1 or 2 leaves Dir unset
 
@@ -401,7 +401,7 @@ static VOID Em22_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     without a target, searches for one (Em22_mv04 after 121 frames). while the
     heading is within 0x200 of the target, backs away at speed 40 while turning
     onto it: aligned goes to Em22_mv02. Routine_3 counts the search frames and
-    the frames backed away from 4000 or farther; past 0x20 the routine
+    the frames backed away from 4000 or farther; past 32 the routine
     restarts. further off goes to Em22_mv13
 
     pEm    enemy work
@@ -412,7 +412,7 @@ static VOID Em22_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     backs up with motion 1 played in reverse. closer than 2000 with no attack
-    cooldown goes to Em22_mv09, or Em22_mv02 when facing more than 0x300 off.
+    cooldown goes to Em22_mv09, or Em22_mv02 when facing more than 768 off.
     past 4000 picks Em22_mv0a, Em22_mv14 or Em22_mv08 at random, weighted by the
     target's Life. on motion frame 0x2E goes to Em22_mv0f
 
@@ -425,7 +425,7 @@ static VOID Em22_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     tongue attack, given up for Em22_mv0f while Tongue_flg is nonzero: on Routine_3 counts from
     EM22_TONGUE_HIT_FIRST to before EM22_TONGUE_HIT_END, with the target's Damage_cnt 0, the
-    heading within 0x100 and the target inside the Tongue_hit_l reach, hits once (25 damage)
+    heading within 256 and the target inside the Tongue_hit_l reach, hits once (25 damage)
 
     pEm    enemy work
     Kan    joint table of the current motion
@@ -435,7 +435,7 @@ static VOID Em22_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     bite with motion 0x15: on Routine_3 counts 2-6, with the target's
-    Damage_cnt 0, the heading within 0x154 and the target closer than 2800 and
+    Damage_cnt 0, the heading within 340 and the target closer than 2800 and
     alive, hits once (15 damage) with a blood effect at part 13; ends in
     Em22_mv0f
 
@@ -594,7 +594,7 @@ static VOID Em22_mv0b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     leaves a wall: higher than 0x903 above the ground, first repeats motion
     0x1B along the surface; then plays motion 0x1A or 0x0C while closing on
-    height Ground - 0x64F, steps 0x64F off the wall onto the floor, and after
+    height Ground - 1615, steps 1615 off the wall onto the floor, and after
     4 frames goes to Em22_mv0e. EM_BE_FALLING, SC_AT and DAMAGE_CNT_HOLD are set
     until the step
 
@@ -696,8 +696,8 @@ static VOID Em22_damage_ck(ENEMY_WORK* pEm);
 /*
     picks the move routine after a damage reaction. closer than 2500:
     Em22_mv13 (with EM22_ATTR_DM_RECOVER) when the target's heading is within
-    0x140 of the licker, else Em22_mv0c or Em22_mv0f at random. farther:
-    Em22_mv14 when within 0x1E0, else Em22_mv0c
+    320 of the licker, else Em22_mv0c or Em22_mv0f at random. farther:
+    Em22_mv14 when within 480, else Em22_mv0c
 
     pEm    enemy work
  */
@@ -715,7 +715,7 @@ static VOID Em22_damage_after_ck(ENEMY_WORK* pEm);
 static VOID Em22_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    short knockback: hit sound and blood, one turn step of 0x80 toward the
+    short knockback: hit sound and blood, one turn step of 128 toward the
     target's heading (its reverse without DAMAGE_FLG_HIT_FRONT), then slides
     along the target's heading, slowing, with motion 8; then
     Em22_damage_after_ck or the die state

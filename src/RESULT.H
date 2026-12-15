@@ -27,9 +27,9 @@
 
 #define RESULT_MOJI_USE         0x01    // RESULT_MOJI.Flg: slot in use
 #define RESULT_MOJI_F1          0x02    // semi-transparent draw (from Mode bit 0)
-#define RESULT_MOJI_FADE_IN     0x04    // colour rises 8 per channel a frame to 0x80 (4 with FAST)
-#define RESULT_MOJI_FADE_OUT    0x08    // colour falls 0x10 per channel a frame (0x0C with FAST); slot freed near zero
-#define RESULT_MOJI_FAST        0x10    // pulse: fade out turns into fade in below 0x40 and back at full, no freeing
+#define RESULT_MOJI_FADE_IN     0x04    // colour rises 8 per channel a frame to 128 (4 with FAST)
+#define RESULT_MOJI_FADE_OUT    0x08    // colour falls 16 per channel a frame (12 with FAST); slot freed near zero
+#define RESULT_MOJI_FAST        0x10    // pulse: fade out turns into fade in below 64 and back at full, no freeing
 #define RESULT_MOJI_HOLD        0x80    // a fade in reached full; never read
 
 #define RESULT_MODE_SOLID       0x00    // Result_moji_set Mode bits 0-7: drawn solid at once
@@ -71,7 +71,7 @@ typedef struct RESULT_MOJI
     UCHAR Str_no;       // +0x03 string index into Result_str_ofs
     SHORT X;            // +0x04 screen x
     SHORT Y;            // +0x06 screen y
-    LONG Rgb;           // +0x08 tint, bytes 0-2 = R,G,B (0x80 full); compared as signed
+    LONG Rgb;           // +0x08 tint, bytes 0-2 = R,G,B (128 full); compared as signed
 } RESULT_MOJI;
 
 typedef struct

@@ -84,39 +84,39 @@ T_SPR_TBL Ending_glyph_Tbl[62] =
 //      flg  attr              ot  row   x    y    colour
 ENDING_RESULT Ending_result_rec_tbl[33] =
 {
-    { 0x00, 0x00,             10, 16,  32,  90, 0x00000000 },   // 0: row 16, image glyph 43
-    { 0x00, 0x00,             10, 17,  32,  97, 0x00000000 },   // 1: row 17, image glyph 44
-    { 0x00, END_REC_DISABLED, 10, 18,  32, 180, 0x00808080 },   // 2: row 18, image glyph 45
-    { 0x00, END_REC_DISABLED, 10, 19,  32, 180, 0x00808080 },   // 3: row 19, image glyph 46
-    { 0x00, 0x00,             10,  7, 240,  76, 0x00000000 },   // 4: row  7, rank 0 letter
-    { 0x00, 0x00,             10,  8, 240,  76, 0x00000000 },   // 5: row  8, rank 1 letter
-    { 0x00, 0x00,             10,  9, 240,  76, 0x00000000 },   // 6: row  9, rank 2 letter
-    { 0x00, 0x00,             10, 10, 240,  76, 0x00000000 },   // 7: row 10, rank 3 letter
-    { 0x00, 0x00,             10, 11, 240,  76, 0x00000000 },   // 8: row 11, rank 4 letter
-    { 0x00, 0x00,             10,  2, 224, 108, 0x00000000 },   // 9: row  2, "LEON A" (image glyph 39)
-    { 0x00, 0x00,             10,  3, 224, 108, 0x00000000 },   // 10: row  3, "CLAIRE A" (image glyph 40)
-    { 0x00, 0x00,             10,  4, 219, 108, 0x00000000 },   // 11: row  4, "LEON B" (image glyph 41)
-    { 0x00, 0x00,             10,  5, 219, 108, 0x00000000 },   // 12: row  5, "CLAIRE B" (image glyph 42)
-    { 0x00, 0x00,             10,  0,  60,  25, 0x00000000 },   // 13: row  0, "CONGRATULATIONS!!"
-    { 0x00, 0x00,             10,  6,  30,  76, 0x00000000 },   // 14: row  6, "RANKING"
-    { 0x00, 0x00,             10,  1,  30, 108, 0x00000000 },   // 15: row  1, "CLEAR GAME"
-    { 0x00, 0x00,             10, 12,  30, 140, 0x00000000 },   // 16: row 12, "TOTAL TIME"
-    { 0x00, 0x00,             10, 13,  30, 172, 0x00000000 },   // 17: row 13, "NUMBER OF SAVES"
-    { 0x00, 0x10,             10, 27,  28,  80, 0x00000000 },   // 18: row 27, image glyph 54
-    { 0x00, 0x11,             10, 28, 122,  80, 0x00000000 },   // 19: row 28, image glyph 55
-    { 0x00, 0x12,             10, 29, 216,  80, 0x00000000 },   // 20: row 29, image glyph 56
-    { 0x00, 0x00,             10, 21,  32, 150, 0x00808080 },   // 21: row 21, image glyph 48
-    { 0x00, END_REC_DISABLED, 10, 22,  32, 150, 0x00808080 },   // 22: row 22, image glyph 49
-    { 0x00, 0x00,             10, 14,  99,  30, 0x00808080 },   // 23: row 14, "WEAPON GET"
-    { 0x00, 0x00,             10, 15,  71, 200, 0x00808080 },   // 24: row 15, "CHECK ITEM BOX!!"
-    { 0x00, END_REC_DISABLED, 10, 20,  32, 180, 0x00808080 },   // 25: row 20, image glyph 47
-    { 0x00, END_REC_DISABLED, 10, 20,  32, 180, 0x00808080 },   // 26: row 20, image glyph 47
-    { 0x00, 0x00,             10, 23,  32,  70, 0x00000000 },   // 27: row 23, image glyph 50
-    { 0x00, 0x00,             10, 24,  32, 100, 0x00000000 },   // 28: row 24, image glyph 51
-    { 0x00, END_REC_DISABLED, 10, 25,  32, 180, 0x00808080 },   // 29: row 25, image glyph 52
-    { 0x00, END_REC_DISABLED, 10, 26,  32, 180, 0x00808080 },   // 30: row 26, image glyph 53
-    { 0x00, 0x00,             10, 30, 224, 108, 0x00000000 },   // 31: row 30, "HUNK" (image glyph 60)
-    { 0x00, 0x00,             10, 31, 217, 108, 0x00000000 }    // 32: row 31, "TOFU" (image glyph 61)
+    { 0x00, 0x00,             10, 16,  32,  90, RGB(0, 0, 0) },       // 0: row 16, image glyph 43
+    { 0x00, 0x00,             10, 17,  32,  97, RGB(0, 0, 0) },       // 1: row 17, image glyph 44
+    { 0x00, END_REC_DISABLED, 10, 18,  32, 180, RGB(128, 128, 128) }, // 2: row 18, image glyph 45
+    { 0x00, END_REC_DISABLED, 10, 19,  32, 180, RGB(128, 128, 128) }, // 3: row 19, image glyph 46
+    { 0x00, 0x00,             10,  7, 240,  76, RGB(0, 0, 0) },       // 4: row  7, rank 0 letter
+    { 0x00, 0x00,             10,  8, 240,  76, RGB(0, 0, 0) },       // 5: row  8, rank 1 letter
+    { 0x00, 0x00,             10,  9, 240,  76, RGB(0, 0, 0) },       // 6: row  9, rank 2 letter
+    { 0x00, 0x00,             10, 10, 240,  76, RGB(0, 0, 0) },       // 7: row 10, rank 3 letter
+    { 0x00, 0x00,             10, 11, 240,  76, RGB(0, 0, 0) },       // 8: row 11, rank 4 letter
+    { 0x00, 0x00,             10,  2, 224, 108, RGB(0, 0, 0) },       // 9: row  2, "LEON A" (image glyph 39)
+    { 0x00, 0x00,             10,  3, 224, 108, RGB(0, 0, 0) },       // 10: row  3, "CLAIRE A" (image glyph 40)
+    { 0x00, 0x00,             10,  4, 219, 108, RGB(0, 0, 0) },       // 11: row  4, "LEON B" (image glyph 41)
+    { 0x00, 0x00,             10,  5, 219, 108, RGB(0, 0, 0) },       // 12: row  5, "CLAIRE B" (image glyph 42)
+    { 0x00, 0x00,             10,  0,  60,  25, RGB(0, 0, 0) },       // 13: row  0, "CONGRATULATIONS!!"
+    { 0x00, 0x00,             10,  6,  30,  76, RGB(0, 0, 0) },       // 14: row  6, "RANKING"
+    { 0x00, 0x00,             10,  1,  30, 108, RGB(0, 0, 0) },       // 15: row  1, "CLEAR GAME"
+    { 0x00, 0x00,             10, 12,  30, 140, RGB(0, 0, 0) },       // 16: row 12, "TOTAL TIME"
+    { 0x00, 0x00,             10, 13,  30, 172, RGB(0, 0, 0) },       // 17: row 13, "NUMBER OF SAVES"
+    { 0x00, 0x10,             10, 27,  28,  80, RGB(0, 0, 0) },       // 18: row 27, image glyph 54
+    { 0x00, 0x11,             10, 28, 122,  80, RGB(0, 0, 0) },       // 19: row 28, image glyph 55
+    { 0x00, 0x12,             10, 29, 216,  80, RGB(0, 0, 0) },       // 20: row 29, image glyph 56
+    { 0x00, 0x00,             10, 21,  32, 150, RGB(128, 128, 128) }, // 21: row 21, image glyph 48
+    { 0x00, END_REC_DISABLED, 10, 22,  32, 150, RGB(128, 128, 128) }, // 22: row 22, image glyph 49
+    { 0x00, 0x00,             10, 14,  99,  30, RGB(128, 128, 128) }, // 23: row 14, "WEAPON GET"
+    { 0x00, 0x00,             10, 15,  71, 200, RGB(128, 128, 128) }, // 24: row 15, "CHECK ITEM BOX!!"
+    { 0x00, END_REC_DISABLED, 10, 20,  32, 180, RGB(128, 128, 128) }, // 25: row 20, image glyph 47
+    { 0x00, END_REC_DISABLED, 10, 20,  32, 180, RGB(128, 128, 128) }, // 26: row 20, image glyph 47
+    { 0x00, 0x00,             10, 23,  32,  70, RGB(0, 0, 0) },       // 27: row 23, image glyph 50
+    { 0x00, 0x00,             10, 24,  32, 100, RGB(0, 0, 0) },       // 28: row 24, image glyph 51
+    { 0x00, END_REC_DISABLED, 10, 25,  32, 180, RGB(128, 128, 128) }, // 29: row 25, image glyph 52
+    { 0x00, END_REC_DISABLED, 10, 26,  32, 180, RGB(128, 128, 128) }, // 30: row 26, image glyph 53
+    { 0x00, 0x00,             10, 30, 224, 108, RGB(0, 0, 0) },       // 31: row 30, "HUNK" (image glyph 60)
+    { 0x00, 0x00,             10, 31, 217, 108, RGB(0, 0, 0) }        // 32: row 31, "TOFU" (image glyph 61)
 };
 
 // glyph indices of each text row, ended by 0xFF; a record selects its row by number

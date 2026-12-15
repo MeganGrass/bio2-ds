@@ -60,6 +60,7 @@
 #include "SPL\SPL_TBL.H"
 
 #include "ITEM\ITP_SUM.H"
+#include "STAGE\STAGE.H"
 
 SCE_EM_SET* pSce_em; // record of the enemy being spawned
 
@@ -540,7 +541,7 @@ ULONG Plc_neck(SCE_TASK* pSce)
             pEm->Neck_point_x = pEm->Neck_point_y + 2;
             break;
         }
-        pEm->Neck_point_y = -0x8000;
+        pEm->Neck_point_y = -32768;
     }
     // stores the two turn steps into part 8's Sce_add_dir_y and Sce_add_dir_z
     PartsNeck(pParts)->Sce_add_dir_y = (UCHAR)Attr;
@@ -649,7 +650,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
 
     pSce_em = (SCE_EM_SET*)pSce->Data;
 
-    if (G.SaveData.Stage_no >= 3)
+    if (G.SaveData.Stage_no >= STAGE_4)
     {
         A0 = G.SaveData.Enemy_flg2;
     }
@@ -720,7 +721,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
     pEm->Status_flg = 0;
     pEm->In_screen = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
-    pEm->Parts0_pos_y = 0x1000;
+    pEm->Parts0_pos_y = 4096;
     pEm->Sce_free0 = 0;
     pEm->Sce_free1 = 0;
     pEm->Sce_free2 = 0;
@@ -744,7 +745,7 @@ ULONG Sce_em_set(SCE_TASK* pSce)
 
     pEm->nOba = 0;
     pEm->Atd[0].Ofs_x = 0;
-    pEm->Atd[0].Ofs_y = -0x5FA;
+    pEm->Atd[0].Ofs_y = -1530;
     pEm->Atd[0].Ofs_z = 0;
     pEm->Atd[0].At_w = 0x1C2;
     pEm->Atd[0].At_h = 0x5FA;
@@ -834,7 +835,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
     pSce_em = (SCE_EM_SET*)pSce->Data;
     // written as in Sce_em_set: if / else if / else with duplicated bodies and direct G accesses,
     // not one ORed condition through pG
-    if (G.SaveData.Stage_no >= 3)
+    if (G.SaveData.Stage_no >= STAGE_4)
     {
         pFlg = G.SaveData.Enemy_flg2;
         pExFlg = G.SaveData.Ex_enemy_flg2;
@@ -856,7 +857,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
         Rv = Rnd() * 100;
         if (Rv < 0)
         {
-            Rv += 0xFF;
+            Rv += 255;
         }
         // a roll below Prob sets the bit in pExFlg, otherwise in pFlg (which blocks the spawn below);
         // each branch reloads Em_set_flg and both reach one Flg_on call
@@ -929,7 +930,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Em_set_flg = pSce_em->Em_set_flg;
             pEw->Model_type = pSce_em->Model_type;
             pEw->nFloor = pSce_em->nFloor;
-            pEw->Ground = pSce_em->nFloor * -0x708;
+            pEw->Ground = pSce_em->nFloor * -1800;
             Ty = pEw->Id;
 
             *(ULONG*)&pEw->Routine_0 = EM_R0_INIT; // clears the four Routine bytes as one word
@@ -938,7 +939,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Status_flg = 0;
             pEw->In_screen = 0;
             pEw->Sce_flg = SCE_FLG_CLEAR;
-            pEw->Parts0_pos_y = 0x1000;
+            pEw->Parts0_pos_y = 4096;
             pEw->Sce_free0 = 0;
             pEw->Sce_free1 = 0;
             pEw->Sce_free2 = 0;
@@ -954,7 +955,7 @@ ULONG Sce_em_set2(SCE_TASK* pSce)
             pEw->Sc_id = (Ty < EMD_40) ? PL_SC_ID_EM : PL_SC_ID_PL;
             pEw->nOba = 0;
             pEw->Atd[0].Ofs_x = 0;
-            pEw->Atd[0].Ofs_y = (SHORT)0xFA06;
+            pEw->Atd[0].Ofs_y = -1530;
             pEw->Atd[0].Ofs_z = 0;
             pEw->Atd[0].At_w = 0x1C2;
             pEw->Atd[0].At_h = 0x5FA;
@@ -1116,7 +1117,7 @@ ULONG Sce_fade_set(SCE_TASK* pSce)
     {
         if (Add < 1)
         {
-            *pFade = (SHORT)(Add_u - 0x8000);
+            *pFade = (SHORT)(Add_u - 32768);
         }
         else
         {

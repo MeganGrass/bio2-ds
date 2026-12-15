@@ -304,7 +304,7 @@ static VOID Em21_kage_set(ENEMY_WORK* pEm)
 
         if (D0 > 0)
         {
-            D0 = 0x57E40 / ((D0 + 0x708) >> 1);
+            D0 = 360000 / ((D0 + 1800) >> 1);
             pEm->pKage_work[1] = D0 | (D0 << 16);
         }
         else
@@ -349,10 +349,10 @@ static VOID Em21_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 8;
     PartsNeck(pP_ptr)->N_rot_y = 0;
     PartsNeck(pP_ptr)->N_rot_z = 0;
-    PartsNeck(pP_ptr)->Add_dir_y = 0x60;
-    PartsNeck(pP_ptr)->Add_dir_z = 0x60;
+    PartsNeck(pP_ptr)->Add_dir_y = 96;
+    PartsNeck(pP_ptr)->Add_dir_z = 96;
     PartsNeck(pP_ptr)->L_rot_y = ANGLE_45;
-    PartsNeck(pP_ptr)->L_rot_z = 0x138;
+    PartsNeck(pP_ptr)->L_rot_z = 312;
 
     pEm->nOba = 1;
     pEm->Atd[0].Ofs_x = 0;
@@ -701,11 +701,11 @@ move:
         }
         if (Rnd() & 1)
         {
-            Goto00(pEm, -pEm->Pos_x + G.Player.Pos_x, -pEm->Pos_z + G.Player.Pos_z, 0x20);
+            Goto00(pEm, -pEm->Pos_x + G.Player.Pos_x, -pEm->Pos_z + G.Player.Pos_z, 32);
         }
         else
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 32);
         }
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Spd_x < 300)
@@ -843,7 +843,7 @@ static VOID Em21_mv_flight_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_y = 0;
         pEm->Routine_2 = EM21_FLIGHT_FLAP;
     case EM21_FLIGHT_FLAP:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x20);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 32);
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Spd_x < 300)
         {
@@ -896,7 +896,7 @@ static VOID Em21_mv_up_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Cnt = 9;
         }
 
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x20);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 32);
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Spd_x < 300)
         {
@@ -945,7 +945,7 @@ static VOID Em21_mv_down_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Cnt = 15;
         }
 
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x20);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 32);
         Add_speedXYZ(pEm, 0, 0);
         if (pEm->Spd_x < 300)
         {
@@ -1046,7 +1046,7 @@ move:
         }
         break;
     case EM21_LANDING_TURN:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x60);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 96);
         Add_speedXYZ(pEm, 0, 0);
         pEm->Pos_y = pEm->Ground - 250;
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
@@ -1093,12 +1093,12 @@ static VOID Em21_mv_quick_turn_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             EF->Cnt2 = 14;
         }
 
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x60);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 96);
         pEm->Cdir_y += (SCHAR)EF->Tmp;
         Add_speedXYZ(pEm, 0, 0);
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
-        if (!Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 0x60) || EF->Cnt-- <= 0)
+        if (!Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 96) || EF->Cnt-- <= 0)
         {
             Em21_r1_set(pEm, EM21_R1_FLIGHT);
         }
@@ -1117,7 +1117,7 @@ static VOID Em21_mv_jump_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 8, 0, 7);
         pEm->Routine_2 = EM21_JUMP_PLAY;
     case EM21_JUMP_PLAY:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x60);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 96);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
         {
             pEm->Timer0 = Rnd() & 0xF;
@@ -1185,7 +1185,7 @@ static VOID Em21_mv_fall_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_br_crash_f_i(ENEMY_WORK* pEm)
 {
-    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x60) || !(EF->Flg & EM21_FLG_SIGHT_CLEAR))
+    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 96) || !(EF->Flg & EM21_FLG_SIGHT_CLEAR))
     {
         Em21_r1_set(pEm, EM21_R1_FLIGHT);
     }
@@ -1221,7 +1221,7 @@ static VOID Em21_mv_crash_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Snd_se_enem(1, pEm);
             EF->Cnt2 = 14;
         }
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x60);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 96);
         if (pEm->Spd_x < 300)
         {
             pEm->Spd_x += 5;
@@ -1342,7 +1342,7 @@ static VOID Em21_mv_crash_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
 static VOID Em21_br_peck_f_i(ENEMY_WORK* pEm)
 {
-    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0xC0) || !(EF->Flg & EM21_FLG_SIGHT_CLEAR))
+    if (Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 192) || !(EF->Flg & EM21_FLG_SIGHT_CLEAR))
     {
         Em21_atd_set(pEm, 350);
         Em21_r1_set(pEm, EM21_R1_FLIGHT);
@@ -1389,7 +1389,7 @@ static VOID Em21_mv_peck_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         if (EF->Flg & EM21_FLG_GRABBED_PLAYER)
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x60);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 96);
             if (pEm->Spd_x < 300)
             {
                 pEm->Spd_x += 4;
@@ -1397,7 +1397,7 @@ static VOID Em21_mv_peck_f_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         else
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x180);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 384);
             if (pEm->Spd_x < 300)
             {
                 pEm->Spd_x += 12;
@@ -2035,7 +2035,7 @@ static VOID Em21_sce_rush(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
     case EM21_SCE_RUSH_FIRST:
-        Goto00(pEm, -0x30D4, -0x3234, 0x60);
+        Goto00(pEm, -12500, -12852, 96);
         Add_speedXYZ(pEm, 0, 0);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         if (EF->Cnt-- <= 0)
@@ -2047,7 +2047,7 @@ static VOID Em21_sce_rush(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         break;
     case EM21_SCE_RUSH_SECOND:
-        Goto00(pEm, -0xF4F, -0x3000, 0x60);
+        Goto00(pEm, -3919, -12288, 96);
         Add_speedXYZ(pEm, 0, 0);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         if (EF->Cnt-- <= 0)
@@ -2448,7 +2448,7 @@ static VOID Em21_attack_ck(ENEMY_WORK* pEm)
     if (pEm->L_pl > 900 && pEm->L_pl < 7200 &&
         !(G.Room_enemy_flg & ROOM_EF_00) &&
         (EF->Flg & EM21_FLG_SIGHT_CLEAR) &&
-        !Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100))
+        !Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 256))
     {
         G.Room_enemy_flg |= ROOM_EF_00;
         EF->Flg |= EM21_FLG_GRABBED_PLAYER;
@@ -2467,7 +2467,7 @@ static VOID Em21_attack_ck(ENEMY_WORK* pEm)
     {
         if (!EF->Obj_cnt && pEm->Spd_x > 0xE6 && !(G.Room_enemy_flg & ROOM_EF_00))
         {
-            if (!Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100))
+            if (!Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 256))
             {
                 Em21_r1_set(pEm, EM21_R1_CRASH);
             }

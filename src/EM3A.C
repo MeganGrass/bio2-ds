@@ -505,7 +505,7 @@ static VOID Em3a_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     PartsNeck(pP_ptr)->N_rot_z = 0;
     PartsNeck(pP_ptr)->Add_dir_y = 8;
     PartsNeck(pP_ptr)->Add_dir_z = 0;
-    PartsNeck(pP_ptr)->L_rot_y = 0x100;
+    PartsNeck(pP_ptr)->L_rot_y = 256;
     PartsNeck(pP_ptr)->L_rot_z = 0;
 
     pEm->nOba = 1;
@@ -722,7 +722,7 @@ static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y += Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 4);
         if ((pEm->Timer3 = Bodyatck_ck(pEm)))
         {
-            pEm->Cdir_y += (Rnd() & 1) ? 0x80 : -0x80;
+            pEm->Cdir_y += (Rnd() & 1) ? 128 : -128;
         }
     }
 
@@ -752,7 +752,7 @@ static VOID Em3a_Mv_fly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (EF->Catch_ok)
         {
-            if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
+            if (Touch_ck_main(pEm, 0, 1850, 384))
             {
                 pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
                 pTg->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -859,7 +859,7 @@ static VOID Em3a_Mv_atck10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             G.Player.Routine_2 = EM3A_PLDM_SE_REQ;
         }
         Add_speedXZ(pEm, 0);
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x18);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 24);
         if (!(EF->Wing_flg & 1))
         {
             pEm->Pos_y -= 55;
@@ -969,7 +969,7 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register SHORT dir;    // turn step, 0 once facing the target
 
     pTg = EF->Target_pl ? (PLAYER_WORK*)G.pEnemy[1] : &G.Player;
-    dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 0x30);
+    dir = Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 48);
     if (pTg->Life < 0)
     {
         dir = -dir;
@@ -1026,7 +1026,7 @@ static VOID Em3a_Move_turn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!(EF->Wing_flg & 1) && !EF->No_catch)
     {
-        if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
+        if (Touch_ck_main(pEm, 0, 1850, 384))
         {
             pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
             pTg->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1144,7 +1144,7 @@ static VOID Em3a_Move_escturn(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     pEm->Cdir_y += (SCHAR)pEm->Timer2;
     pEm->Cdir_x = body_rot_tbl[pEm->Timer3++ & 7];
-    pEm->Timer1 -= 0x30;
+    pEm->Timer1 -= 48;
     if (pEm->Timer1 <= 0)
     {
         pEm->Cdir_y = pEm->Timer0;
@@ -1221,7 +1221,7 @@ static VOID Em3a_Mv_wall20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Cdir_z < 0)
     {
-        pEm->Cdir_z += 0x80;
+        pEm->Cdir_z += 128;
     }
     else
     {
@@ -1325,10 +1325,10 @@ static VOID Em3a_Move_ikaku(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Sv.vx = pEm->Pos_x;
             Sv.vy = pEm->Pos_y;
             Sv.vz = pEm->Pos_z;
-            Sv2.vx = 0x400 - (Rnd() << 4);
+            Sv2.vx = 1024 - (Rnd() << 4);
             // includes Ground; Set_smoke adds it to Sv
             Sv2.vy = pEm->Ground - 50 - (Rnd() & 0x1F) * 8;
-            Sv2.vz = (Rnd() << 4) - 0x600;
+            Sv2.vz = (Rnd() << 4) - 1536;
             Set_smoke(pEm, 5, &Sv, &Sv2);
         }
         break;
@@ -1413,7 +1413,7 @@ static VOID Em3a_Move_walk2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!pFp->No_catch && !(G.Room_enemy_flg & ROOM_EF_05))
     {
-        if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
+        if (Touch_ck_main(pEm, 0, 1850, 384))
         {
             pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
             pTg->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1484,7 +1484,7 @@ static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Cdir_y += Goto00_ck(pEm, pTg->Pos_x, pTg->Pos_z, 4);
         if ((pEm->Timer3 = Bodyatck_ck(pEm)))
         {
-            pEm->Cdir_y += (Rnd() & 1) ? 0x80 : -0x80;
+            pEm->Cdir_y += (Rnd() & 1) ? 128 : -128;
         }
     }
 
@@ -1545,7 +1545,7 @@ static VOID Em3a_Mv_newfly10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (EF->Catch_ok)
         {
-            if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
+            if (Touch_ck_main(pEm, 0, 1850, 384))
             {
                 pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
                 pTg->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1778,7 +1778,7 @@ static VOID Dmg_ftl00_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     }
 
     pEm->Timer0 = 40;
-    Goto00(pEm, pTg->Pos_x, pTg->Pos_z, -0x100);
+    Goto00(pEm, pTg->Pos_x, pTg->Pos_z, -256);
 
     EF->Atck_ok = 0;
     EF->Catch_ok = 0;
@@ -1912,7 +1912,7 @@ static VOID Em3a_dmg_fire20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             {
                 pP_ptr = pEm->pSin_parts_ptr + i;
                 pP_ptr->Be_flg |= EM3A_PARTS_BE_SIZE_SCALE;
-                pP_ptr->Size_x = pP_ptr->Size_y = pP_ptr->Size_z = 0xFFF;
+                pP_ptr->Size_x = pP_ptr->Size_y = pP_ptr->Size_z = 4095;
             }
             pFp->Fire_cnt = 32;
         }
@@ -1921,9 +1921,9 @@ static VOID Em3a_dmg_fire20(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         for (i = 3; i < 7; i++)
         {
             pP_ptr = pEm->pSin_parts_ptr + i;
-            pP_ptr->Size_x -= 0x80;
-            pP_ptr->Size_y -= 0x80;
-            pP_ptr->Size_z -= 0x80;
+            pP_ptr->Size_x -= 128;
+            pP_ptr->Size_y -= 128;
+            pP_ptr->Size_z -= 128;
         }
 
         if (pP_ptr->Size_x <= 0x400)
@@ -2169,9 +2169,9 @@ static VOID Em3a_Die_gnml(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             PartsBomb(pP_ptr)->G = 2;
             PartsBomb(pP_ptr)->Gxz = -5;
             pP_ptr->Poly_rgb = 0x101010;
-            pP_ptr->Size_x = 0xC00;
-            pP_ptr->Size_y = 0xC00;
-            pP_ptr->Size_z = 0xC00;
+            pP_ptr->Size_x = 3072;
+            pP_ptr->Size_y = 3072;
+            pP_ptr->Size_z = 3072;
 
             for (i = 14; i < 18; i++)
             {
@@ -2264,9 +2264,9 @@ static VOID Em3a_Die_H2SO4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr = pEm->pSin_parts_ptr + i;
             if (pP_ptr->Size_x > 0xC00)
             {
-                pP_ptr->Size_x -= 0x40;
-                pP_ptr->Size_y -= 0x40;
-                pP_ptr->Size_z -= 0x40;
+                pP_ptr->Size_x -= 64;
+                pP_ptr->Size_y -= 64;
+                pP_ptr->Size_z -= 64;
             }
         }
     }
@@ -2494,7 +2494,7 @@ static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp)
     {
     case 0:
         pFp->Wroutine_1 = 1;
-        pFp->Bwing_ang = pFp->Fwing_ang = -0x100;
+        pFp->Bwing_ang = pFp->Fwing_ang = -256;
 
     case 1:
         pFp->Fwing_ang += ANGLE_45;
@@ -2513,7 +2513,7 @@ static VOID Wing_fast_main(ENEMY_WORK* pEm, EM3A_FREE* pFp)
         if (pFp->Fwing_ang < -0xFF)
         {
             pFp->Wroutine_1 = 1;
-            pFp->Fwing_ang = -0x100;
+            pFp->Fwing_ang = -256;
         }
     }
 
@@ -2571,7 +2571,7 @@ static ULONG Touch_ck_main(ENEMY_WORK* pEm, ULONG Pl, LONG Range, SHORT Dir)
 
 static ULONG Bodyatck_ck(ENEMY_WORK* pEm)
 {
-    if (Touch_ck_main(pEm, 0, 0x73A, 0x180))
+    if (Touch_ck_main(pEm, 0, 1850, 384))
     {
         Snd_se_enem(4, pEm);
         if (Pl_life_down(EM3A_BODY_DAMAGE, 0) != 2)
@@ -2589,7 +2589,7 @@ static ULONG Bodyatck_ck(ENEMY_WORK* pEm)
 
     if (StatFlag(STAT_SUB_PLAYER))
     {
-        if (Touch_ck_main(pEm, 1, 0x73A, 0x180))
+        if (Touch_ck_main(pEm, 1, 1850, 384))
         {
             Snd_se_enem(4, pEm);
             if (Spl_life_down(EM3A_BODY_DAMAGE, 0) != 2)

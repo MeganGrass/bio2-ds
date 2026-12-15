@@ -79,11 +79,19 @@ typedef struct SELECT_XY
     SHORT Y;   // y
 } SELECT_XY;
 
+#define MojiXY(p)   (*(ULONG*)&(p)->x)  // SELECT_MOJI_REC x and y as one word
+#define MojiWH(p)   (*(ULONG*)&(p)->w)  // w and h
+#define MojiUV(p)   (*(ULONG*)&(p)->u)  // u, v and clut
+
 typedef struct SELECT_MOJI_REC
 {
-    ULONG Word0;  // x (low half), y (high half)
-    ULONG Word1;  // w (low half), h (high half)
-    ULONG Word2;  // u (low byte), v, clut (high half)
+    SHORT x;      // screen x
+    SHORT y;      // screen y
+    SHORT w;      // width
+    SHORT h;      // height
+    UCHAR u;      // texture u
+    UCHAR v;      // texture v
+    USHORT clut;  // texture CLUT id
     UCHAR Ot;     // ordering table slot
     UCHAR R;      // added to the SPRT code byte 0x64 (the templates hold 2, semi-transparent)
     UCHAR G;      // grey level, used for r0, g0 and b0
@@ -161,8 +169,8 @@ VOID Select_view_init(VOID);
 VOID Select_sprt_init(VOID);
 
 /*
-    read the PLW file Plw_ex_no[Cursor_no] and upload its TIM image (0x1C x 0x20 halfwords,
-    placed by the model's Tpage) and 16-colour CLUT (row 0x1E1 + Clut)
+    read the PLW file Plw_ex_no[Cursor_no] and upload its TIM image (28 x 32 halfwords,
+    placed by the model's Tpage) and 16-colour CLUT (row 481 + Clut)
 
     pEm         model; Tpage and Clut place the upload
     pWork       buffer the file is read into
@@ -191,7 +199,7 @@ VOID Select_mapping_tim(ULONG* pTim);
 
 /*
     read SELECT_B_TIM into SCRL_BUF and SELECT_W_TIM into the heap base, and upload the
-    latter from texture page 0x1A, CLUT 0x0F
+    latter from texture page 26, CLUT 15
  */
 VOID Select_bg_load(VOID);
 
@@ -328,7 +336,7 @@ VOID Select_light_init(ENEMY_WORK* pEm);
 
 /*
     compute the light direction towards pPos and scale the light colour down with horizontal
-    distance, store both with Select_light_set and set the back colour to 0x40 grey
+    distance, store both with Select_light_set and set the back colour to 64 grey
 
     pPos        model position (x, y, z)
     pEm         model; Routine_0 is its light index
@@ -393,7 +401,7 @@ VOID Select_pl_rot(VOID);
 
 /*
     copy one 16-byte record template into a message-window record, adding the CLUT of VRAM
-    (0, 0x1EF) to Word2
+    (0, 495) to its clut field
 
     pDst        destination record
     pSrc        template record

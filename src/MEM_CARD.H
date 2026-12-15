@@ -382,7 +382,7 @@ VOID Search_f_num(UCHAR* F_num);
 
 /*
     lists the selected game's save files, fills F_num and reads each file's
-    0x80-byte save block into Save_info; with no files or a read error it runs
+    128-byte save block into Save_info; with no files or a read error it runs
     Card_check on the port
 
     F_num     receives the file index per save slot (see Search_f_num)

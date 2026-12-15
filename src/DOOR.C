@@ -30,6 +30,7 @@
 #include "SCE0.H"
 #include "SND.H"
 #include "SUB.H"
+#include "LIB\GTE_OPS.H"
 #include "SCE\SCE_SCRIPT.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
@@ -68,8 +69,8 @@ static ULONG Door_init_flg;     // 1 from the start of Door_init until the door 
 const RCUT Door_camera = // Door_init camera
 {
     0x0000, FOCAL_LEN(200.352),
-    { 0x2710, 0x0000, 0x0000 },
-    { 0x0000, 0x0000, 0x0000 },
+    { 10000,  0,      0      },
+    { 0,      0,      0      },
     0
 };
 
@@ -399,11 +400,11 @@ static VOID Door_Trans(VOID)
             // ambient back colour
             if (pCdwork->Attribute2 & DOOR_ATTR2_BRIGHT_AMBIENT)
             {
-                gte_SetBackColor(0x88, 0x88, 0x88);
+                gte_SetBackColor(136, 136, 136);
             }
             else
             {
-                gte_SetBackColor(0x44, 0x44, 0x44);
+                gte_SetBackColor(68, 68, 68);
             }
             gte_SetColorMatrix(&D_COLORMATRIX);
 
@@ -459,8 +460,7 @@ static VOID Door_Trans(VOID)
             gte_rt();
             gte_stlvl(pWorkm_mtx->t);
 
-            gte_SetRotMatrix(pWorkm_mtx);
-            gte_SetTransMatrix(pWorkm_mtx);
+            gte_SetRotTransMatrix(pWorkm_mtx);
 
             DoorSort((MODEL_WORK*)&pCdwork->Attribute, pCdwork, (TMD_MEM*)pCdwork->pTmd);
         }
@@ -709,7 +709,7 @@ VOID Door_snd_trans(VOID)
 
     // the timeout exits jump back here
 retry:
-    SpuSetTransferMode(0);
+    SpuSetTransferMode(SPU_TRANSFER_BY_DMA);
     pDoor_info = &Dinfo[(G.pSce_aot_on)->Dtex_type];
     G.Status_flg |= STAT_DOOR_LOAD;
 
@@ -747,7 +747,7 @@ retry:
 
     // wait for any pending SPU transfer to complete
     Wait_ctr = 0;
-    while ((Vab_ret = SsVabTransCompleted(0)) == 0)
+    while ((Vab_ret = SsVabTransCompleted(SS_IMEDIATE)) == 0)
     {
         Task_sleep(1);
     }
@@ -801,7 +801,7 @@ retry:
             Bg_clr_sw = 1;
         }
         Task_sleep(1);
-        Vab_ret = SsVabTransCompleted(0);
+        Vab_ret = SsVabTransCompleted(SS_IMEDIATE);
     } while (Vab_ret == 0);
 
     G.Status_flg &= ~STAT_DOOR_LOAD;

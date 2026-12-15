@@ -9,7 +9,7 @@
     seq_sep_no    sequence number in the low byte, SEP in the high byte
     vabId         VAB id
     prog          program number
-    pbend         bend value, 0x40 = none
+    pbend         bend value, 64 = none
     returns       1 when the voice matched, else 0
  */
 short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsigned short pbend)
@@ -20,7 +20,7 @@ short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsig
     unsigned short base;
     unsigned short note;
 
-    amount = pbend - 0x40;
+    amount = pbend - 64;
     if (_svm_voice[voice].unke == seq_sep_no && _svm_voice[voice].vabId == vabId &&
         _svm_voice[voice].prog == prog)
         {
@@ -56,10 +56,10 @@ short _SsVmPBVoice(short voice, short seq_sep_no, short vabId, short prog, unsig
 /*
     bend every voice below _SsVmMaxVoice that matches, with _SsVmPBVoice; the _SsVmVSetUp result is not checked
 
-    seq_sep_no    sequence number in the low byte, SEP in the high byte (0x21: sound effect)
+    seq_sep_no    sequence number in the low byte, SEP in the high byte (33: sound effect)
     vabId         VAB id
     prog          program number
-    pbend         bend value, 0x40 = none
+    pbend         bend value, 64 = none
     returns       number of voices bent
  */
 int _SsVmPitchBend(short seq_sep_no, short vabId, short prog, short pbend)

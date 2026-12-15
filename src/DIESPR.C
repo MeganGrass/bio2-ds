@@ -16,6 +16,7 @@
 #include <LIBGPU.H>
 #include <LIBGS.H>
 #include <LIBGTE.H>
+#include <LIBSND.H>
 #include <MEMORY.H>
 #include "DIESPR.H"
 #include "CD.H"
@@ -24,6 +25,7 @@
 #include "ROOM.H"
 #include "SND.H"
 #include "SUB.H"
+#include "LIB\GTE_OPS.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_SYSTEM.H"
@@ -77,8 +79,7 @@ VOID Die_spr_move(VOID)
 {
     Set_view(Camera.View_p, Camera.View_r);
     SetGeomScreen(PROJ_DEF);
-    gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
-    gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
+    gte_SetRotTransMatrix((MATRIX*)&GsWSMATRIX);
     (*pDie_spr_tbl[pDiespr->Rno])();
     if (SysFlag(SYS_DIE_BLOOD))
     {
@@ -96,9 +97,9 @@ VOID Die_spr_move_init(VOID)
     UCHAR Tx;           // quad texture width (narrower on the last column)
     UCHAR Ty;           // quad texture height (narrower on the last row)
     POLY_GT4* pPgt4;    // next quad slot of Pgt4[Ctr3]
-    SHORT Dx;           // vertex x distance from 0xF0
-    SHORT Dz;           // vertex vz, then its z distance from 0x58
-    SHORT Dist;         // distance from (0xF0, 0x58)
+    SHORT Dx;           // vertex x distance from 240
+    SHORT Dz;           // vertex vz, then its z distance from 88
+    SHORT Dist;         // distance from (240, 88)
 
     for (Ctr3 = 0; Ctr3 < 2; Ctr3++)
     {
@@ -111,13 +112,13 @@ VOID Die_spr_move_init(VOID)
             {
                 if (Ctr3 != 0)
                 {
-                    pDiespr->Pos[Ctr1][Ctr2].vx = Ctr1 * 0x1E;
+                    pDiespr->Pos[Ctr1][Ctr2].vx = Ctr1 * 30;
                     pDiespr->Pos[Ctr1][Ctr2].vz = Ctr2 * 11;
                     // Ctr1 << 12 is whole turns, so every column adds 8
                     Dz = (pDiespr->Pos[Ctr1][Ctr2].vz += rcos(Ctr1 << 12) >> 9);
-                    pDiespr->Pos[Ctr1][Ctr2].vy = 0x212;
-                    Dx = 0xF0 - Ctr1 * 0x1E;
-                    Dz = 0x58 - Dz;
+                    pDiespr->Pos[Ctr1][Ctr2].vy = 530;
+                    Dx = 240 - Ctr1 * 30;
+                    Dz = 88 - Dz;
                     Dist = SquareRoot0(Dx * Dx + Dz * Dz);
                     pDiespr->Dist[Ctr1][Ctr2] = Dist;
                 }
@@ -141,7 +142,7 @@ VOID Die_spr_move_init(VOID)
                     pPgt4->u3 = Tx + Wx;
                     pPgt4->v3 = Wy + Ty;
                     pPgt4++;
-                    Wx += 0x10;
+                    Wx += 16;
                 }
             }
             Wy += 4;
@@ -171,7 +172,7 @@ VOID Die_blood_move_init(VOID)
     {
         for (Ctr3 = 0; Ctr3 < 2; Ctr3++)
         {
-            Wy = 0x40;
+            Wy = 64;
             pBlood = &pDiespr->Blood[Ctr4][Ctr3][0][0];
             for (Ctr2 = 0; Ctr2 < 16; Ctr2++)
             {
@@ -195,7 +196,7 @@ VOID Die_blood_move_init(VOID)
                     pBlood->u3 = Tx + Wx;
                     pBlood->v3 = Wy + Ty;
                     pBlood++;
-                    Wx += 0x20;
+                    Wx += 32;
                 }
                 Wy += 8;
             }
@@ -269,9 +270,7 @@ VOID Die_spr_move_main(VOID)
             // the vz offsets below change V[] after the GTE loads, so they have no effect
             r0 = (SHORT)(pDiespr->Ctr - pDiespr->Move_start);
             gte_stsxy3((LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
-            gte_ldv0(&V[3]);
-            gte_rtps();
-            gte_stsxy((LONG*)&pPgt4->x3);
+            gte_RtpsSxy(&V[3], (LONG*)&pPgt4->x3);
 
             V[0].vz += (r0 * Row) >> 1;
             V[1].vz += (r0 * Row) >> 1;
@@ -370,12 +369,8 @@ VOID Die_spr_move_hold(VOID)
             p2 = (&pDiespr->Pos[Ctr1][0])[Ctr2 + 1];
             p3 = (&pDiespr->Pos[Ctr1 + 1][0])[Ctr2 + 1];
 
-            gte_ldv3(&p0, &p1, &p2);
-            gte_rtpt();
-            gte_stsxy3((LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
-            gte_ldv0(&p3);
-            gte_rtps();
-            gte_stsxy((LONG*)&pPgt4->x3);
+            gte_RtptSxy3(&p0, &p1, &p2, (LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
+            gte_RtpsSxy(&p3, (LONG*)&pPgt4->x3);
             AddPrim(G.pOt0 + OT_DIE_SPR, pPgt4);
             pPgt4++;
         }
@@ -404,14 +399,14 @@ VOID Die_spr_move_erase(VOID)
     SVECTOR p3;         // quad corner (Ctr1 + 1, Ctr2 + 1)
     POLY_GT4* pPgt4;    // next quad slot of the current buffer
 
-    // vy = (rsin(Dist * 0x40 - Ctr * 0x80) >> 6) * Ctr / (Dist * 20 / 255 + 80) + 0x29F
+    // vy = (rsin(Dist * 64 - Ctr * 128) >> 6) * Ctr / (Dist * 20 / 255 + 80) + 0x29F
     for (Ctr2 = 0; Ctr2 < 17; Ctr2++)
     {
         for (Ctr1 = 0; Ctr1 < 17; Ctr1++)
         {
             pDiespr->Pos[Ctr1][Ctr2].vy = 0;
             Dist = pDiespr->Dist[Ctr1][Ctr2];
-            Tvy = rsin((Dist * 0x40) + ((SHORT)pDiespr->Ctr * -0x80)) >> 6;
+            Tvy = rsin((Dist * 64) + ((SHORT)pDiespr->Ctr * -128)) >> 6;
             Tvy *= (SHORT)pDiespr->Ctr;
             Tvy /= (Dist * 20 / 255) + 80;
             Tvy += DIE_ERASE_WAVE_BIAS;
@@ -429,12 +424,8 @@ VOID Die_spr_move_erase(VOID)
             p2 = (&pDiespr->Pos[Ctr1][0])[Ctr2 + 1];
             p3 = (&pDiespr->Pos[Ctr1 + 1][0])[Ctr2 + 1];
 
-            gte_ldv3(&p0, &p1, &p2);
-            gte_rtpt();
-            gte_stsxy3((LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
-            gte_ldv0(&p3);
-            gte_rtps();
-            gte_stsxy((LONG*)&pPgt4->x3);
+            gte_RtptSxy3(&p0, &p1, &p2, (LONG*)&pPgt4->x0, (LONG*)&pPgt4->x1, (LONG*)&pPgt4->x2);
+            gte_RtpsSxy(&p3, (LONG*)&pPgt4->x3);
 
             // red drops by (255 - Dist) >> 5, clamped at 0; Dist above 255 (corners of row 16)
             // gives -1, which raises red without an upper clamp
@@ -509,7 +500,7 @@ VOID Die_blood_move_main(VOID)
     LONG Amp;           // ripple amplitude from two rcos terms
 
     Ctr = (SHORT)(100 - pDiespr->Ctr2);
-    if ((SsVabTransCompleted(0) != 0) && (Ctr == 100))
+    if ((SsVabTransCompleted(SS_IMEDIATE) != 0) && (Ctr == 100))
     {
         SoundEffect(SE_BANK_CORE, SOUND_CORE_DIE, SE_2D, NULL);
     }
@@ -618,8 +609,8 @@ VOID Die_blood_move_main(VOID)
                         if ((SHORT)pDiespr->Ctr2 > 20)
                         {
                             // keep the (a + ONE) + b grouping
-                            Amp = (rcos(Ctr3 * 0x10000 + Ctr1 * 0x40) + ONE)
-                                + rcos((Ctr3 * 7 + Ctr1) * 0x100);
+                            Amp = (rcos(Ctr3 * 65536 + Ctr1 * 64) + ONE)
+                                + rcos((Ctr3 * 7 + Ctr1) * 256);
                             Amp = Amp / 320;
                             Amp *= (SHORT)pDiespr->Ctr2 - 20;
                             switch ((Ctr1 >> 1) & 3)
@@ -651,9 +642,7 @@ VOID Die_blood_move_main(VOID)
                             }
                         }
 
-                        gte_ldv3(&p0, &p1, &p2);
-                        gte_rtpt();
-                        gte_stsxy3((LONG*)&pBlood->x0, (LONG*)&pBlood->x1, (LONG*)&pBlood->x2);
+                        gte_RtptSxy3(&p0, &p1, &p2, (LONG*)&pBlood->x0, (LONG*)&pBlood->x1, (LONG*)&pBlood->x2);
                         gte_ldv0(&p3);
                         gte_rtps();
 

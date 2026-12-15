@@ -404,7 +404,7 @@ static VOID Em23_dm_no(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     explosion death: marks the enemy killed, blows up G.Ob_model[1] and part 7
     with effects, quake and vibration (switching the camera on cut 6 or 13 near
     one end), and plays motion 9 while the body moves (Spd_x from -500, applied
-    at Cdir_y + 0x800), turns and shrinks to Size 0xD96; then sets ROOM_FLG_30
+    at Cdir_y + 0x800), turns and shrinks to Size 3478; then sets ROOM_FLG_30
     and releases the camera lock
 
     pEm    enemy work

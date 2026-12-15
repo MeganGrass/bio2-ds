@@ -16,10 +16,10 @@
 
 #define PROJ_EX                     200     // SetGeomScreen distance of the Extreme Battle briefing
 
-#define EX_CHARA_LEON               0       // Extreme Battle character (Chara_no, SaveData.Player_life): Leon
-#define EX_CHARA_CLAIRE             1       // Claire
-#define EX_CHARA_ADA                2       // Ada
-#define EX_CHARA_CHRIS              3       // Chris
+#define EX_PL_LEON                  0       // Extreme Battle character (Chara_no, SaveData.Player_life): Leon
+#define EX_PL_CLAIRE                1       // Claire
+#define EX_PL_ADA                   2       // Ada
+#define EX_PL_CHRIS                 3       // Chris
 
 typedef struct
 {
@@ -33,7 +33,7 @@ typedef struct
 
 typedef struct EX_RECORD
 {
-    USHORT Chara_no;    // +0x00 character of the stored run: EX_CHARA_*
+    USHORT Chara_no;    // +0x00 character of the stored run: EX_PL_*
     SHORT Recorded;     // +0x02 1 once a run has been stored
     ULONG Time[3];      // +0x04 section times of that run, as EX_BATTLE.Run_time
 } EX_RECORD;

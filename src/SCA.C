@@ -71,10 +71,10 @@ static UCHAR Sca_no_ck_tbl[SCA_SHAPE + 1] =
 static SHORT Gnd_y;         // ground Y accumulated by Sca_get_ground
 static ULONG In_flg;        // Sca_ck_line: bit 0 no endpoint inside in X/Z, bit 1 none inside in Z/Y
 static SCA_DATA Tmp_Scd[1]; // scratch circle built by the koban functions
-LONG Ground_in_flg;         // bit 0: Y > 0 or inside a box; bit 1: above the bottom of a box holding the position or topping out at it
+LONG Ground_in_flg;         // GROUND_IN_*
 LONG Ground_in_pos;         // smallest (highest) top Y of the boxes that hold the position, 0 if none
 LONG Ceiling;               // largest bottom Y of the entries at or above the position, from the room header's Ceiling
-LONG Ceiling_in_pos;        // largest bottom Y of the boxes that set Ground_in_flg bit 1, from the room header's Ceiling
+LONG Ceiling_in_pos;        // largest bottom Y of the boxes that set GROUND_IN_CEIL, from the room header's Ceiling
 ULONG Ceiling_wk_ofs;       // not used; layout padding
 UCHAR Ceiling_wk_ctr[136];  // not used; layout padding
 SCA_DATA* pStairs;          // last SCA_STAIRS entry matched by Sca_ck_hit without SCA_EXCLUDE bits
@@ -1661,7 +1661,7 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Mode)
     Ground_in_pos = 0;
     if (pPos->vy > 0)
     {
-        Ground_in_flg = 1;
+        Ground_in_flg = GROUND_IN_SOLID;
     }
 
     // object models (Mode SCA_GROUND_OM): one whose top is at or below the position is ground; one that holds
@@ -1679,7 +1679,7 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Mode)
                 continue;
             }
             Oma_set_ofs(pOm);
-            if (Omd_in_check(pPos, pOm, R, 0) == 0)
+            if (Omd_in_check(pPos, pOm, R, OMD_CK_XZ) == 0)
             {
                 continue;
             }
@@ -1694,7 +1694,7 @@ LONG Sca_get_ground(VECTOR* pPos, LONG R, ULONG Att, ULONG Mode)
                 {
                     continue;
                 }
-                Ground_in_flg |= 1;
+                Ground_in_flg |= GROUND_IN_SOLID;
                 Tmp_floor = pOm->Atd[0].Y - pOm->Atd[0].At_h;
                 if (Tmp_floor < Ground_in_pos)
                 {
@@ -1819,7 +1819,7 @@ ground:
         {
             if (High_y < pPos->vy)
             {
-                Ground_in_flg |= 1;
+                Ground_in_flg |= GROUND_IN_SOLID;
                 if (High_y < Ground_in_pos)
                 {
                     Ground_in_pos = High_y;
@@ -1841,7 +1841,7 @@ ground:
         // position above the box bottom: raise Ceiling_in_pos, otherwise raise Ceiling
         if (pPos->vy < Low_y)
         {
-            Ground_in_flg |= 2;
+            Ground_in_flg |= GROUND_IN_CEIL;
             if (Ceiling_in_pos < Low_y)
             {
                 Ceiling_in_pos = Low_y;

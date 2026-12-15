@@ -71,7 +71,7 @@ VOID St_disp_num(VOID)
     register ULONG i;
     register ULONG pps;  // x offset of the equipped item count: +20 when Size is 0, +54 on the item box screen
     register ULONG per;  // suffix glyph, 10 when Item_num_col bit 7 is set (mode bits 16-23)
-    register LONG add;   // y offset of the box row scrolling in: 0x52 below the list, -0x26 above
+    register LONG add;   // y offset of the box row scrolling in: 82 below the list, -38 above
 
     sp = ST_NUM_SPRT;
     pSt = &St;
@@ -123,12 +123,12 @@ VOID St_disp_num(VOID)
         if (pSt->Sub_rtn1 == BOX_STEP_SCROLL_DOWN)
         {
             i_work = &Storage((pSt->Ibox_sel + 5) & 0x3F);
-            add = 0x52;
+            add = 82;
         }
         if (pSt->Sub_rtn1 == BOX_STEP_SCROLL_UP)
         {
             i_work = &Storage((pSt->Ibox_sel - 1) & 0x3F);
-            add = -0x26;
+            add = -38;
         }
         per = (i_data[i_work->Id].Item_num_col & 0x80) ? 10 : 0;
         if (pSt->Sub_rtn1 == BOX_STEP_SCROLL_UP || pSt->Sub_rtn1 == BOX_STEP_SCROLL_DOWN)
@@ -178,7 +178,7 @@ ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
             sp->y0 = pos;
             sp->u0 = 0x60 - j * 8;
             sp->v0 = 0x1A;
-            sp->clut = GetClut(256, (mode & 0xF) + 0x1EC);
+            sp->clut = GetClut(256, (mode & 0xF) + 492);
             AddPrim(pOt, sp);
             offset_x += 7;
             sp += 2;
@@ -210,7 +210,7 @@ ULONG print_num(SPRT* sp, ULONG in, ULONG pos, ULONG mode)
             sp->y0 = pos;
             sp->u0 = num[j] << 3;
             sp->v0 = 0x1A;
-            sp->clut = GetClut(256, (mode & 0xF) + 0x1EC);
+            sp->clut = GetClut(256, (mode & 0xF) + 492);
             AddPrim(pOt, sp);
             offset_x += 7;
 next:
@@ -230,7 +230,7 @@ VOID St_init_disp_cursol0(VOID)
 
     sp = ST_CURSOL0_SPRT;
     pSt = &St;
-    clut = GetClut(0x100, 0x1EB);
+    clut = GetClut(256, 491);
     i = 3;
     do
     {
@@ -302,13 +302,13 @@ VOID St_disp_cursol0(register ULONG type)
     im = pSt->Icursol_main;
     if (im == 10)
     {
-        x += 0x28;
-        y -= 0x26;
+        x += 40;
+        y -= 38;
     }
     else
     {
-        x += (im & 1) * 0x28;
-        y += (im >> 1) * 0x1E;
+        x += (im & 1) * 40;
+        y += (im >> 1) * 30;
     }
     if (G.Cbuf_id != 0)
     {
@@ -337,7 +337,7 @@ VOID St_init_disp_cursol1(VOID)
     register ULONG j;
 
     sp = ST_CURSOL1_SPRT;
-    clut = GetClut(0x100, 0x1EB);
+    clut = GetClut(256, 491);
     pSt = &St;
     i = 2;
     do
@@ -406,13 +406,13 @@ VOID St_disp_cursol1(register ULONG type)
     im = pSt->Icursol_sub;
     if (im == 10)
     {
-        x += 0x28;
-        y -= 0x26;
+        x += 40;
+        y -= 38;
     }
     else
     {
-        x += (im & 1) * 0x28;
-        y += (im >> 1) * 0x1E;
+        x += (im & 1) * 40;
+        y += (im >> 1) * 30;
     }
     if (G.Cbuf_id != 0)
     {
@@ -440,7 +440,7 @@ VOID St_init_disp_face(VOID)
     register ULONG j;
 
     sp = ST_FACE_SPRT;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 13;
     if (G.Player.Id == PLD_0D)
     {
@@ -524,8 +524,8 @@ VOID St_disp_face(VOID)
     register ULONG* ot;
     register ULONG j;
     register ULONG k;
-    register LONG sx;  // Status_pos_x - 0x33
-    register LONG sy;  // Status_pos_y - 0xD
+    register LONG sx;  // Status_pos_x - 51
+    register LONG sy;  // Status_pos_y - 13
     register LONG x1;  // Sub_pos_x + sx
     register LONG y1;  // Sub_pos_y + sy + 6
 
@@ -534,8 +534,8 @@ VOID St_disp_face(VOID)
     j = 13;
     k = 10;
     ot = &G.Ot0[G.Cbuf_id][OT_PANEL];
-    sx = St.Status_pos_x - 0x33;
-    sy = St.Status_pos_y - 0xD;
+    sx = St.Status_pos_x - 51;
+    sy = St.Status_pos_y - 13;
     x1 = St.Sub_pos_x + sx;
     y1 = St.Sub_pos_y + sy + 6;
     if (G.Cbuf_id != 0)
@@ -567,7 +567,7 @@ VOID St_disp_face(VOID)
         j--;
         sp->x0 = Face_pos_tbl[j][0] + sx;
         sp->y0 = Face_pos_tbl[j][1] + sy;
-        sp->clut = GetClut(0, 0x1E6);
+        sp->clut = GetClut(0, 486);
         AddPrim(ot, sp);
         sp += 2;
     } while (j != 0);
@@ -578,7 +578,7 @@ VOID St_disp_face(VOID)
             k--;
             sp2->x0 = Face_subpos_tbl[k][0] + x1;
             sp2->y0 = Face_subpos_tbl[k][1] + y1;
-            sp2->clut = GetClut(0, 0x1E6);
+            sp2->clut = GetClut(0, 486);
             AddPrim(ot, sp2);
             sp2 += 2;
         } while (k != 0);
@@ -598,7 +598,7 @@ VOID St_init_disp_message(VOID)
     pf4 = ST_MESSAGE_F4;
     sp = ST_MESSAGE_SPRT;
     pSt = &St;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 17;
     do
     {
@@ -631,7 +631,7 @@ VOID St_init_disp_message(VOID)
         pf4++;
     } while (i != 0);
     pSt->Message_pos_x = 7;
-    pSt->Message_pos_y = 0xAA;
+    pSt->Message_pos_y = 170;
 }
 
 VOID St_disp_message(VOID)
@@ -686,7 +686,7 @@ VOID St_init_disp_frame(ULONG type)
     status = &St;
     pf4 = ST_FRAME_F4;
     sp = ST_FRAME_SPRT;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 6;
     if (type != 0)
     {
@@ -723,7 +723,7 @@ VOID St_init_disp_frame(ULONG type)
         pf4++;
     } while (i != 0);
     status->Frame_pos_x = 7;
-    status->Frame_pos_y = 0x4E;
+    status->Frame_pos_y = 78;
 }
 
 VOID St_disp_frame(ULONG type)
@@ -746,12 +746,12 @@ VOID St_disp_frame(ULONG type)
     {
         i = 17;
         h_add = 0x93;
-        Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 0x91;
+        Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 145;
     }
     else
     {
         h_add = 0x5A;
-        Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 0x55;
+        Frame_pos_tbl[2][1] = Frame_pos_tbl[3][1] = 85;
     }
     if (G.Cbuf_id != 0)
     {
@@ -768,11 +768,11 @@ VOID St_disp_frame(ULONG type)
     } while (i != 0);
     pf4->x0 = x;
     pf4->y0 = y;
-    pf4->x1 = x + 0xD2;
+    pf4->x1 = x + 210;
     pf4->y1 = y;
     pf4->x2 = x;
     pf4->y2 = y + h_add;
-    pf4->x3 = x + 0xD2;
+    pf4->x3 = x + 210;
     pf4->y3 = y + h_add;
     if (type == 0)
     {
@@ -791,7 +791,7 @@ VOID St_init_disp_menu0(VOID)
 
     sp = ST_MENU0_SPRT;
     pSt = &St;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 8;
     do
     {
@@ -812,8 +812,8 @@ VOID St_init_disp_menu0(VOID)
             j--;
         } while (j != 0);
     } while (i != 0);
-    pSt->Menu0_pos_x = 0x3B;
-    pSt->Menu0_pos_y = 0x10;
+    pSt->Menu0_pos_x = 59;
+    pSt->Menu0_pos_y = 16;
     pSt->Mcursol0 = 2;
 }
 
@@ -879,7 +879,7 @@ VOID St_disp_menu0(VOID)
         }
         sp->x0 = Menu0_pos_tbl[i][0] + x;
         sp->y0 = Menu0_pos_tbl[i][1] + y;
-        sp->clut = GetClut(0x100, 0x1F0);
+        sp->clut = GetClut(256, 496);
         AddPrim(ot, sp);
         sp += 2;
     } while (i != 0);
@@ -895,7 +895,7 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
     register ULONG code;
 
     sp = ST_MENU1_SPRT;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = (wtype != 0) ? 9 : 8;
     if ((ctype & 1) != 0)
     {
@@ -934,7 +934,7 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
             j--;
         } while (j != 0);
     } while (i > 4);
-    clut = GetClut(0x100, 0x1EA);
+    clut = GetClut(256, 490);
     code = 0x64; // kept in a register for the entry loop
     do
     {
@@ -959,14 +959,14 @@ VOID St_init_disp_menu1(register ULONG ctype, register ULONG wtype)
             sp->v0 = Menu1_char_tbl[i][1];
             sp->w = Menu1_char_tbl[i][2];
             sp->h = Menu1_char_tbl[i][3];
-            GetClut(0x100, 0x1EA); // result discarded
+            GetClut(256, 490); // result discarded
             sp->clut = clut;
             sp++;
             j--;
         } while (j != 0);
     } while (i != 0);
-    St.Menu1_pos_x = 0xA2;
-    St.Menu1_pos_y = 0x46;
+    St.Menu1_pos_x = 162;
+    St.Menu1_pos_y = 70;
     St.Mcursol1 = ITEM_CMD_USE;
 }
 
@@ -986,12 +986,12 @@ VOID St_disp_menu1(register ULONG wtype)
     sp = ST_MENU1_SPRT;
     if (wtype != 0)
     {
-        Menu1_pos_tbl[0][1] = 0x4D;
+        Menu1_pos_tbl[0][1] = 77;
         i = 9;
     }
     else
     {
-        Menu1_pos_tbl[0][1] = 0x38;
+        Menu1_pos_tbl[0][1] = 56;
         i = 8;
     }
     if (G.Cbuf_id != 0)
@@ -1023,7 +1023,7 @@ VOID St_disp_menu1(register ULONG wtype)
         sp->b0 = 0x80;
         sp->x0 = Menu1_pos_tbl[i][0] + x;
         sp->y0 = Menu1_pos_tbl[i][1] + y;
-        sp->clut = GetClut(0x100, 0x1EA);
+        sp->clut = GetClut(256, 490);
         AddPrim(ot, sp);
         sp += 2;
     } while (i != 0);
@@ -1040,7 +1040,7 @@ VOID St_init_disp_itemlist(VOID)
 
     pSt = &St;
     sp = ST_ITEMLIST_SPRT;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 7;
     if (G.Player.Id >= PLD_0E)
     {
@@ -1069,8 +1069,8 @@ VOID St_init_disp_itemlist(VOID)
             j--;
         } while (j != 0);
     } while (i != 0);
-    pSt->Itemlist_pos_x = 0xDC;
-    pSt->Itemlist_pos_y = 0x46;
+    pSt->Itemlist_pos_x = 220;
+    pSt->Itemlist_pos_y = 70;
 }
 
 VOID St_disp_itemlist(VOID)
@@ -1089,7 +1089,7 @@ VOID St_disp_itemlist(VOID)
     max_num = G.SaveData.Max_item_num;
     j = 7;
 
-    Itemlist_pos_tbl[4][1] = (max_num - 6) * 15 + 0x5D;
+    Itemlist_pos_tbl[4][1] = (max_num - 6) * 15 + 93;
 
     if (G.Cbuf_id)
     {
@@ -1125,7 +1125,7 @@ VOID St_disp_itemlist(VOID)
         sp->y0 = Itemlist_pos_tbl[j][1] + y;
         if (j)
         {
-            setWH(sp, 0x50, (max_num >> 1) * 30);
+            setWH(sp, 80, (max_num >> 1) * 30);
         }
         else
         {
@@ -1138,7 +1138,7 @@ VOID St_disp_itemlist(VOID)
                 setUV0(sp, 0x50, 0x78);
             }
         }
-        sp->clut = GetClut(0, 0x1E5);
+        sp->clut = GetClut(0, 485);
         AddPrim(ot, sp);
         sp += 2;
     } while (j);
@@ -1153,7 +1153,7 @@ VOID St_init_disp_equip(VOID)
     register LONG j;
 
     sp = ST_EQUIP_SPRT;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
     i = 7;
     do
     {
@@ -1183,7 +1183,7 @@ VOID St_disp_equip(VOID)
     register ULONG x;
     register ULONG y;
     register ULONG equip_no;       // equipped item slot, then the icon cell index
-    register ULONG size;           // Size of the equipped slot: 0 = narrow icon (0x28 wide), else 0x50 wide
+    register ULONG size;           // Size of the equipped slot: 0 = narrow icon (40 wide), else 80 wide
     register ULONG i;
     register ULONG cbuf_id;
     register ULONG equip_load;     // address of St.Equip_item_no, then its value
@@ -1236,7 +1236,7 @@ VOID St_disp_equip(VOID)
     {
         sp->x0 = Equip_pos_tbl[0][0] + x;
         sp->y0 = Equip_pos_tbl[0][1] + y;
-        setWH(sp, 0x50, 0x1E);
+        setWH(sp, 80, 30);
         if (size == 2)
         {
             equip_no--;
@@ -1246,10 +1246,10 @@ VOID St_disp_equip(VOID)
     {
         sp->x0 = Equip_pos_tbl[0][0] + x + 20;
         sp->y0 = Equip_pos_tbl[0][1] + y;
-        setWH(sp, 0x28, 0x1E);
+        setWH(sp, 40, 30);
     }
     setUV0(sp, (equip_no % 2) * 40, (equip_no >> 1) * 30);
-    equip_clut = GetClut(0, 0x1E5);
+    equip_clut = GetClut(0, 485);
     do { sp->clut = equip_clut; } while (0);
     icon_ref = (ULONG)&St.Equip_item_no;
     equip_item_no = *(UCHAR*)icon_ref;
@@ -1261,7 +1261,7 @@ VOID St_disp_equip(VOID)
     sp += 2;
     sp->x0 = Equip_pos_tbl[1][0] + x;
     sp->y0 = Equip_pos_tbl[1][1] + y;
-    sp->clut = GetClut(0, 0x1E5);
+    sp->clut = GetClut(0, 485);
     AddPrim(pOt, sp);
     AddPrim(pOt, &St.Dmode[16][G.Cbuf_id]);
 }
@@ -1272,7 +1272,7 @@ VOID St_init_disp_wall(VOID)
     register ULONG clut;
     register ULONG i;
 
-    clut = GetClut(0, 0x1E5); // kept zero-extended in one register through the loop
+    clut = GetClut(0, 485); // kept zero-extended in one register through the loop
     sp = ST_PRIM_D;
     i = 0x46;
     do
@@ -1284,8 +1284,8 @@ VOID St_init_disp_wall(VOID)
         sp->b0 = 0x80;
         sp->u0 = 0x50;
         sp->v0 = 0x96;
-        sp->w = 0x30;
-        sp->h = 0x30;
+        sp->w = 48;
+        sp->h = 48;
         sp->clut = clut;
         sp++;
     } while (i != 0);
@@ -1334,7 +1334,7 @@ VOID St_init_disp_ECG(VOID)
     sp = ST_PRIM_E;
     lf = ST_PRIM_F;
     pSt = &St;
-    clut = GetClut(0, 0x1E4);
+    clut = GetClut(0, 484);
 
     i = 2;
     do
@@ -1368,12 +1368,12 @@ VOID St_init_disp_ECG(VOID)
         lf++;
     }
     pSt->Heal_x = 10;
-    pSt->Cure_y = 0x46;
-    pSt->Status_pos_x = 0x3A;
+    pSt->Cure_y = 70;
+    pSt->Status_pos_x = 58;
     pSt->Ecg_x = 0;
     pSt->Ecg_rtn = 0;
     pSt->Recover_type = ECG_ANIM_TRACE;
-    pSt->Status_pos_y = 0x1D;
+    pSt->Status_pos_y = 29;
 }
 
 VOID St_disp_ECG(register ULONG type)
@@ -1533,7 +1533,7 @@ VOID St_disp_ECG(register ULONG type)
     sp->v0 = 0x23;
     sp->x0 = pSt->Status_pos_x + 47;
     sp->y0 = pSt->Status_pos_y + 25;
-    sp->clut = GetClut(0x100, 0x1EB);
+    sp->clut = GetClut(256, 491);
     AddPrim(ot, sp);
     AddPrim(ot, &St.Dmode[0xA][G.Cbuf_id]);
     sp += 2;
@@ -1570,7 +1570,7 @@ VOID St_init_disp_itp(register ULONG type)
         sp->v0 = 0;
         sp->w = 112;
         sp->h = 72;
-        sp->clut = GetClut(0, 0x1E8);
+        sp->clut = GetClut(0, 488);
         sp++;
     } while (j != 0);
     sp = ST_ITEMGET_SPRT;
@@ -1591,8 +1591,8 @@ VOID St_init_disp_itp(register ULONG type)
             pft4->g0 = 0x80;
             pft4->b0 = 0x80;
             setSemiTrans(pft4, 1);
-            pft4->clut = GetClut(0, 0x1E8);
-            pft4->tpage = GetTPage(1, 0, 0x1C0, 0x100);
+            pft4->clut = GetClut(0, 488);
+            pft4->tpage = GetTPage(1, 0, 448, 256);
             pft4++;
             k--;
         } while (k != 0);
@@ -1614,15 +1614,15 @@ VOID St_init_disp_itp(register ULONG type)
                 sp->v0 = Itemget_char[i][1];
                 sp->w = Itemget_char[i][2];
                 sp->h = Itemget_char[i][3];
-                sp->clut = GetClut(0, 0x1E4); // evaluated once per sprite
+                sp->clut = GetClut(0, 484); // evaluated once per sprite
                 sp++;
                 j--;
             } while (j != 0);
         } while (i != 0);
-        f_x = 0x10;
+        f_x = 16;
         f_y = 10;
-        xx = 0x70;
-        yy = 0x48;
+        xx = 112;
+        yy = 72;
         timer = 0;
     }
 }
@@ -1697,7 +1697,7 @@ VOID St_init_disp_filesel(VOID)
             sp->v0 = 0x80;
             sp->w = 8;
             sp->h = 8;
-            clut = GetClut(0, 0x1E9);
+            clut = GetClut(0, 489);
             sp->clut = clut;
             sp++;
         } while (--j);
@@ -1756,7 +1756,7 @@ VOID St_init_disp_file(VOID)
         setRGB0(sp, 0x80, 0x80, 0x80);
         setUV0(sp, 0, 0);
         setWH(sp, 256, 256 - h);
-        sp->clut = GetClut(0, 0x1EA);
+        sp->clut = GetClut(0, 490);
         sp++;
     } while (--i);
 
@@ -1767,8 +1767,8 @@ VOID St_init_disp_file(VOID)
         setSemiTrans(sp, 1);
         setRGB0(sp, 0x80, 0x80, 0x80);
         setUV0(sp, 0, -h);
-        setWH(sp, 0x80, h);
-        sp->clut = GetClut(0, 0x1E9);
+        setWH(sp, 128, h);
+        sp->clut = GetClut(0, 489);
         sp++;
     } while (--i);
 
@@ -1783,13 +1783,13 @@ VOID St_init_disp_file(VOID)
             setSemiTrans(sp, 1);
             setRGB0(sp, 0x80, 0x80, 0x80);
             setUV0(sp, 0x1C + i * 14, 0x0C);
-            setWH(sp, 0x0C, 0x0D);
-            sp->clut = GetClut(256, 0x1EC);
+            setWH(sp, 12, 13);
+            sp->clut = GetClut(256, 492);
             sp++;
         } while (--j);
     } while (i);
-    St.File_pos_x = 0x19;
-    St.File_pos_y = 0x1E;
+    St.File_pos_x = 25;
+    St.File_pos_y = 30;
 }
 
 VOID St_disp_file(VOID)
@@ -1817,17 +1817,17 @@ VOID St_disp_file(VOID)
     sp += 2;
     AddPrim(pOt, (ULONG*)&St.Dmode[22][G.Cbuf_id]);
 
-    setXY0(sp, 0x64, 0x3C);
+    setXY0(sp, 100, 60);
     AddPrim(pOt, sp);
 
     AddPrim(pOt, (ULONG*)&St.Dmode[18][G.Cbuf_id]);
     sp += 2;
     if (St.F_page_no == page_max)
     {
-        setWH(sp, 0x2A, 0x0E);
+        setWH(sp, 42, 14);
         setUV0(sp, 0x38, 0x0C);
-        setXY0(sp, 0x118, 0x6E);
-        sp->clut = GetClut(256, 0x1EA);
+        setXY0(sp, 280, 110);
+        sp->clut = GetClut(256, 490);
         if (St.Sub_rtn1 == FILE_STEP_PAGE_END)
         {
             setRGB0(sp, 0x80, 0x80, 0x80);
@@ -1839,10 +1839,10 @@ VOID St_disp_file(VOID)
     }
     else
     {
-        setWH(sp, 0x0C, 0x0D);
+        setWH(sp, 12, 13);
         setUV0(sp, 0x2A, 0x0C);
-        setXY0(sp, 0x11A + St.blink_sw0 * 3, 0x6E);
-        sp->clut = GetClut(256, 0x1EC);
+        setXY0(sp, 282 + St.blink_sw0 * 3, 110);
+        sp->clut = GetClut(256, 492);
         if (St.Sub_rtn1 == FILE_STEP_PAGE || St.blink_sw0)
         {
             setRGB0(sp, 0x80, 0x80, 0x80);
@@ -1865,7 +1865,7 @@ VOID St_disp_file(VOID)
     {
         setRGB0(sp, 0x40, 0x40, 0x40);
     }
-    setXY0(sp, 0x0C - pSt->blink_sw0 * 3, 0x6E);
+    setXY0(sp, 12 - pSt->blink_sw0 * 3, 110);
     if (pSt->Sub_rtn1 == FILE_STEP_PAGE && pSt->F_page_no)
     {
         AddPrim(pOt, sp);
@@ -1882,7 +1882,7 @@ VOID ST_Om_trans(VOID)
     SetGeomOffset(FILE_BOOK_CENTER_X, St.Frame_pos_y + FILE_BOOK_CENTER_Y);
     Set_view(v_p, v_r);
     // written after Set_view, so a new Goffset_add takes effect on the next call
-    v_p[1] = 0x226 - St.Goffset_add;
+    v_p[1] = 550 - St.Goffset_add;
     do
     {
         no_00--;
@@ -1893,11 +1893,11 @@ VOID ST_Om_trans(VOID)
             no--;
             if (no_00 == St.F_sel_book && no == St.F_sel_file)
             {
-                Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 0x1E9);
+                Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 489);
             }
             else
             {
-                Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 0x1EA);
+                Texture_Move(&St.Fmodel[no_00 * 10 + no + 1], 0x17, 0, 490);
             }
             if (G.SaveData.File_tag_bk[no_00 * FILE_BOOK_FILES + no] != FILE_TAG_NONE)
             {
@@ -1925,9 +1925,9 @@ VOID model_disp(register MODEL_WORK* pOm, register ULONG type, register ULONG no
         rot.vz = 0;
         RotMatrix(&rot, &M);
         ApplyMatrix(&M, &sv, (VECTOR*)&sv);
-        pOm->Pos_x = (sv.vx + pp.vx - no) - 0x17;
-        pOm->Pos_y = sv.vy + pp.vy + no * 0x3E - 0xDE;
-        pOm->Pos_z = sv.vz + pp.vz + 0xE9;
+        pOm->Pos_x = (sv.vx + pp.vx - no) - 23;
+        pOm->Pos_y = sv.vy + pp.vy + no * 62 - 222;
+        pOm->Pos_z = sv.vz + pp.vz + 233;
     }
     else
     {
@@ -1935,7 +1935,7 @@ VOID model_disp(register MODEL_WORK* pOm, register ULONG type, register ULONG no
         rot.vy = 0;
         rot.vz = St.F_move_x + (St.F_sel_book * FILE_BOOK_ANGLE - no * FILE_BOOK_ANGLE);    // a third of a turn (120°)
         RotMatrix(&rot, &M);
-        sv.vx = 0x1AE;
+        sv.vx = 430;
         sv.vy = 0;
         sv.vz = 0;
         ApplyMatrix(&M, &sv, (VECTOR*)&sv);
@@ -1944,19 +1944,19 @@ VOID model_disp(register MODEL_WORK* pOm, register ULONG type, register ULONG no
         pOm->Pos_z = sv.vz + pp.vz;
         if (St.Sub_rtn1 == FILE_STEP_BOOK_OPEN)
         {
-            pOm->Cdir_y += 0x26;
+            pOm->Cdir_y += 38;
         }
         if (St.Sub_rtn1 == FILE_STEP_BOOK_CLOSE)
         {
-            pOm->Cdir_y -= 0x26;
+            pOm->Cdir_y -= 38;
         }
         if (St.Sub_rtn1 == FILE_STEP_READ_IN)
         {
-            pOm->Pos_y += 0x26;
+            pOm->Pos_y += 38;
         }
         if (St.Sub_rtn1 == FILE_STEP_READ_OUT)
         {
-            pOm->Pos_y -= 0x26;
+            pOm->Pos_y -= 38;
         }
         if (St.Sub_rtn1 < FILE_STEP_BOOK_CLOSE)
         {

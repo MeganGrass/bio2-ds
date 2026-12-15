@@ -195,7 +195,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
     poxz_pt[1] = pEm->Pos_z;
     area_no = hontai_area;
     *ll_pt = 0;
-    D6 = 0x7FFFFFFF;
+    D6 = 2147483647;
     root[0] = area_no;
     deep = 0;
 
@@ -416,7 +416,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
         }
         else
         {
-            Ck = 0x7FFFFFFF;
+            Ck = 2147483647;
         }
         if (Ck < 0)
         {
@@ -445,7 +445,7 @@ VOID kara_rootck2(UCHAR hontai_area, UCHAR target_area, SHORT target_x, SHORT ta
         }
         else
         {
-            Ck = 0x7FFFFFFF;
+            Ck = 2147483647;
         }
         if (Ck < 0)
         {

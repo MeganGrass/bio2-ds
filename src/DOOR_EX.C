@@ -34,6 +34,7 @@
 #include "SUB.H"
 #include "MATRIX.H"
 #include "LIB\DIV_CK.H"
+#include "LIB\GTE_OPS.H"
 #include "FILE\FILECODE.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "FLAG\FLAG_ITEM.H"
@@ -44,6 +45,8 @@
 
 #include "MSG\MSG_DOOR_EX.H"
 #include "SCE\SCE_FADE.H"
+#include "SCE\SCE_SND.H"
+#include "STAGE\STAGE.H"
 
 // phase handlers, indexed by Dworkext.rno; NULL ends the sequence
 static DOOR_PROC pDoor_proc_tbl_ex[6] =
@@ -81,7 +84,7 @@ VOID Door_ex_init(VOID)
 {
     ENEMY_WORK* pEm;        // the player, as enemy slot 0
     DOOR_EX* pEx;           // alias of Dworkext
-    UCHAR Stage_no;         // real Stage_no, restored after it is forced to 7 for Xa_play
+    UCHAR Stage_no;         // real Stage_no, restored after it is forced to STAGE_8 for Xa_play
 
     pEx = &Dworkext;
     pEx->flg = 0;
@@ -100,7 +103,7 @@ VOID Door_ex_init(VOID)
     else
     {
         Snd_bgm_fade_ON(90, 0x10);
-        if ((pEx->flg = (G.SaveData.Stage_no != 5)))
+        if ((pEx->flg = (G.SaveData.Stage_no != STAGE_6)))
         {
             G.Ex_battle.Run_time[1] = G.SaveData.Ex_run_time[1] = pEx->clear_time / 60 * 60;
             Cd_read(CLEAR1_PIX, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"clear1.tim");
@@ -117,8 +120,8 @@ VOID Door_ex_init(VOID)
         Door_ex_snd_load();
 
         Stage_no = G.SaveData.Stage_no;
-        G.SaveData.Stage_no = 7;
-        Xa_play(0, 0);
+        G.SaveData.Stage_no = STAGE_8;
+        Xa_play(XA_MODE_STAGE, 0);
         SetTexturePage(21, 31);
         G.SaveData.Stage_no = Stage_no;
         Mapping_tim((ULONG*)DOOR_EX_DATA_ADDR);
@@ -131,7 +134,7 @@ VOID Door_ex_init(VOID)
         Door_ex_mark_state.Ft4.v3 = 0x28;
         Door_ex_mark_state.Ft4.tpage = 0x95;
         Door_ex_mark_state.Ft4.clut = 0x7FC0;
-        Door_ex_mark_state.Dx = 0x36;
+        Door_ex_mark_state.Dx = 54;
         Door_ex_mark_state.Ft4.v1 = 0;
         Door_ex_mark_state.Ft4.u2 = 0;
         Door_ex_mark_state.Ft4.u3 = 0xD4;
@@ -266,7 +269,7 @@ VOID Door_ex_result(VOID)
     register SHORT Wait;       // delay between glyphs, then the prompt blink counter
     register SHORT i;          // loop index clearing the line buffers
 
-    Wait = 0x10;
+    Wait = 16;
     // Cnt is a USHORT: Cnt - 1 compares as an int
     for (i = 0; i < Door_line0[0].Cnt - 1; i++)
     {
@@ -508,8 +511,7 @@ VOID Door_ex_Set_View(VOID)
     }
     SetGeomScreen(FOCAL_PIXELS(pRcut->ViewR));
 
-    gte_SetRotMatrix(&GsWSMATRIX);
-    gte_SetTransMatrix(&GsWSMATRIX);
+    gte_SetRotTransMatrix(&GsWSMATRIX);
 }
 
 VOID Door_ex_vcut(VOID)
@@ -559,13 +561,13 @@ VOID Door_ex_lit(VOID)
 
 VOID Door_ex_next_set(VOID)
 {
-    G.pSce_aot_on->Next_pos_x = 0x17F4;
+    G.pSce_aot_on->Next_pos_x = 6132;
     G.pSce_aot_on->Next_pos_y = 0;
-    G.pSce_aot_on->Next_pos_z = 0x6DB5;
+    G.pSce_aot_on->Next_pos_z = 28085;
     G.pSce_aot_on->Next_cdir_y = ANGLE_90;
     G.pSce_aot_on->Next_nfloor = 0;
     G.pSce_aot_on->Next_cut = 0;
-    G.pSce_aot_on->Next_stage = 6;
+    G.pSce_aot_on->Next_stage = STAGE_7;
     G.pSce_aot_on->Next_room = 0;
 }
 
@@ -588,7 +590,7 @@ VOID Door_ex_snd_load(VOID)
         Vab_id[SE_BANK_DOOR] = SsVabOpenHeadSticky((UCHAR*)pVh_tbl[SE_BANK_DOOR], SE_BANK_DOOR, 0x3DC50);
     } while (*(SCHAR*)&Vab_id[SE_BANK_DOOR] == -1);
     SsVabTransBody((UCHAR*)DOOR_EX_DATA_ADDR + sizeof(DOOR_EX_FILE), *(SCHAR*)&Vab_id[SE_BANK_DOOR]);
-    SsVabTransCompleted(1);
+    SsVabTransCompleted(SS_WAIT_COMPLETED);
 }
 
 VOID Door_ex_ft4_trans(POLY_FT4* pFt4)
@@ -599,14 +601,14 @@ VOID Door_ex_ft4_trans(POLY_FT4* pFt4)
         Door_ex_mark_state.Dy = Door_ex_mark_state.Dx >> 2;
         FadeSet(0, FADE_BLEND_SUB, 0, FADE_MASK_RED | FADE_MASK_GREEN, 1);
         FadeAdjust(0, 0x400, 255, 255, 255, NULL);
-        pFt4->x0 = 0x36 - Door_ex_mark_state.Dx;
-        pFt4->y0 = 0x30 - Door_ex_mark_state.Dy;
-        pFt4->x1 = 0x109 + Door_ex_mark_state.Dx;
-        pFt4->y1 = 0x30 - Door_ex_mark_state.Dy;
-        pFt4->x2 = 0x36 - Door_ex_mark_state.Dx;
-        pFt4->y2 = 0x57 + Door_ex_mark_state.Dy;
-        pFt4->x3 = 0x109 + Door_ex_mark_state.Dx;
-        pFt4->y3 = 0x57 + Door_ex_mark_state.Dy;
+        pFt4->x0 = 54 - Door_ex_mark_state.Dx;
+        pFt4->y0 = 48 - Door_ex_mark_state.Dy;
+        pFt4->x1 = 265 + Door_ex_mark_state.Dx;
+        pFt4->y1 = 48 - Door_ex_mark_state.Dy;
+        pFt4->x2 = 54 - Door_ex_mark_state.Dx;
+        pFt4->y2 = 87 + Door_ex_mark_state.Dy;
+        pFt4->x3 = 265 + Door_ex_mark_state.Dx;
+        pFt4->y3 = 87 + Door_ex_mark_state.Dy;
     }
     else
     {

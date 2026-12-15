@@ -99,7 +99,7 @@
 typedef struct EM28_FREE
 {
     USHORT Ko_timer;    // frames until the spawn (EM28_R1_SPAWN) may start again
-    USHORT Re_timer;    // frames the player has been over 0x400 off the facing; high enough starts the turn-around
+    USHORT Re_timer;    // frames the player has been over 1024 off the facing; high enough starts the turn-around
     UCHAR Kudure_t;     // countdown from a random start; no code acts on it
     UCHAR At_timer;     // frames until the arm swipe may start again, 15 after one
     USHORT Etc_flg;     // EM28_EF_*
@@ -195,11 +195,11 @@ static VOID Em28_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     from walking, picks the next action; later tests override earlier ones.
-    turn-around (2): player within 6000 and over 0x4C8 off the facing, with
+    turn-around (2): player within 6000 and over 1224 off the facing, with
     Re_timer above 60. spawn (6): Ko_timer 0, under 5 enemies, the point 2000
     ahead clear. arm swipe (3): player ahead within 3500, its Damage_cnt and
     At_timer 0. backward walk (9): player ahead within 2000. also counts
-    Re_timer while the player is over 0x400 off, and Kudure_t down
+    Re_timer while the player is over 1024 off, and Kudure_t down
 
     pEm    enemy work
  */
@@ -245,7 +245,7 @@ static VOID Em28_mv03_br(ENEMY_WORK* pEm);
     arm swipe: aims during the early frames (walks on if the player gets
     away) and on frames 54-75 hits once if an arm part reaches the player: 30
     damage, the player goes to the enemy-damage or death routine, with
-    vibration, sound and effects. turns 0x400 when the motion ends. meanwhile
+    vibration, sound and effects. turns 1024 when the motion ends. meanwhile
     keeps Dm_cnt set, Ude_life at 1 or more and At_timer at 15
 
     pEm    enemy work
@@ -331,7 +331,7 @@ static VOID Em28_mv08_br(ENEMY_WORK* pEm);
 
 /*
     start-up sequence: waits for Sce_free0 bit 0, twitches, then grows the
-    shrunken parts to full size while reducing the part 1 morph from 0x1000
+    shrunken parts to full size while reducing the part 1 morph from 4096
     to 0 (breathing starts when it gets there), with effects; finally clears
     EM_TYPE_SCE_FLG and walks
 
@@ -345,9 +345,9 @@ static VOID Em28_mv08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
     from the backward walk, picks the next action: walk when the player is
     beyond 3500 (overrides the rest), else swipe when the player is ahead
     (Damage_cnt and At_timer 0) with Timer0 under 30, or turn around when
-    Re_timer is above 90 and the player is within 5000 and over 0x5F4 off the
+    Re_timer is above 90 and the player is within 5000 and over 1524 off the
     facing.
-    Re_timer gains 2 a frame while the player is over 0x400 off
+    Re_timer gains 2 a frame while the player is over 1024 off
 
     pEm    enemy work
  */

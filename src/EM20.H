@@ -306,7 +306,7 @@ static VOID Em20_Mv_run30(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em20_Move_atck(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    leap wind-up: after 8 frames launches and raises ROOM_EF_05. its 0x20
+    leap wind-up: after 8 frames launches and raises ROOM_EF_05. its 32
     turn for motions 12 and 13 never happens, since Jump_set has already
     changed Move_no
 

@@ -12,6 +12,7 @@
 #include "TYPES.H"
 #include "VIDEO.H"
 #include <LIBGPU.H>
+#include <STDDEF.H>
 #include "PSP.H"
 #include "MAIN.H"
 #include "ROOM.H"
@@ -23,7 +24,7 @@ PSP* pPsp_work;         // sprite work table
 VOID Psp_init0(VOID)
 {
     pPsp_work = (PSP*)G.pFree_work;
-    G.pFree_work = G.pFree_work + (UINT)G.pRoom->nSprite_max * 4;
+    G.pFree_work = G.pFree_work + (UINT)G.pRoom->nSprite_max * sizeof(PSP);
 }
 
 VOID Psp_init1(VOID)
@@ -31,7 +32,7 @@ VOID Psp_init1(VOID)
     TSPRT* pPrim1;  // second primitive buffer
 
     pPsp_prim[0] = (TSPRT*)G.pFree_work;
-    pPrim1 = (TSPRT*)(G.pFree_work + (UINT)G.pRoom->nSprite_max * 0x20);
+    pPrim1 = (TSPRT*)(G.pFree_work + (UINT)G.pRoom->nSprite_max * sizeof(TSPRT));
     pPsp_prim[1] = pPrim1;
     G.pFree_work = (UCHAR*)(pPrim1 + G.pRoom->nSprite_max);
 }
@@ -143,7 +144,7 @@ VOID Psp_trans(VOID)
                 mode = &pPsp_prim[G.Cbuf_id][nsp].mode;
                 sprt = &pPsp_prim[G.Cbuf_id][nsp].sprt;
                 SetSprt(sprt);
-                SetDrawMode(mode, 1, 0, 0x95, 0);
+                SetDrawMode(mode, 1, 0, 0x95, NULL);
                 MargePrim(mode, sprt);
                 AddPrim(G.pOt1 + (USHORT)pSprite->otz, mode);
             }

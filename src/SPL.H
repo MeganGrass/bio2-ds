@@ -139,7 +139,7 @@ static VOID Spl_mv4b(register ENEMY_WORK* pEm);
 /*
     update for Id 0x50/0x52/0x54/0x56/0x58/0x5A: when ZAPPING_EVENT_5 and
     ZAPPING_EVENT_15 are both clear and PL_TYPE_TEX_CHG is set, clears the bit and moves
-    part 0's texture to Tpage + 2, CLUT Clut + 0x1E2
+    part 0's texture to Tpage + 2, CLUT Clut + 482
 
     pEm       enemy work
  */
@@ -175,9 +175,9 @@ static VOID Spl_Init(register ENEMY_WORK* pEm, register ULONG Kan, register ULON
 /*
     init for Id 0x40: hides part 0xF (with PL_TYPE_MODEL_SWAP, part 0xB takes its model and
     is shown), hides part 0x10 and places it at part 0, moves the textures of parts 0,
-    9, 0xA, 0xC and 0xD to Tpage, CLUT Clut + 0x1E0, and runs Sa_parts_allmv on parts 0
+    9, 0xA, 0xC and 0xD to Tpage, CLUT Clut + 480, and runs Sa_parts_allmv on parts 0
     and 0x10 with the pSa_dat_head value at +16 set to 0.
-    With PL_TYPE_FADE: runs it again with that value 0x1000, shows part 0x10 and runs
+    With PL_TYPE_FADE: runs it again with that value 4096, shows part 0x10 and runs
     Spl_chenge08
 
     pEm       enemy work
@@ -207,9 +207,9 @@ static VOID Spl_in41(register ENEMY_WORK* pEm);
 
 /*
     init for Id 0x44/0x46: hides part 0xF and places it at part 0, moves the textures of
-    parts 0, 9 and 0xC to Tpage + 1, CLUT Clut + 0x1E1, and runs Sa_parts_allmv on
+    parts 0, 9 and 0xC to Tpage + 1, CLUT Clut + 481, and runs Sa_parts_allmv on
     parts 0 and 0xF with the pSa_dat_head value at +12 set to 0.
-    With PL_TYPE_FADE: runs it again with that value 0x1000, shows part 0xF and sets
+    With PL_TYPE_FADE: runs it again with that value 4096, shows part 0xF and sets
     PL_TYPE_TEX_CHG, which makes Spl_chenge05 run
 
     pEm       enemy work
@@ -370,8 +370,8 @@ static VOID Spl_chenge01(ENEMY_WORK* pEm);
 static VOID Spl_chenge03(ENEMY_WORK* pEm);
 
 /*
-    with PL_TYPE_TEX_CHG set, clears it and queues a VRAM copy of a 0x40 x 0x100
-    rectangle from x offset 0x80 to 0x40 relative to the Tpage position. No caller
+    with PL_TYPE_TEX_CHG set, clears it and queues a VRAM copy of a 64 x 256
+    rectangle from x offset 128 to 64 relative to the Tpage position. No caller
 
     pEm       enemy work
  */
@@ -379,7 +379,7 @@ static VOID Spl_kizu00(register ENEMY_WORK* pEm);
 
 /*
     with PL_TYPE_TEX_CHG set, clears it and moves the textures of parts 0-3, 5, 6, 9, 10,
-    0xC and 0xD to Tpage + 2, CLUT Clut + 0x1E2
+    0xC and 0xD to Tpage + 2, CLUT Clut + 482
 
     pEm       enemy work
  */
@@ -387,7 +387,7 @@ static VOID Spl_chenge02(register ENEMY_WORK* pEm);
 
 /*
     with PL_TYPE_TEX_CHG set, clears it, gives part 1 part 0x10's model, hides parts 0x10
-    and 2-7, and moves to Tpage + 2, CLUT Clut + 0x1E2, the listed mouth and neck
+    and 2-7, and moves to Tpage + 2, CLUT Clut + 482, the listed mouth and neck
     polygons of part 8 and the textures of parts 0, 9, 10, 0xC and 0xD
 
     pEm       enemy work
@@ -395,7 +395,7 @@ static VOID Spl_chenge02(register ENEMY_WORK* pEm);
 static VOID Spl_chenge04(register ENEMY_WORK* pEm);
 
 /*
-    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 0x1E2, the
+    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 482, the
     textures of parts 0, 9 and 0xC and the listed mouth, neck and eye polygons of part 8
 
     pEm       enemy work
@@ -403,7 +403,7 @@ static VOID Spl_chenge04(register ENEMY_WORK* pEm);
 static VOID Spl_chenge05(register ENEMY_WORK* pEm);
 
 /*
-    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 0x1E2, the
+    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 482, the
     textures of parts 9 and 0xC, the listed body polygons of part 0 and the listed face
     (kao) and head (atama) polygons of part 8
 
@@ -412,7 +412,7 @@ static VOID Spl_chenge05(register ENEMY_WORK* pEm);
 static VOID Spl_chenge06(register ENEMY_WORK* pEm);
 
 /*
-    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 0x1E2, the
+    with PL_TYPE_TEX_CHG set, clears it and moves to Tpage + 2, CLUT Clut + 482, the
     textures of parts 1, 9, 10, 0xC and 0xD and the listed polygons of part 0 (body and
     sub lists), parts 2 and 5 (mune lists) and part 8 (face)
 
@@ -421,7 +421,7 @@ static VOID Spl_chenge06(register ENEMY_WORK* pEm);
 static VOID Spl_chenge07(register ENEMY_WORK* pEm);
 
 /*
-    moves to Tpage + 2, CLUT Clut + 0x1E2, the textures of parts 0, 9, 10, 0xC and 0xD
+    moves to Tpage + 2, CLUT Clut + 482, the textures of parts 0, 9, 10, 0xC and 0xD
     and the listed mouth and neck polygons of part 8, without testing a Type bit.
     Called by Spl_in40
 
@@ -431,7 +431,7 @@ static VOID Spl_chenge08(register ENEMY_WORK* pEm);
 
 /*
     with PL_TYPE_TEX_CHG set, clears it and moves the listed body polygons of part 0 and
-    face polygons of part 8 to Tpage + 2, CLUT Clut + 0x1E2
+    face polygons of part 8 to Tpage + 2, CLUT Clut + 482
 
     pEm       enemy work
  */

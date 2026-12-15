@@ -33,6 +33,7 @@
 #include "SND.H"
 #include "SUB.H"
 #include "MATRIX.H"
+#include "LIB\GTE_OPS.H"
 #include "FLAG\FLAG_BG_MODE.H"
 #include "FLAG\FLAG_STATUS.H"
 #include "FLAG\FLAG_STOP.H"
@@ -143,7 +144,7 @@ VOID Die_move_fade_out(VOID)
     SCHAR Id_ctr;           // search index into Critical_id[] and Die_wait_tbl[], starts at 14
     ENEMY_WORK* pEnem;      // killing enemy (G.Player.pEnemy_ptr)
 
-    Diedemo.Free = 0x400;
+    Diedemo.Free = 1024;
     Diedemo.Addpos = 0;
     Diedemo.Ctr = 0;
     Diedemo.Free2 = 0;
@@ -187,7 +188,7 @@ VOID Die_move_fade_out(VOID)
     G.Next_cut_no = (UCHAR)G.SaveData.Cut_no;
     if (SysFlag(SYS_TIMER_EXPIRED))
     {
-        Xa_play(1, 0);
+        Xa_play(XA_MODE_OTHER, 0);
         G.Status_flg |= STAT_VOICE_OVER;
         Pad_vib_set0(5, 5);
         Pad_vib_set0(5, 15);
@@ -261,7 +262,7 @@ VOID Die_move_wait(VOID)
         Diedemo.Free += Diedemo.Ctr;
         if ((USHORT)Diedemo.Free >= 0x7FFF)
         {
-            Diedemo.Free = 0x7FFF;
+            Diedemo.Free = 32767;
             if (SysFlag(SYS_TIMER_EXPIRED))
             {
                 if (StatFlag(STAT_VOICE_OVER))
@@ -269,7 +270,7 @@ VOID Die_move_wait(VOID)
                     Pad_vib_set1(1, 250, 0);
                     Diedemo.Ctr = 1;
                     Diedemo.Addpos = 0;
-                    Diedemo.Free = 0x7FFE;
+                    Diedemo.Free = 32766;
                 }
                 else
                 {
@@ -750,13 +751,12 @@ VOID Spiral_move(VOID)
     pDiedemo->Theta = (pDiedemo->Theta - pDiedemo->Prad) & ANGLE_MASK;
     pRcut->View_p[2] = Mx_z - (pDiedemo->Radius * Trig_val >> 0xC);
 
-    pRcut->View_r[0] = pRcut->View_r[0] + (pMx->t[0] - pRcut->View_r[0]) / 0x1E;
-    pRcut->View_r[2] = pRcut->View_r[2] + (pMx->t[2] - pRcut->View_r[2]) / 0x1E;
+    pRcut->View_r[0] = pRcut->View_r[0] + (pMx->t[0] - pRcut->View_r[0]) / 30;
+    pRcut->View_r[2] = pRcut->View_r[2] + (pMx->t[2] - pRcut->View_r[2]) / 30;
     View_y = pRcut->View_r[1] + 300;
     pRcut->View_r[1] = pRcut->View_r[1] + (pMx->t[1] - View_y) / 5;
 
     Set_view(pRcut->View_p, pRcut->View_r);
     SetGeomScreen(PROJ_DEF);
-    gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
-    gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
+    gte_SetRotTransMatrix((MATRIX*)&GsWSMATRIX);
 }

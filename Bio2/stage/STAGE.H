@@ -19,8 +19,12 @@
 #define STAGE_5                     4   // Stage_no 4 (stage 5)
 #define STAGE_6                     5   // Stage_no 5 (stage 6)
 #define STAGE_7                     6   // Stage_no 6 (stage 7)
+#define STAGE_8                     7   // Stage_no 7 (stage 8) (ex battle)
 
-#define FLOOR_3                     3   // nFloor 3 (Check_map_no, steps of SCA_FLOOR_HEIGHT)
-#define FLOOR_4                     4   // nFloor 4
+// room number with the stage digit, stage 1 room 0x17 is 0x117 (SaveData.Room_no_old)
+#define GetRoom(stage, room)        (((stage) + 1) * 256 + (room))
+
+// SaveData.Stage_no and Room_no read as one word
+#define GetStageRoom(stage, room)   (((room) << 16) | (stage))
 
 #endif     // _STAGE_H_

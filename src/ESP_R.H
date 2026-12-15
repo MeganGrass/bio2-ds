@@ -330,7 +330,7 @@ VOID Esp_2d(VOID);
 
 /*
     clear Add_y, Free0 and Speed_y, set routines ESP_RTN_13 / 1D, Speed_x
-    0xB4, random Add_x (-20..-10) and Padd1 (0x26..0x2D), clear Free3 bit 0
+    180, random Add_x (-20..-10) and Padd1 (38..45), clear Free3 bit 0
  */
 VOID Esp_2e(VOID);
 
@@ -448,7 +448,7 @@ VOID Esp_3d(VOID);
 
 /*
     set Game.Plight_flg, spawn up to ESP_3E_SPARKS sparks stepping Hot_y by
-    0x1B0 with random Cdir_y/z, then kill the effect
+    432 with random Cdir_y/z, then kill the effect
  */
 VOID Esp_3e(VOID);
 
@@ -506,7 +506,7 @@ VOID Esp_45(VOID);
     while Free1 is ESP_SHOT_FLYING: test water, enemies and ground (water
     contact spawns effect 3 type 0x0F; water and Ground_in_flg also shrink
     Mag); on contact switch to frame 0x0C, clear Add_x/y and Speed_x, set
-    Speed_y 0x14, Free0 = 6 and Free1 = ESP_SHOT_HIT
+    Speed_y 20, Free0 = 6 and Free1 = ESP_SHOT_HIT
     afterwards at Free0 == 3 spawn effect 4 type 0x0C plus a second effect
     that depends on a local never set on that path
     the water test passes Pos_x as z

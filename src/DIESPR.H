@@ -25,7 +25,7 @@ typedef struct DIESPR
     UCHAR Addctr;                // frames until Addpos steps down, 1 at init
     USHORT Ctr2;                 // blood frame counter; progress = 100 - Ctr2
     POLY_GT4 Pgt4[2][256];       // 16x16 grid quads per display buffer
-    SVECTOR Pos[17][17];         // grid vertices [column][row]; vy is 0x212 at init
+    SVECTOR Pos[17][17];         // grid vertices [column][row]; vy is 530 at init
     SHORT Dist[17][17];          // xz distance of each vertex from point (240, 88)
     USHORT Pad7352;              // alignment pad
     POLY_FT4 Blood[3][2][16][8]; // blood sprites [group][Cbuf][row][col]

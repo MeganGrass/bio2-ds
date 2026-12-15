@@ -443,7 +443,7 @@ static VOID Em2e_Mv_fall(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_fall00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    falls with y speed growing from 0xF0 (plus 0x50 per frame, capped at 0x280) until Pos_y
+    falls with y speed growing from 240 (plus 80 per frame, capped at 640) until Pos_y
     reaches Ground, then lands with a sound
 
     pEm   enemy work
@@ -463,8 +463,8 @@ static VOID Em2e_Mv_fall10(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_fall20(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    movement EM2E_R1_GAS: sets Sick_flg, holds the flower at 0x60 and pulses the model Size
-    between 0x1000 and 0x1100 by 4 per frame; holds both hand cooldowns and checks for fire
+    movement EM2E_R1_GAS: sets Sick_flg, holds the flower at 96 and pulses the model Size
+    between 4096 and 4352 by 4 per frame; holds both hand cooldowns and checks for fire
     death
 
     pEm   enemy work
@@ -536,7 +536,7 @@ static VOID Em2e_Mv_0b(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 static VOID Em2e_Mv_0b00(ENEMY_WORK *pEm, ULONG Kan, ULONG Seq);
 
 /*
-    plays motion 12 reversed (sending hand request 4 for up to the first 0x33 frames), then loops
+    plays motion 12 reversed (sending hand request 4 for up to the first 51 frames), then loops
     motion 0 until Sce_free0 is set, then walks with No_poison 45
 
     pEm   enemy work
@@ -898,7 +898,7 @@ static VOID Em2e_Move_flower(ENEMY_WORK *pEm);
 static VOID Em2e_Mv_flower00(ENEMY_WORK *pEm, EM2E_FREE *pFp);
 
 /*
-    while Flower_r1 is 0, sets Flower_flg and adds Flower_free to Flower_rate; at 0x100 it clamps
+    while Flower_r1 is 0, sets Flower_flg and adds Flower_free to Flower_rate; at 256 it clamps
     and sets Flower_r1
 
     pEm   not used

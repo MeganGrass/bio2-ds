@@ -448,7 +448,7 @@ static VOID Em3b_mv_move00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (!EF->No_atck && !(G.Room_enemy_flg & ROOM_EF_04))
     {
-        if (!Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100))
+        if (!Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 256))
         {
             if (pEm->L_pl < 1800 && ((0x27E4 >> (Rnd() & 0xF)) & 1))
             {
@@ -672,7 +672,7 @@ static VOID Em3b_Move_loop(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 2;
         pEm->Spd_y = pEm->Spd_z = 0;
         pFp->Keep_x = (Rnd() & 1) ? 2 : -2;
-        pEm->Timer0 = 0x1000;
+        pEm->Timer0 = 4096;
     }
 
     pEm->Cdir_y += pFp->Keep_x;
@@ -683,7 +683,7 @@ static VOID Em3b_Move_loop(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     if (pEm->Timer0 < 0)
     {
         pFp->Keep_x *= -1;
-        pEm->Timer0 = 0x1000;
+        pEm->Timer0 = 4096;
     }
 
     if (G.Player.Type == ITEM_17)
@@ -755,7 +755,7 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Em_dead_flg_on(pEm);
         }
 
-        pEm->Timer0 = 0x1000;
+        pEm->Timer0 = 4096;
 
         for (i = 0; i < 3; i++)
         {
@@ -775,13 +775,13 @@ static VOID Em3b_Die(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr = pEm->pSin_parts_ptr + i;
             pP_ptr->Size_y = pEm->Timer0;
         }
-        pEm->Timer0 -= 0x200;
-        pKage->Half_z += 0x20;
-        pKage->Half_x += 0x10;
+        pEm->Timer0 -= 512;
+        pKage->Half_z += 32;
+        pKage->Half_x += 16;
         if (pEm->Timer0 < 0x100)
         {
             *(LONG*)&pEm->Routine_0 = (pEm->Routine_1 << 8) + EM_R0_DEAD;
-            pEm->Timer0 = 0x1000;    // redundant: Em3b_Dead sets Timer0 first
+            pEm->Timer0 = 4096;      // redundant: Em3b_Dead sets Timer0 first
         }
     }
 }
@@ -812,7 +812,7 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (!--pEm->Timer0)
         {
             pEm->Routine_2 = EM3B_DEAD_SHRINK;
-            pEm->Timer0 = 0x1000;
+            pEm->Timer0 = 4096;
         }
         break;
 
@@ -826,7 +826,7 @@ static VOID Em3b_Dead(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pP_ptr = pEm->pSin_parts_ptr + i;
             pP_ptr->Size_x = pP_ptr->Size_z = pEm->Timer0;
         }
-        pEm->Timer0 -= 0x80;
+        pEm->Timer0 -= 128;
         if (pEm->Timer0 < 0)
         {
             pEm->Timer0 = 0;

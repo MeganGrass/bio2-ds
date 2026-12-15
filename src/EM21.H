@@ -397,7 +397,7 @@ static VOID Em21_mv_landing_i(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em21_br_quick_turn_i(ENEMY_WORK* pEm);
 
 /*
-    quick turn: turns toward Dest at 0x60 per frame, adding the leftover
+    quick turn: turns toward Dest at 96 per frame, adding the leftover
     EF->Tmp value to the heading, then flies once aligned or after a random
     time
 

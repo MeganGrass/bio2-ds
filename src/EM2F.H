@@ -197,7 +197,7 @@ static VOID move_atck00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     attack step EM2F_ATCK_DELAY: when the delay ends, starts motion 4 and stores in Timer1 a
     swing heading 90 degrees to a side of the plant's (random side when Att is 3), plus the step
-    of Goto00_ck toward the target (0, 0x100 or -0x100)
+    of Goto00_ck toward the target (0, 256 or -256)
 
     pEm   enemy work
     Kan   kan data
@@ -389,8 +389,8 @@ static VOID Em2f_dmg_omake10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em2f_dmg_oki(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    reaction EM2F_DMG_H2SO4, acid: tints the three parts, bleeds and shrinks Size from 0x1000 to
-    0xA00, then sets the parts up for Parts_ryu (PARTS_BE_RYU)
+    reaction EM2F_DMG_H2SO4, acid: tints the three parts, bleeds and shrinks Size from 4096 to
+    2560, then sets the parts up for Parts_ryu (PARTS_BE_RYU)
 
     pEm   enemy work
     Kan   kan data

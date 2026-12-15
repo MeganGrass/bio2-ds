@@ -132,12 +132,12 @@ static VOID Em3f_pose_reset(ENEMY_WORK* pEm)
     case RNO_INIT:
         SetMove(pEm, 0, 59, 0);
         pP_ptr = pEm->pSin_parts_ptr;
-        pP_ptr[1].Pos_y = 0x5E;
-        pP_ptr[2].Pos_y = -0x67;
-        pP_ptr[4].Pos_y = 0x70;
-        pP_ptr[6].Pos_y = 0x70;
-        pP_ptr[8].Pos_y = 0x70;
-        pP_ptr[10].Pos_y = 0x70;
+        pP_ptr[1].Pos_y = 94;
+        pP_ptr[2].Pos_y = -103;
+        pP_ptr[4].Pos_y = 112;
+        pP_ptr[6].Pos_y = 112;
+        pP_ptr[8].Pos_y = 112;
+        pP_ptr[10].Pos_y = 112;
         pEm->Routine_1++;
     case EM3F_R1_PLAY:
         if (JointMove(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD, 0))

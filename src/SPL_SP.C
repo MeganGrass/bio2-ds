@@ -223,19 +223,19 @@ static VOID Spl_sp40_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         if (pEm->Move_cnt == 0x28)
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
         if (pEm->Move_cnt == 0x32)
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xC0FFFA, pEm->Clut + 0x1E2, Kuchi3);
-            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xC0FFFA, pEm->Clut + 0x1E2, Kuchi4);
-            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2F0000, pEm->Clut + 0x1E2, Kubi3);
-            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2F0000, pEm->Clut + 0x1E2, Kubi4);
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[10].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xC].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xD].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xC0FFFA, pEm->Clut + 482, Kuchi3);
+            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0xC0FFFA, pEm->Clut + 482, Kuchi4);
+            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2F0000, pEm->Clut + 482, Kubi3);
+            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x2F0000, pEm->Clut + 482, Kubi4);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[10].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xC].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xD].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
         if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0))
         {
@@ -497,20 +497,20 @@ static VOID Spl_sp44_00(register ENEMY_WORK* pEm, register ULONG Kan, register U
         }
         if (pEm->Move_cnt == 0x28)
         {
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[9].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
             pP_ptr = pEm->pSin_parts_ptr;
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
         if (pEm->Move_cnt == 0x32)
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1E2, Kuchi3);
-            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 0x1E2, Kuchi4);
-            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1E2, Kubi3);
-            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 0x1E2, Kubi4);
-            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1E2, Me3);
-            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 0x1E2, Me4);
-            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xC].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 482, Kuchi3);
+            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x850000, pEm->Clut + 482, Kuchi4);
+            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 482, Kubi3);
+            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x50, pEm->Clut + 482, Kubi4);
+            Texture_Move_GT3((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 482, Me3);
+            Texture_Move_GT4((MODEL_WORK*)&pP_ptr[8].Attribute, pEm->Tpage + 2, 0x380044, pEm->Clut + 482, Me4);
+            Texture_Move((MODEL_WORK*)&pEm->pSin_parts_ptr[0xC].Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
         if ((0x32 < pEm->Move_cnt) && (pEm->Timer3 == 0))
         {

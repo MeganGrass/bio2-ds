@@ -851,7 +851,7 @@ static VOID Em34_kuchi_mv1(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 /*
     mouth motion 2: picks one of two morph weights (and the other as partner),
     raises it, slowly accelerating, to a random target (the partner rises at a third
-    of the rate, capped at 0x1000 - target), then goes to motion 6. no code in
+    of the rate, capped at 4096 - target), then goes to motion 6. no code in
     EM34.C sets Kuchi_r0 to 2
 
     pEm     enemy work

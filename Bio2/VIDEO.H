@@ -52,10 +52,10 @@
 
 #ifdef REGION_PAL
 #define PAL_SCREEN_Y        0x18    // DISPENV.screen.y: first displayed line of the 288-line picture
-#define SND_TICK_MODE       4       // SS_TICK50: sequencer tick follows the 50 Hz vertical sync
+#define SND_TICK_MODE       SS_TICK50   // SsSetTickMode: sequencer tick follows the 50 Hz vertical sync
 #define MOVIE_FREE_UNIT     10      // sectors per Movie_tbl.Free unit (PAL: 10 sectors per frame)
 #else
-#define SND_TICK_MODE       1       // SS_TICK60
+#define SND_TICK_MODE       SS_TICK60   // SsSetTickMode
 #define MOVIE_FREE_UNIT     5       // sectors per Movie_tbl.Free unit (NTSC: 5 sectors per frame)
 #endif
 

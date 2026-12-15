@@ -18,6 +18,13 @@
 #include "JOINT.H"
 #include "LIB\GTE_OPS.H"
 
+#define SvRead(v, p)             { (v).vx = *(p)++; (v).vy = *(p)++; (v).vz = *(p)++; }
+#define SvReadAt(v, p, n)        { (v).vx = (p)[(n) * 3 + 0]; (v).vy = (p)[(n) * 3 + 1]; (v).vz = (p)[(n) * 3 + 2]; }
+#define PartsPosReadAt(pP, p, n) { (pP)->Pos_x = (p)[(n) * 3 + 0]; (pP)->Pos_y = (p)[(n) * 3 + 1]; (pP)->Pos_z = (p)[(n) * 3 + 2]; }
+#define KanKoOfs(kan)            (*(USHORT*)(kan) & 0xFFFC)
+#define KoOfs(e)                 ((e) >> 16)     // KO link entry: byte offset of the part index list
+#define KoNum(e)                 ((e) & 0xFFFF)  // KO link entry: number of indices
+
 VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 {
     ULONG* pBits;   // word 0 of the data: bitmask of the parts that have SA data
@@ -30,7 +37,7 @@ VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
     if (*pBits != 0)
     {
         Bit_no = 0;
-        pSa = pSa + 3;
+        pSa = pSa + SA_FILE_HEAD;
         ppHead = &pEm->pSin_parts_ptr->pSa_dat_head;
         Parts_cnt = pEm->pTmd[-1] >> 1;
         do
@@ -39,7 +46,7 @@ VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
             if ((*pBits & 1 << Bit_no) != 0)
             {
                 *ppHead = pSa;
-                pSa += pSa[2] + 3;
+                pSa += pSa[SA_BLK_NUM] + SA_BLK;
             }
             ppHead = ppHead + sizeof(PARTS_W) / sizeof(ULONG*);
             Parts_cnt--;
@@ -51,7 +58,7 @@ VOID Sa_dat_set(ENEMY_WORK* pEm, ULONG* pSa)
 VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
     register ULONG i;            // vertex count, then the number of KO parts to blend
-    register LONG P0;            // blend weight of frame A (0xFFF - P1)
+    register LONG P0;            // blend weight of frame A (SA_WEIGHT_FULL - P1)
     register LONG P1;            // blend weight of frame B, 12-bit
     register LONG Data_byte;     // KO part count, counted down in the blend loop
     register PARTS_W* pO;        // part work array of the model
@@ -78,36 +85,26 @@ VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     pOrg_sv = (SVECTOR*)((ULONG*)part_info)[0];
 
     sa_head = (ULONG)pP_ptr->pSa_dat_head;
-    ko_link_ptr = (ULONG*)((ULONG*)sa_head)[0];
+    ko_link_ptr = (ULONG*)((ULONG*)sa_head)[SA_VTX_OFS];
     S_dat0 = (SHORT*)((ULONG)ko_link_ptr + (ULONG)pEm->pSa_dat);
 
-    P1 = *(USHORT*)((UCHAR*)sa_head + 0xC);
-    P0 = 0xFFF - P1;
+    P1 = *(USHORT*)((UCHAR*)sa_head + SA_BLK * sizeof(ULONG));
+    P0 = SA_WEIGHT_FULL - P1;
 
     // (frame length / 2) * 2 SHORTs: two frames on
-    S_dat1 = S_dat0 + ((((LONG*)sa_head)[1] / 2) * 2);
+    S_dat1 = S_dat0 + ((((LONG*)sa_head)[SA_FRM_LEN] / 2) * 2);
 
-    SA_sv0.vx = *S_dat0++;
-    SA_sv0.vy = *S_dat0++;
-    SA_sv0.vz = *S_dat0++;
+    SvRead(SA_sv0, S_dat0);
 
     do
     {
-        gte_ldIR0(P0);
-        gte_ldsv(&SA_sv0);
-        gte_gpf12();
+        gte_ScaleSv12(P0, &SA_sv0);
 
-        SA_sv1.vx = *S_dat1++;
-        SA_sv1.vy = *S_dat1++;
-        SA_sv1.vz = *S_dat1++;
+        SvRead(SA_sv1, S_dat1);
 
-        gte_ldIR0(P1);
-        gte_ldsv(&SA_sv1);
-        gte_gpl12();
+        gte_AddScaleSv12(P1, &SA_sv1);
 
-        SA_sv0.vx = *S_dat0++;
-        SA_sv0.vy = *S_dat0++;
-        SA_sv0.vz = *S_dat0++;
+        SvRead(SA_sv0, S_dat0);
 
         gte_stsv(pOrg_sv);
 
@@ -120,27 +117,27 @@ VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     {
         kan_table = (ULONG)pEm->pKan_t_ptr;
 
-        frame0_ofs = (ULONG)((LONG*)pT_head)[1];
+        frame0_ofs = (ULONG)((LONG*)pT_head)[SA_POS_OFS];
         S_dat0 = (SHORT*)(frame0_ofs + (ULONG)pT_head);
         S_dat0 = (SHORT*)-(-((ULONG)S_dat0 + frame0_ofs) + frame0_ofs);
 
-        ko_link_ptr = (ULONG*)(kan_table + (*(USHORT*)kan_table & 0xFFFC));
+        ko_link_ptr = (ULONG*)(kan_table + (KanKoOfs(kan_table)));
     } while (0);
 
     part_slot = pP_ptr->Parts_no;
 
     do
     {
-        frame1_ofs = (ULONG)((LONG*)pT_head)[2];
+        frame1_ofs = (ULONG)((LONG*)pT_head)[SA_POS_STRIDE];
     } while (0);
     link_ptr = ko_link_ptr + part_slot;
     // high 16 bits: byte offset of the part index list; low 16 bits: number of indices
     part_info = *link_ptr;
 
     S_dat1 = (SHORT*)((ULONG)S_dat0 + frame1_ofs);
-    kodata = (UCHAR*)ko_link_ptr + (part_info >> 16);
+    kodata = (UCHAR*)ko_link_ptr + KoOfs(part_info);
 
-    i = part_info & 0xFFFF;
+    i = KoNum(part_info);
     pO = pEm->pSin_parts_ptr;
 
     Data_byte = i--;
@@ -151,21 +148,13 @@ VOID Sa_parts_mod(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     {
         do
         {
-            SA_sv0.vx = S_dat0[*kodata * 3 + 0];
-            SA_sv0.vy = S_dat0[*kodata * 3 + 1];
-            SA_sv0.vz = S_dat0[*kodata * 3 + 2];
+            SvReadAt(SA_sv0, S_dat0, *kodata);
 
-            gte_ldIR0(P0);
-            gte_ldsv(&SA_sv0);
-            gte_gpf12();
+            gte_ScaleSv12(P0, &SA_sv0);
 
-            SA_sv1.vx = S_dat1[*kodata * 3 + 0];
-            SA_sv1.vy = S_dat1[*kodata * 3 + 1];
-            SA_sv1.vz = S_dat1[*kodata * 3 + 2];
+            SvReadAt(SA_sv1, S_dat1, *kodata);
 
-            gte_ldIR0(P1);
-            gte_ldsv(&SA_sv1);
-            gte_gpl12();
+            gte_AddScaleSv12(P1, &SA_sv1);
 
             gte_stlvl((VECTOR*)&pO[*kodata].Pos_x);
 
@@ -179,10 +168,10 @@ VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     register ULONG Cnt;          // inner loop counter (vertices, then KO parts)
     register ULONG Vtx_cnt;      // vertex count of the part
     register ULONG Blk_left;     // blocks left to blend in the part pass
-    register LONG Inv_w;         // weight of the base frame (0xFFF - W)
+    register LONG Inv_w;         // weight of the base frame (SA_WEIGHT_FULL - W)
     register LONG W;             // blend weight of the current block, 12-bit
-    register LONG Frm_len;       // frame length in bytes (pSa_dat_head[1])
-    register LONG Stride;        // byte stride between position frames (pSa_dat[2])
+    register LONG Frm_len;       // frame length in bytes (pSa_dat_head[SA_FRM_LEN])
+    register LONG Stride;        // byte stride between position frames (pSa_dat[SA_POS_STRIDE])
     register PARTS_W* pParts;    // part work array of the model
     register PARTS_W* pPw;       // part being written
     SVECTOR SA_sv;               // frame vector fed to the GTE
@@ -206,25 +195,23 @@ VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     Cnt = Vtx_cnt = pT_head[1];
     pVtx_cur = pVtx = (SVECTOR*)pT_head[0];
 
-    pFrm_cur = pFrm = (SHORT*)(pP_ptr->pSa_dat_head[0] + (ULONG)pEm->pSa_dat);
+    pFrm_cur = pFrm = (SHORT*)(pP_ptr->pSa_dat_head[SA_VTX_OFS] + (ULONG)pEm->pSa_dat);
 
     do
     {
-        pVtx_cur->vx = *pFrm_cur++;
-        pVtx_cur->vy = *pFrm_cur++;
-        pVtx_cur->vz = *pFrm_cur++;
+        SvRead(*pVtx_cur, pFrm_cur);
         pVtx_cur++;
     } while (--Cnt);
 
     // blend each block's vertex frame over the vertices
-    Blk_cnt = Blk_left = pP_ptr->pSa_dat_head[2] & 0xFFFF;
+    Blk_cnt = Blk_left = pP_ptr->pSa_dat_head[SA_BLK_NUM] & 0xFFFF;
 
-    Frm_len = pP_ptr->pSa_dat_head[1];
+    Frm_len = pP_ptr->pSa_dat_head[SA_FRM_LEN];
 
     do
     {
-        W = pP_ptr->pSa_dat_head[Blk_no + 3] & 0xFFFF;
-        Inv_w = 0xFFF - W;
+        W = SaBlkWeight(pP_ptr->pSa_dat_head[Blk_no + SA_BLK]);
+        Inv_w = SA_WEIGHT_FULL - W;
 
         pFrm_cur = pFrm + (Blk_no + 1) * (Frm_len >> 1);
 
@@ -234,17 +221,11 @@ VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
         do
         {
-            gte_lddp(Inv_w);
-            gte_ldsv(pVtx_cur);
-            gte_gpf12();
+            gte_ScaleSv12(Inv_w, pVtx_cur);
 
-            SA_sv.vx = *pFrm_cur++;
-            SA_sv.vy = *pFrm_cur++;
-            SA_sv.vz = *pFrm_cur++;
+            SvRead(SA_sv, pFrm_cur);
 
-            gte_lddp(W);
-            gte_ldsv(&SA_sv);
-            gte_gpl12();
+            gte_AddScaleSv12(W, &SA_sv);
 
             gte_stsv(pVtx_cur);
 
@@ -258,50 +239,42 @@ VOID Sa_parts_allmv2(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     // positions of the parts in the KAN entry for Parts_no, from position frame 0
     pParts = pEm->pSin_parts_ptr;
 
-    ko_link_ptr = (ULONG*)((UCHAR*)pEm->pKan_t_ptr + (*(USHORT*)pEm->pKan_t_ptr & 0xFFFC));
+    ko_link_ptr = (ULONG*)((UCHAR*)pEm->pKan_t_ptr + (KanKoOfs(pEm->pKan_t_ptr)));
 
     pEnt_p = ko_link_ptr + pP_ptr->Parts_no;
-    pIdx = (UCHAR*)ko_link_ptr + (*pEnt_p >> 16);
+    pIdx = (UCHAR*)ko_link_ptr + KoOfs(*pEnt_p);
 
-    pFrm_cur = (SHORT*)(pEm->pSa_dat[1] + (ULONG)pEm->pSa_dat);
+    pFrm_cur = (SHORT*)(pEm->pSa_dat[SA_POS_OFS] + (ULONG)pEm->pSa_dat);
 
-    Cnt = *pEnt_p & 0xFFFF;
+    Cnt = KoNum(*pEnt_p);
     while (Cnt-- > 0)
     {
         pPw = pParts + *pIdx;
-        pPw->Pos_x = pFrm_cur[*pIdx * 3 + 0];
-        pPw->Pos_y = pFrm_cur[*pIdx * 3 + 1];
-        pPw->Pos_z = pFrm_cur[*pIdx * 3 + 2];
+        PartsPosReadAt(pPw, pFrm_cur, *pIdx);
         pIdx++;
     }
 
     // blend each block's position frame into those parts; Inv_w and W are not reloaded, so every
     // block uses the last vertex block's weights
-    Stride = pEm->pSa_dat[2];
+    Stride = pEm->pSa_dat[SA_POS_STRIDE];
 
     Blk_no = 0;
     do
     {
         pIdx = (UCHAR*)ko_link_ptr + ((*pEnt_p & 0xFFFF0000) >> 16);
 
-        h_no = (pP_ptr->pSa_dat_head[Blk_no + 3] & 0xFFFF0000) >> 16;
+        h_no = (pP_ptr->pSa_dat_head[Blk_no + SA_BLK] & 0xFFFF0000) >> 16;
         pFrm_blk = (SHORT*)((UCHAR*)pFrm_cur + Stride * h_no);
 
-        Cnt = *pEnt_p & 0xFFFF;
+        Cnt = KoNum(*pEnt_p);
         while (Cnt-- > 0)
         {
             pPw = pParts + *pIdx;
-            gte_lddp(Inv_w);
-            gte_ldlvl(&pPw->Pos_x);
-            gte_gpf12();
+            gte_ScaleLv12(Inv_w, &pPw->Pos_x);
 
-            SA_sv.vx = pFrm_blk[*pIdx * 3 + 0];
-            SA_sv.vy = pFrm_blk[*pIdx * 3 + 1];
-            SA_sv.vz = pFrm_blk[*pIdx * 3 + 2];
+            SvReadAt(SA_sv, pFrm_blk, *pIdx);
 
-            gte_lddp(W);
-            gte_ldsv(&SA_sv);
-            gte_gpl12();
+            gte_AddScaleSv12(W, &SA_sv);
 
             gte_stlvl(&pPw->Pos_x);
 
@@ -318,10 +291,10 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     register LONG Oi;             // vertex count of the part
     register LONG k;              // part index being blended
     register LONG j;              // KO part count of this part
-    register LONG P0;             // blend weight of the base frame (0xFFF - P1)
+    register LONG P0;             // blend weight of the base frame (SA_WEIGHT_FULL - P1)
     register LONG P1;             // blend weight of the current block, 12-bit
-    register LONG Data_byte;      // frame length in SHORTs (pSa_dat_head[1] / 2)
-    register LONG Data_byte1;     // byte stride between position frames (pSa_dat[2])
+    register LONG Data_byte;      // frame length in SHORTs (pSa_dat_head[SA_FRM_LEN] / 2)
+    register LONG Data_byte1;     // byte stride between position frames (pSa_dat[SA_POS_STRIDE])
     register PARTS_W* pO;         // part work array of the model
     register PARTS_W* pP;         // part being written
     SVECTOR SA_sv0;               // frame vector fed to the GTE
@@ -357,50 +330,46 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     pSa_dat = pEm->pSa_dat;
 
-    S_dat0 = S_dat_or = (SHORT*)(pSa_dat_head[0] + (ULONG)pSa_dat);
+    S_dat0 = S_dat_or = (SHORT*)(pSa_dat_head[SA_VTX_OFS] + (ULONG)pSa_dat);
 
     do
     {
-        pOrg_sv->vx = *S_dat0++;
-        pOrg_sv->vy = *S_dat0++;
-        pOrg_sv->vz = *S_dat0++;
+        SvRead(*pOrg_sv, S_dat0);
         pOrg_sv++;
         i--;
     } while (i);
 
-    Sabun_num = *(USHORT*)(pSa_dat_head + 2);
+    Sabun_num = *(USHORT*)(pSa_dat_head + SA_BLK_NUM);
 
-    Data_byte = pSa_dat_head[1] / 2;
+    Data_byte = pSa_dat_head[SA_FRM_LEN] / 2;
 
     pO = (PARTS_W*)-(-((ULONG)pEm->pSin_parts_ptr + (ULONG)Data_byte + (ULONG)Data_byte) + ((ULONG)Data_byte << 1));
 
-    ko_link_ptr = (ULONG*)((UCHAR*)pEm->pKan_t_ptr + (*(USHORT*)pEm->pKan_t_ptr & 0xFFFC));
+    ko_link_ptr = (ULONG*)((UCHAR*)pEm->pKan_t_ptr + (KanKoOfs(pEm->pKan_t_ptr)));
 
     P_no = pP_ptr->Parts_no;
     P_no = (UCHAR)-(-((ULONG)P_no + (ULONG)Data_byte) + (ULONG)Data_byte);
     link_ptr = ko_link_ptr + P_no;
-    kodata = pKo = (UCHAR*)ko_link_ptr + (*link_ptr >> 16);
+    kodata = pKo = (UCHAR*)ko_link_ptr + KoOfs(*link_ptr);
 
-    S_dat2 = (SHORT*)(pSa_dat[1] + (ULONG)pSa_dat);
+    S_dat2 = (SHORT*)(pSa_dat[SA_POS_OFS] + (ULONG)pSa_dat);
 
     Max_parts = *(USHORT*)&pEm->pKan_t_ptr[1];
 
     if (P_no < Max_parts)
     {
-        j = i = *link_ptr & 0xFFFF;
+        j = i = KoNum(*link_ptr);
         while ((ULONG)i-- > 0)
         {
             k = *kodata;
             pP = pO + k;
 
-            pP->Pos_x = S_dat2[k * 3 + 0];
-            pP->Pos_y = S_dat2[k * 3 + 1];
-            pP->Pos_z = S_dat2[k * 3 + 2];
+            PartsPosReadAt(pP, S_dat2, k);
             kodata++;
         }
     }
 
-    Data_byte1 = pSa_dat[2];
+    Data_byte1 = pSa_dat[SA_POS_STRIDE];
 
     do
     {
@@ -408,9 +377,9 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         block_head = (ULONG)(pSa_dat_head + Sabun_no);
 
         // low 16 bits of the header word are the weight; the block_head and frame_ofs terms cancel
-        head_field = (USHORT)-(-(((ULONG*)block_head)[2] + block_head + block_head) + (block_head << 1));
+        head_field = (USHORT)-(-(((ULONG*)block_head)[SA_BLK - 1] + block_head + block_head) + (block_head << 1));
         P1 = -(-(head_field + frame_ofs) + frame_ofs);
-        P0 = 0xFFF - P1;
+        P0 = SA_WEIGHT_FULL - P1;
 
         if (P1)
         {
@@ -447,7 +416,7 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 kodata = pKo;
 
                 // high 16 bits are the position frame index; the terms cancel as above
-                head_field = -(-((((ULONG*)block_head)[2] >> 16) + block_head + block_head + block_head) + block_head * 3);
+                head_field = -(-(SaBlkFrame(((ULONG*)block_head)[SA_BLK - 1]) + block_head + block_head + block_head) + block_head * 3);
                 h_no = -(-(head_field + frame_ofs + frame_ofs + frame_ofs) + frame_ofs * 3);
                 S_dat3 = (SHORT*)((UCHAR*)S_dat2 + Data_byte1 * h_no);
 
@@ -456,14 +425,9 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
                 while ((ULONG)i-- > 0)
                 {
                     pP = pO + k;
-                    gte_ldIR0(P0);
-                    gte_ldlvl(&pP->Pos_x);
+                    gte_ScaleLv12(P0, &pP->Pos_x);
 
-                    gte_gpf12();
-
-                    SA_sv0.vx = S_dat3[k * 3 + 0];
-                    SA_sv0.vy = S_dat3[k * 3 + 1];
-                    SA_sv0.vz = S_dat3[k * 3 + 2];
+                    SvReadAt(SA_sv0, S_dat3, k);
 
                     gte_ldIR0(P1);
                     gte_ldsv(&SA_sv0);
@@ -483,16 +447,16 @@ VOID Sa_parts_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 {
     register LONG Cnt;        // loop counter over the parts after the root
-    register LONG Inv_w;      // 0xFFF - W
+    register LONG Inv_w;      // SA_WEIGHT_FULL - W
     register LONG W;          // blend weight of the current block, 12-bit
-    register LONG Stride;     // byte stride between position frames (pSa_dat[2])
+    register LONG Stride;     // byte stride between position frames (pSa_dat[SA_POS_STRIDE])
     register PARTS_W* pParts; // part work array of the model
     SVECTOR SA_sv;            // position vector fed to the GTE
     register SHORT* pFrm;     // position frame 0
     register SHORT* pSrc;     // position frame of the current block
     ULONG head_skip;          // constant 1, the word index that forms Hdr_addr
     ULONG next_addr;          // address that advances the record pointers in both loops
-    ULONG inv_base;           // constant 0xFFF
+    ULONG inv_base;           // constant SA_WEIGHT_FULL
     register ULONG Kan_cnt;   // KAN part count
     register ULONG Blk_cnt;   // blocks left to blend
     register ULONG Hdr_addr;  // address of the word before the current block's header word
@@ -506,7 +470,7 @@ VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
 
     pParts = pEm->pSin_parts_ptr;
 
-    pFrm = (SHORT*)(pSa_dat[1] + (ULONG)pSa_dat);
+    pFrm = (SHORT*)(pSa_dat[SA_POS_OFS] + (ULONG)pSa_dat);
 
     Kan_cnt = *(USHORT*)&pEm->pKan_t_ptr[1];
 
@@ -536,19 +500,19 @@ VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
         }
     }
 
-    Blk_cnt = *(USHORT*)(pHead + 2);
+    Blk_cnt = *(USHORT*)(pHead + SA_BLK_NUM);
 
-    Stride = pSa_dat[2];
+    Stride = pSa_dat[SA_POS_STRIDE];
 
-    inv_base = 0xFFF;
+    inv_base = SA_WEIGHT_FULL;
     Hdr_addr = head_skip * sizeof(ULONG) + (ULONG)pHead;
     do
     {
-        W = ((ULONG*)Hdr_addr)[2] & 0xFFFF;
-        // equals inv_base - W; this form keeps 0xFFF out of a callee-saved register
+        W = SaBlkWeight(((ULONG*)Hdr_addr)[SA_BLK - 1]);
+        // equals inv_base - W; this form keeps the constant out of a callee-saved register
         Inv_w = 0 - W + inv_base;
 
-        h_no = ((ULONG*)Hdr_addr)[2] >> 16;
+        h_no = SaBlkFrame(((ULONG*)Hdr_addr)[SA_BLK - 1]);
         pSrc = (SHORT*)((UCHAR*)pFrm + Stride * h_no);
 
         Cnt = Kan_cnt - 1;
@@ -558,15 +522,11 @@ VOID Sa_parts_offset_allmv(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
             pP_ptr = (PARTS_W*)&pParts[1].Pos_x;
             do
             {
-                gte_lddp(Inv_w);
-                gte_ldlvl((LONG*)pP_ptr);
-                gte_gpf12();
+                gte_ScaleLv12(Inv_w, (LONG*)pP_ptr);
                 SA_sv.vx = pSrc[0];
                 SA_sv.vy = pSrc[1];
                 SA_sv.vz = pSrc[2];
-                gte_lddp(W);
-                gte_ldsv(&SA_sv);
-                gte_gpl12();
+                gte_AddScaleSv12(W, &SA_sv);
                 gte_stlvl((LONG*)pP_ptr);
 
                 pP_ptr = (PARTS_W*)((ULONG)pP_ptr + sizeof(PARTS_W));
@@ -590,8 +550,8 @@ VOID Sa_morph_trans(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG* pTmd, ULONG* pSa_he
     ULONG Vtx_num;      // vertex count
     ULONG Vtx_left;     // vertices left in the current pass
     ULONG Blk_left;     // blocks left to blend
-    ULONG Frm_step;     // frame length in SHORTs (pSa_head[1] / 2)
-    ULONG Max_w;        // full blend weight, 0xFFF
+    ULONG Frm_step;     // frame length in SHORTs (pSa_head[SA_FRM_LEN] / 2)
+    ULONG Max_w;        // full blend weight, SA_WEIGHT_FULL
     ULONG k;            // index of the block being blended, starting at 1
     ULONG Weight;       // blend weight of the current block, 12-bit
     ULONG W0;           // weight of the base frame (Max_w - Weight)
@@ -600,40 +560,30 @@ VOID Sa_morph_trans(ENEMY_WORK* pEm, PARTS_W* pP_ptr, ULONG* pTmd, ULONG* pSa_he
     Vtx_left = Vtx_num = pTmd[1];
     pVtx_w = pVtx = (SVECTOR*)pTmd[0];
     pSrc = (SHORT*)pEm->pSa_dat;
-    pSrc = pFrm = (SHORT*)(pSa_head[0] + (ULONG)pSrc);
+    pSrc = pFrm = (SHORT*)(pSa_head[SA_VTX_OFS] + (ULONG)pSrc);
 
     // vertex frame 0, five vertices per pass; ends only when the count reaches exactly 0
     do
     {
-        pVtx_w->vx = *pSrc++;
-        pVtx_w->vy = *pSrc++;
-        pVtx_w->vz = *pSrc++;
+        SvRead(*pVtx_w, pSrc);
         pVtx_w++;
-        pVtx_w->vx = *pSrc++;
-        pVtx_w->vy = *pSrc++;
-        pVtx_w->vz = *pSrc++;
+        SvRead(*pVtx_w, pSrc);
         pVtx_w++;
-        pVtx_w->vx = *pSrc++;
-        pVtx_w->vy = *pSrc++;
-        pVtx_w->vz = *pSrc++;
+        SvRead(*pVtx_w, pSrc);
         pVtx_w++;
-        pVtx_w->vx = *pSrc++;
-        pVtx_w->vy = *pSrc++;
-        pVtx_w->vz = *pSrc++;
+        SvRead(*pVtx_w, pSrc);
         pVtx_w++;
-        pVtx_w->vx = *pSrc++;
-        pVtx_w->vy = *pSrc++;
-        pVtx_w->vz = *pSrc++;
+        SvRead(*pVtx_w, pSrc);
         pVtx_w++;
         Vtx_left -= 5;
     } while (Vtx_left);
 
-    Max_w = 0xFFF;
-    Frm_step = (UINT)pSa_head[1] >> 1;
-    Blk_left = (USHORT)pSa_head[2];
+    Max_w = SA_WEIGHT_FULL;
+    Frm_step = (UINT)pSa_head[SA_FRM_LEN] >> 1;
+    Blk_left = (USHORT)pSa_head[SA_BLK_NUM];
     do
     {
-        Weight = (USHORT)pSa_head[k + 2];
+        Weight = (USHORT)pSa_head[k + SA_BLK - 1];
         W0 = Max_w - Weight;
         if (Weight)
         {

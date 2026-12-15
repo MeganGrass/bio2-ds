@@ -1361,7 +1361,7 @@ VOID Config_main_trans(VOID)
                             ps[-1]++;
                             if (ps[-1] > 0x168)
                             {
-                                ps[-1] = -0x77;
+                                ps[-1] = -119;
                             }
                         }
                         if (pb[-5] == CNF_ID_SCRL_BTM)
@@ -1369,7 +1369,7 @@ VOID Config_main_trans(VOID)
                             ps[-1]--;
                             if (ps[-1] < -0x78)
                             {
-                                ps[-1] = 0x167;
+                                ps[-1] = 359;
                             }
                         }
                     }
@@ -1475,22 +1475,22 @@ VOID Config_suuji_trans(VOID)
     // draw x of each digit slot
     SHORT pos_x[6] =
     {
-        0xED,   // 0 //
-        0xDF,   // 1 //
-        0xD1,   // 2 //
-        0xED,   // 3 //
-        0xDF,   // 4 //
-        0xD1    // 5 //
+        237,    // 0 //
+        223,    // 1 //
+        209,    // 2 //
+        237,    // 3 //
+        223,    // 4 //
+        209     // 5 //
     };
     // draw y of each digit slot
     SHORT pos_y[6] =
     {
-        0x6C,   // 0 //
-        0x6C,   // 1 //
-        0x6C,   // 2 //
-        0x83,   // 3 //
-        0x83,   // 4 //
-        0x83    // 5 //
+        108,    // 0 //
+        108,    // 1 //
+        108,    // 2 //
+        131,    // 3 //
+        131,    // 4 //
+        131     // 5 //
     };
 
     i = 6;

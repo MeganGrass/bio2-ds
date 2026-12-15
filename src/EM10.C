@@ -627,10 +627,10 @@ static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Neck_no = 8;
     PartsNeck(pP_ptr)->N_rot_y = 0;
     PartsNeck(pP_ptr)->N_rot_z = 0;
-    PartsNeck(pP_ptr)->Add_dir_y = 0x60;
-    PartsNeck(pP_ptr)->Add_dir_z = 0x60;
+    PartsNeck(pP_ptr)->Add_dir_y = 96;
+    PartsNeck(pP_ptr)->Add_dir_z = 96;
     PartsNeck(pP_ptr)->L_rot_y = ANGLE_45;
-    PartsNeck(pP_ptr)->L_rot_z = 0x138;
+    PartsNeck(pP_ptr)->L_rot_z = 312;
 
     EF(pEm)->Walk_no = Em10_walk_no[(Rnd() >> (Rnd() & 3)) & 7];
     EF(pEm)->Etc_flg = 0;
@@ -678,11 +678,11 @@ static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Id == EMD_13)
     {
-        pEm->Parts0_pos_y = 0xE66;
+        pEm->Parts0_pos_y = 3686;
     }
     if (pEm->Id == EMD_1E)
     {
-        pEm->Parts0_pos_y = 0xE66;
+        pEm->Parts0_pos_y = 3686;
     }
 
     SetMove(pEm, 1, 0, 0);
@@ -786,55 +786,55 @@ static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (Rnd() & 1)
         {
             pP_ptr = &pEm->pSin_parts_ptr[8];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
 
         if (!(Rnd() & 1))
         {
             pP_ptr = &pEm->pSin_parts_ptr[0];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[16];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[1];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[2];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[3];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[4];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[5];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[6];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[7];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[9];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[10];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[11];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
 
             pP_ptr = &pEm->pSin_parts_ptr[12];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[13];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 0x1E3);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 3, 0, pEm->Clut + 483);
 
             pP_ptr = &pEm->pSin_parts_ptr[14];
-            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 0x1E2);
+            Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + 2, 0, pEm->Clut + 482);
         }
     }
 
@@ -851,43 +851,43 @@ static VOID Em10_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         pP_ptr = &pEm->pSin_parts_ptr[0];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[1];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[2];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[3];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[4];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[5];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[6];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[7];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[9];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[10];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[12];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[13];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[16];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
     }
 
     if (pEm->Type & TYPE_ZON_FIRE_FLG)
@@ -1007,7 +1007,7 @@ static VOID Em10_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF(pEm)->Etc_flg |= EM10_EF_ROAM;
 
     case EM10_STAND_WALK:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
         Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
         JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x100);
 
@@ -1054,12 +1054,12 @@ static VOID Em10_mv01_br(ENEMY_WORK* pEm)
     pPl = (ENEMY_WORK*)&G.Player;
     Dir0 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, ANGLE_90);
     Dir1 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, ANGLE_45);
-    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x514);
+    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 1300);
 
     // the two Em10_mv10 triggers are held off by Ude_lock
     if (!EF(pEm)->Ude_lock)
     {
-        if (SplRank(pEm) && SplDist(pEm) < 2000 && !Goto01_ck(pEm, pEm->Dir_spl, 0x100))
+        if (SplRank(pEm) && SplDist(pEm) < 2000 && !Goto01_ck(pEm, pEm->Dir_spl, 256))
         {
             *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_HEAD_SPRAY, RNO_INIT);
             return;
@@ -1092,7 +1092,7 @@ static VOID Em10_mv01_br(ENEMY_WORK* pEm)
         {
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_L))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 0x100, 0x100))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 256, 256))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1101,7 +1101,7 @@ static VOID Em10_mv01_br(ENEMY_WORK* pEm)
 
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_R))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 0x100, 0x100))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 256, 256))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1157,7 +1157,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             pEm->Timer0 = (Em10_walk_rnd[pEm->Timer3] & 0x7FFF) + (Rnd() & 0x1F);
 
-            pEm->Cdir_y -= 0x10 - ((Rnd() & 1) << 5);
+            pEm->Cdir_y -= 16 - ((Rnd() & 1) << 5);
         }
 
         if (pEm->L_pl > 5000)
@@ -1177,7 +1177,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             if ((SCHAR)_t2 == 0)
             {
                 pEm->Timer2 = (Rnd() & 0xF) + 30;
-                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
                 if (!EF(pEm)->Dam_s)
                 {
@@ -1197,7 +1197,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->L_pl < 3000)
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
         }
 
         Spd_get(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD);
@@ -1229,7 +1229,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (!(EF(pEm)->A_timer & 7) && (EF(pEm)->Etc_flg & EM10_EF_BURN))
             {
-                pEm->Cdir_y -= -0x40 + (((Rnd() >> (Rnd() & 3)) & 1) << 7);
+                pEm->Cdir_y -= -64 + (((Rnd() >> (Rnd() & 3)) & 1) << 7);
                 pEm->Life--;
 
                 if (pEm->Life < 0)
@@ -1248,7 +1248,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (EF(pEm)->Etc_flg & EM10_EF_RYUDM)
             {
-                pEm->Cdir_y -= -0x40 + (Rnd() >> 1);
+                pEm->Cdir_y -= -64 + (Rnd() >> 1);
             }
         }
 
@@ -1257,7 +1257,7 @@ static VOID Em10_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_WALK2, RNO_INIT);
         }
 
-        if ((G.Room_player_flg & ROOM_PF_LOUD_STEP) && pEm->L_pl < 2500 && !Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x52C))
+        if ((G.Room_player_flg & ROOM_PF_LOUD_STEP) && pEm->L_pl < 2500 && !Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 1324))
         {
             *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_WALK2, RNO_INIT);
         }
@@ -1275,11 +1275,11 @@ static VOID Em10_mv02_br(ENEMY_WORK* pEm)
     pPl = (ENEMY_WORK*)&G.Player;
     Dir0 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, ANGLE_90);
     Dir1 = Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, ANGLE_45);
-    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x514);
+    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 1300);
 
     if (!EF(pEm)->Ude_lock)
     {
-        if (SplRank(pEm) && SplDist(pEm) < 2000 && !Goto01_ck(pEm, pEm->Dir_spl, 0x100))
+        if (SplRank(pEm) && SplDist(pEm) < 2000 && !Goto01_ck(pEm, pEm->Dir_spl, 256))
         {
             *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_HEAD_SPRAY, RNO_INIT);
             return;
@@ -1307,7 +1307,7 @@ static VOID Em10_mv02_br(ENEMY_WORK* pEm)
         {
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_L))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 0x100, 0x100))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 256, 256))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1316,7 +1316,7 @@ static VOID Em10_mv02_br(ENEMY_WORK* pEm)
 
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_R))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 0x100, 0x100))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 256, 256))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                     pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1371,11 +1371,11 @@ static VOID Em10_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM10_WALK_LOOP:
         if (!*(SCHAR*)&pEm->Timer2)    // Timer2: frames left turning away
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
         }
         else
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -0x10);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, -16);
             pEm->Timer2--;
         }
 
@@ -1424,7 +1424,7 @@ static VOID Em10_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (EF(pEm)->Etc_flg & EM10_EF_RYUDM)
             {
-                pEm->Cdir_y -= -0x40 + (Rnd() >> 1);
+                pEm->Cdir_y -= -64 + (Rnd() >> 1);
             }
         }
 
@@ -1763,12 +1763,12 @@ static VOID Em10_mv04_br(ENEMY_WORK* pEm)
     LL = pEm->L_pl;
     pPl = (ENEMY_WORK*)&G.Player;
     Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, ANGLE_90);  // result unused
-    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x100);
+    Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 256);
     if (LL < 1300 && !(pPl->Damage_cnt & DAMAGE_CNT_HOLD) && pEm->nFloor == pPl->nFloor)
     {
         if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_L))
         {
-            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 0x100, 0x100))
+            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 256, 256))
             {
                 *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_CRAWL_BITE, RNO_INIT);
                 pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1776,7 +1776,7 @@ static VOID Em10_mv04_br(ENEMY_WORK* pEm)
         }
         if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_R))
         {
-            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 0x100, 0x100))
+            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 256, 256))
             {
                 *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_CRAWL_BITE, RNO_INIT);
                 pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -1801,10 +1801,10 @@ static VOID Em10_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM10_CRAWL_LOOP:
         if (pEm->Spd_x > 20)
         {
-            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x18);
+            Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 24);
             if ((USHORT)pEm->Timer0-- == 0)
             {
-                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x18);
+                Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 24);
                 pEm->Timer0 = (Rnd() & 7) + 7;
             }
         }
@@ -2299,7 +2299,7 @@ static VOID Em10_mv0a(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         SetMove(pEm, 21, Rnd() & 7, 15);
 
     case EM10_FEED_SIT:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_REV, 0x100);
         break;
 
@@ -2448,7 +2448,7 @@ static VOID Em10_mv0c(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM10_BANG_TURN:
         JointMove(pEm, (ULONG)pEm->pKan_t_ptr, (ULONG)pEm->pSeq_t_ptr, JOINT_FWD, 0x100);
 
-        Dir = Goto01_ck(pEm, pEm->Sce_free0 & EM10_SCE0_BANG_DIR_MASK, 0x20);
+        Dir = Goto01_ck(pEm, pEm->Sce_free0 & EM10_SCE0_BANG_DIR_MASK, 32);
         pEm->Cdir_y += Dir;
         if (!Dir)
         {
@@ -2492,14 +2492,14 @@ static VOID Em10_mv0d_br(ENEMY_WORK* pEm)
 
 static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 {
-    register SHORT Dir;    // nonzero when the player is not within 0x100 of pEm's facing
+    register SHORT Dir;    // nonzero when the player is not within 256 of pEm's facing
 
     switch (pEm->Routine_2)
     {
     case RNO_INIT:
         SetMove(pEm, 10, 0, 15);
         pEm->Routine_2 = EM10_LUNGE_FALL;
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x80);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 128);
 
         pEm->Timer0 = 0;
 
@@ -2545,7 +2545,7 @@ static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Move_cnt >= 18)
         {
-            Dir = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100);
+            Dir = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 256);
 
             if (!Dir && pEm->L_pl < 1800 && !(G.Player.Damage_cnt & DAMAGE_CNT_HOLD) && pEm->nFloor == G.Player.nFloor)
             {
@@ -2556,7 +2556,7 @@ static VOID Em10_mv0d(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             }
             break;
         }
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         break;
 
@@ -2581,7 +2581,7 @@ static VOID Em10_mv0e_br(ENEMY_WORK* pEm)
     {
         if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_L))
         {
-            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 0x100, 0x100))
+            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y + 256, 256))
             {
                 *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                 pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -2590,7 +2590,7 @@ static VOID Em10_mv0e_br(ENEMY_WORK* pEm)
 
         if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_R))
         {
-            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 0x100, 0x100))
+            if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&pPl->Pos_x, pEm->Cdir_y - 256, 256))
             {
                 *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                 pPl->Damage_cnt |= DAMAGE_CNT_HOLD;
@@ -2610,9 +2610,9 @@ static VOID Em10_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case RNO_INIT:
         SetMove(pEm, 25, 0, 7);
         pEm->Routine_2 = EM10_APPROACH_TURN;
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 32);
 
-        pEm->Timer0 = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0xBE);
+        pEm->Timer0 = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 190);
 
         if (!EF(pEm)->Dam_s)
         {
@@ -2623,7 +2623,7 @@ static VOID Em10_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_x = 11;
 
     case EM10_APPROACH_TURN:
-        if (!Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 0x140))
+        if (!Goto00_ck(pEm, pPl->Pos_x, pPl->Pos_z, 320))
         {
             pEm->Timer0 = 0;
             pEm->Routine_2 = EM10_APPROACH_STEP_START;
@@ -2643,7 +2643,7 @@ static VOID Em10_mv0e(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = EM10_APPROACH_STEP;
 
     case EM10_APPROACH_STEP:
-        Goto00(pEm, pPl->Pos_x, pPl->Pos_z, 0x20);
+        Goto00(pEm, pPl->Pos_x, pPl->Pos_z, 32);
         Spd_get(pEm, Kan, Seq, JOINT_FWD);
         if (JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200))
         {
@@ -2715,11 +2715,11 @@ static VOID Em10_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     if (pEm->Id == EMD_13)
     {
-        pEm->Parts0_pos_y = 0xE66;
+        pEm->Parts0_pos_y = 3686;
     }
     if (pEm->Id == EMD_1E)
     {
-        pEm->Parts0_pos_y = 0xE66;
+        pEm->Parts0_pos_y = 3686;
     }
 
     SetMove(pEm, 1, 0, 0);
@@ -2743,43 +2743,43 @@ static VOID Em10_mv0f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
         pP_ptr = &pEm->pSin_parts_ptr[0];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[1];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[2];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[3];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[4];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[5];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[6];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[7];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[9];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[10];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[12];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[13];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
 
         pP_ptr = &pEm->pSin_parts_ptr[16];
-        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 0x1E0 + Tex);
+        Texture_Move((MODEL_WORK*)&pP_ptr->Attribute, pEm->Tpage + Tex, 0, pEm->Clut + 480 + Tex);
     }
 
     i = pEm->Parts_num;
@@ -2924,7 +2924,7 @@ static VOID Em10_Damage(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     Lim = 0;
     if (pEm->Type & TYPE_ZON_EASY_DOWN)
     {
-        Lim = (pEm->Routine_1 != ITEM_01) ? 0x17 : 0;
+        Lim = (pEm->Routine_1 != ITEM_01) ? 23 : 0;
     }
     if (!pEm->Routine_2 && (SCHAR)EF(pEm)->Dm_cnt <= Lim)
     {
@@ -3134,7 +3134,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
                 EspCall(0x00, 0, 0, 0x17D0, pEm->Cdir_y - Dir, &pP_ptr->Workm, &Sv);
             }
         }
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         if (pEm->Routine_1 == ITEM_14)
         {
@@ -3142,7 +3142,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
 
     case EM10_FLINCH_BEND:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         Spd_get(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD);
 
@@ -3179,7 +3179,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM10_FLINCH_RECOVER:
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         Spd_get(pEm, pEm->pKan_t_ptr, pEm->pSeq_t_ptr, JOINT_FWD);
 
@@ -3208,7 +3208,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_L))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&G.Player.Pos_x, pEm->Cdir_y + 0x100, 0x120))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&G.Player.Pos_x, pEm->Cdir_y + 256, 288))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                 }
@@ -3216,7 +3216,7 @@ static VOID Em10_dm00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
             if (!(EF(pEm)->Etc_flg & EM10_EF_ARM_R))
             {
-                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&G.Player.Pos_x, pEm->Cdir_y - 0x100, 0x120))
+                if (!Dir_pos_ck((VECTOR*)&pEm->Pos_x, (VECTOR*)&G.Player.Pos_x, pEm->Cdir_y - 256, 288))
                 {
                     *(LONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM10_R1_BITE, RNO_INIT);
                 }
@@ -3288,7 +3288,7 @@ static VOID Em10_dm01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Spd_z = 0;
         Add_speedXZ(pEm, 0);
 
-        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Goto00(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         if (!EF(pEm)->Dam_s)
         {
@@ -3570,24 +3570,24 @@ static VOID Em10_Spdm(ENEMY_WORK* pEm)
     register PARTS_W* pP_ptr;    // part pointer
 
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0x13E8, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + ONE, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + ONE, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
     pP_ptr = pEm->pSin_parts_ptr;
-    Sv.vx = 0x80 - Rnd();
-    Sv.vy = 0x80 - Rnd();
-    Sv.vz = 0x80 - Rnd();
+    Sv.vx = 128 - Rnd();
+    Sv.vy = 128 - Rnd();
+    Sv.vz = 128 - Rnd();
     EspCall(0x06, 0, 0, (Rnd() << 3) + 0xC18, pEm->Cdir_y, &pP_ptr->Workm, &Sv);
 
     pP_ptr = pEm->pSin_parts_ptr;
@@ -3962,7 +3962,7 @@ static VOID Em10_dm04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Routine_2 = EM10_SLIDE_SQUASH;
         pEm->Timer3 = (Rnd() & 0x3F) + 30;
         pEm->Timer1 = pP_ptr->Pos_y;
-        pEm->Timer0 = 0x1000;
+        pEm->Timer0 = 4096;
 
     case EM10_SLIDE_SQUASH:
         if ((UCHAR)pEm->Timer3-- == 0)
@@ -3979,7 +3979,7 @@ static VOID Em10_dm04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (pEm->Timer0 > 0x400)
         {
-            pEm->Timer0 -= 0x200;
+            pEm->Timer0 -= 512;
         }
 
         break;
@@ -4001,7 +4001,7 @@ static VOID Em10_dm04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         HMatrix(&GsIDMATRIX, &M, (MATRIX*)pP_ptr->M, pEm->Timer0);
         pP_ptr->Pos_y = pEm->Timer1;
 
-        pEm->Timer0 += 0x99;
+        pEm->Timer0 += 153;
 
         break;
 
@@ -4441,17 +4441,17 @@ static VOID Em10_dm08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             // the second EspCall argument is random 0 or 1
             pP_ptr = pEm->pSin_parts_ptr;
-            Sv.vx = 0x100 - (Rnd() << 1);
-            Sv.vy = 0x138 - (Rnd() << 2);
-            Sv.vz = 0x100 - (Rnd() << 1);
+            Sv.vx = 256 - (Rnd() << 1);
+            Sv.vy = 312 - (Rnd() << 2);
+            Sv.vz = 256 - (Rnd() << 1);
             EspCall(0x00, Rnd() & 1, 0, (Rnd() << 3) + 0x1B58, pEm->Timer0, &pP_ptr->Workm, &Sv);
         }
         else
         {
             pP_ptr = &pEm->pSin_parts_ptr[1];
-            Sv.vx = 0x7F - Rnd();
-            Sv.vy = 0x39F - Rnd();
-            Sv.vz = 0x7F - Rnd();
+            Sv.vx = 127 - Rnd();
+            Sv.vy = 927 - Rnd();
+            Sv.vz = 127 - Rnd();
             EspCall(0x00, Rnd() & 1, 0, (Rnd() << 3) + 0x17D0, pEm->Timer0, &pP_ptr->Workm, &Sv);
         }
 
@@ -4464,10 +4464,10 @@ static VOID Em10_dm08(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = Direction_ck(pEm->Pos_x, pEm->Pos_z, G.Player.Pos_x, G.Player.Pos_z);
 
         pEm->Spd_x = (Rnd() & 0x3F) + 20;
-        pEm->Spd_z = 0x40 - (Rnd() & 0x7F);
+        pEm->Spd_z = 64 - (Rnd() & 0x7F);
         Add_speedXZ(pEm, pEm->Timer0 - pEm->Cdir_y + ANGLE_180);
-        pEm->Cdir_y += 0x40 - (Rnd() & 0x7F);
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);
+        pEm->Cdir_y += 64 - (Rnd() & 0x7F);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);
 
     case EM10_STAGGER_PLAY:
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);

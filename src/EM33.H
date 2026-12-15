@@ -206,7 +206,7 @@ typedef struct EM33_FREE
     UCHAR No_jump;          // jump cooldown, in frames
     UCHAR Heart_rno0;       // heart pulse step: 0 start, 1 grow, 2 shrink
     UCHAR Heart_stop;       // nonzero holds the heart pulse
-    SHORT Heart_size;       // heart pulse morph weight, 0 to 0x2800
+    SHORT Heart_size;       // heart pulse morph weight, 0 to 10240
     SCHAR Turn_keep;        // side of the last turn, -1 or 1
     UCHAR Turn_rev;         // turns to the same side in a row
     UCHAR Yure_time;        // frames of screen shake left
@@ -291,7 +291,7 @@ static VOID Em33_Mv_tojo10(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static ULONG Mv_tojo20_0(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, SHORT Rate);
 
 /*
-    lowers Timer0 by 0x200, not below 0, and uses it as the morph weight of
+    lowers Timer0 by 512, not below 0, and uses it as the morph weight of
     parts 9 and 6
 
     pEm       enemy work
@@ -986,7 +986,7 @@ static VOID Em33_core_me_mv(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
     pEm       enemy work
     Parts     part number
     Ofs       morph weight number
-    Rate      weight, 0 to 0xFFF
+    Rate      weight, 0 to 4095
  */
 static VOID Set_sabun(ENEMY_WORK* pEm, ULONG Parts, ULONG Ofs, SHORT Rate);
 

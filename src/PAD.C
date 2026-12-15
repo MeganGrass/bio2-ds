@@ -68,8 +68,8 @@ VOID Pad_set(VOID)
     UINT Vib = Vib;           // PadInfoMode(0, 2, 0); unset when PadGetState < 2
     UINT State;               // PadGetState, compared unsigned
     UCHAR Cnt;                // key bit index
-    UCHAR Stk_x = Stk_x;      // analog stick X, Padd_data[0][6]; unset unless PAD_DEVICE_ANALOG
-    UCHAR Stk_y = Stk_y;      // analog stick Y, Padd_data[0][7]; unset unless PAD_DEVICE_ANALOG
+    UCHAR Stk_x = Stk_x;      // analog stick X, PAD_BUF_LX; unset unless PAD_DEVICE_ANALOG
+    UCHAR Stk_y = Stk_y;      // analog stick Y, PAD_BUF_LY; unset unless PAD_DEVICE_ANALOG
     UCHAR Stk_act = Stk_act;  // stick X outside the centre range this frame
     LONG Stk_div;             // Stk_x as a signed int for the divide by 8
     LONG Stk_div2;            // same for the right-hand divide
@@ -81,10 +81,10 @@ VOID Pad_set(VOID)
 
     Pl_stk_in = 0;
     State = PadGetState(0);
-    if (1 < State)
+    if (PadStateFindPad < State)
     {
-        Pad_device_now = (CHAR)PadInfoMode(0, 1, 0);
-        Vib = PadInfoMode(0, 2, 0);
+        Pad_device_now = (CHAR)PadInfoMode(0, InfoModeCurID, 0);
+        Vib = PadInfoMode(0, InfoModeCurExID, 0);
         if (Pad_type_old != Pad_device_now)
         {
             Vib_ok_id = 0;
@@ -96,8 +96,8 @@ VOID Pad_set(VOID)
         }
         else if (Pad_device_now == PAD_DEVICE_ANALOG)
         {
-            Stk_x = G.Padd_data[0][6];
-            Stk_y = G.Padd_data[0][7];
+            Stk_x = KeyPad1(PAD_BUF_LX);
+            Stk_y = KeyPad1(PAD_BUF_LY);
         }
         else
         {
@@ -107,11 +107,11 @@ VOID Pad_set(VOID)
         if (Vib_ok_id == 0)
         {
             PadSetAct(0, Act_mtr_lv, 2);
-            if (State == 2)
+            if (State == PadStateFindCTP1)
             {
                 Vib_ok_id = 1;
             }
-            else if ((State == 6) && (PadSetActAlign(0, Pad_act_align) != 0))
+            else if ((State == PadStateStable) &&(PadSetActAlign(0, Pad_act_align) != 0))
             {
                 Vib_ok_id = 2;
             }
@@ -120,10 +120,7 @@ VOID Pad_set(VOID)
     }
 
 pad_reset:
-    G.Padd_data[0][3] = 0xFF;
-    G.Padd_data[0][2] = 0xFF;
-    G.Padd_data[1][3] = 0xFF;
-    G.Padd_data[1][2] = 0xFF;
+    KeyRelease();
     Vib_ok_id = 0;
     Pad_device_now = PAD_DEVICE_NONE;
 pad_accepted:
@@ -197,13 +194,12 @@ pad_accepted:
 
     if (!SysFlag(SYS_DEMO_MODE))
     {
-        // Padd_data[0][3] is the left operand of the OR; the order matters for the compiled code
-        Pad_new = ~((UINT)G.Padd_data[0][3] | ((UINT)G.Padd_data[1][2] * 0x1000000 + (UINT)G.Padd_data[1][3] * 0x10000 + (UINT)G.Padd_data[0][2] * 0x100));
+        Pad_new = KeyPressed();
         goto padd_store;
     }
     else
     {
-        G.Padd = ~((UINT)G.Padd_data[0][3] | ((UINT)G.Padd_data[1][2] * 0x1000000 + (UINT)G.Padd_data[1][3] * 0x10000 + (UINT)G.Padd_data[0][2] * 0x100));
+        G.Padd = KeyPressed();
         if ((((G.Padd_trg ^ G.Padd) & G.Padd & (PAD_START | PAD_R3)) != 0) || ((UINT)G.Pdemo_cnt >= (UINT)Demo.Pdemo_cnt))
         {
             if (Ex_demo_skip == 0)
@@ -429,7 +425,7 @@ VOID Pad_vib_fade_set(LONG Time, LONG Pow_st, LONG Pow_ed, LONG Attr)
     if (((UINT)Pad_vib_count(pReq) < 32) && (Time != 0))
     {
         Vib_cur1 = Pad_vib_get_free(pReq);
-        Step = (SHORT)((Pow_ed - Pow_st) * 0x80 / Time);
+        Step = (SHORT)((Pow_ed - Pow_st) * 128 / Time);
         Vib_cur1->Flg = 1;
         Vib_cur1->Time = (SHORT)Time;
         Vib_cur1->Delay = Attr;

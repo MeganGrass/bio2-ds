@@ -19,6 +19,7 @@
 #include <LIBGTE.H>
 #include <MEMORY.H>
 #include <STRINGS.H>
+#include <SYS/FILE.H>
 #include "MEM_CARD.H"
 #include "CD.H"
 #include "MAIN.H"
@@ -312,7 +313,7 @@ VOID Mem_card(VOID)
 {
     ULONG Level; // task slot signalled on exit (TASK_MAIN or TASK_AUX)
 
-    if (Task_status(TASK_MAIN) == 1)
+    if (Task_status(TASK_MAIN) == TCB_SLEEP)
     {
         Task_suspend(TASK_MAIN);
         Card_access();
@@ -320,7 +321,7 @@ VOID Mem_card(VOID)
     }
     else
     {
-        if (Task_status(TASK_AUX) != 1)
+        if (Task_status(TASK_AUX) != TCB_SLEEP)
         {
             return;
         }
@@ -372,7 +373,7 @@ static INT Mess_center_x(INT Msg, INT Mode)
             }
             else
             {
-                Width += 0xE;
+                Width += 14;
             }
 #endif
         }
@@ -412,7 +413,7 @@ static INT Mess_width(INT Msg)
         else
         {
 #if defined(LOCALE_JA_JP)
-            Width += 0xE;
+            Width += 14;
 #elif defined(LOCALE_TEX_PAL)
             Width += 8;
 #else
@@ -422,7 +423,7 @@ static INT Mess_width(INT Msg)
             }
             else
             {
-                Width += 0xE;
+                Width += 14;
             }
 #endif
         }
@@ -957,7 +958,7 @@ pad_done:
             {
                 LONG item_idx; // inventory slot of the ink ribbon
 
-                Memcpy(item_bak, G.SaveData.Item_work, 0x2C);
+                Memcpy(item_bak, G.SaveData.Item_work, 44);
                 equip_bak = G.SaveData.Equip_no;
                 item_idx = Search_item_id(ITEM_30);
                 cursor = sel_cursor;
@@ -970,13 +971,13 @@ pad_done:
             }
             G.SaveData.Save_cnt++;
             Save_push();
-            Memcpy(&pMc->Save_info[cursor + pMc->Scrl_ofs], &G.SaveData.Game_play_time, 0x80);
+            Memcpy(&pMc->Save_info[cursor + pMc->Scrl_ofs], &G.SaveData.Game_play_time, 128);
             Card_mess_make(Card_mess, (ULONG)&G.SaveData, cursor + pMc->Scrl_ofs);
             err_code = Card_write(&G.SaveData, pMc->Port, ((CHAR*)File_info.title) + (cursor + pMc->Scrl_ofs) * 0x16, Card_mess, CARD_FILE_SIZE);
             if (err_code != 0)
             {
                 G.SaveData.Save_cnt--;
-                Memcpy(G.SaveData.Item_work, item_bak, 0x2C);
+                Memcpy(G.SaveData.Item_work, item_bak, 44);
                 G.SaveData.Equip_no = equip_bak;
                 err_code = EMESS_5;
                 Rno = ERR_MESS;
@@ -1035,7 +1036,7 @@ pad_done:
                     G.Ex_battle.Chara_no = G.SaveData.Pl_id;
                     G.Ex_battle.Open_level = (UCHAR)G.SaveData.Ex_open_level;
                     G.Ex_battle.Level = (UCHAR)G.SaveData.Sce_timer;
-                    Memcpy(G.Ex_battle.Rec, G.SaveData.Ex_rec, 0x3C);
+                    Memcpy(G.Ex_battle.Rec, G.SaveData.Ex_rec, 60);
                 }
                 if (!SysFlag(SYS_EX_BATTLE))
                 {
@@ -1337,7 +1338,7 @@ VOID Cardaccess_init(CHAR Mode)
     FadeAdjust(2, 0, 0, 0, 0, NULL);
     FadeSet(3, FADE_BLEND_ADD, 0, FADE_MASK_RGB, 1);
     FadeAdjust(3, 0, 0, 0, 0, NULL);
-    Memclr(pMw, 0x47B);
+    Memclr(pMw, 1147);
     Main.Vloop = 2;
     Cd_read(TYPE00_PIX, SCRL_BUF, CD_READ_VSYNC, (UCHAR*)"MEMORY CARD BG");
     BgSetMode(BG_MODE_ROOM, 0, 0, 0);
@@ -1350,73 +1351,73 @@ VOID Cardaccess_init(CHAR Mode)
     // Scrl_mask[strip][buffer]: copy the strips above and below the file list from the other display buffer;
     // Card_mess_disp links them only while Scrl_cnt is non-zero
 #if defined(LOCALE_JA_JP)
-    Rect.x = 0x1B;
-    Rect.w = 0x10A;
+    Rect.x = 27;
+    Rect.w = 266;
 #elif defined(LOCALE_IT_IT)
-    Rect.x = 0x28;
-    Rect.w = 0xF0;
+    Rect.x = 40;
+    Rect.w = 240;
 #elif defined(LOCALE_DE_DE)
-    Rect.x = 0x34;
-    Rect.w = 0xD8;
+    Rect.x = 52;
+    Rect.w = 216;
 #elif defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
-    Rect.x = 0x18;
-    Rect.w = 0x110;
+    Rect.x = 24;
+    Rect.w = 272;
 #else
     Width = Mess_width(34);
-    Rect.x = (SHORT)((0x68 - (SHORT)Width) / 2);
+    Rect.x = (SHORT)((104 - (SHORT)Width) / 2);
     Width = Mess_width(34);
-    Rect.w = SCREEN_X - (0x68 - (SHORT)Width) / 2 * 2;
+    Rect.w = SCREEN_X - (104 - (SHORT)Width) / 2 * 2;
 #endif
-    Rect.y = 0x114;
-    Rect.h = 0xE;
-    SetDrawMove(&pMw->Scrl_mask[0][0], &Rect, Rect.x, 0x24);
-    Rect.y = 0x18C;
-    Rect.h = 0x14;
-    SetDrawMove(&pMw->Scrl_mask[1][0], &Rect, Rect.x, 0x9C);
-    Rect.y = 0x24;
-    Rect.h = 0xE;
-    SetDrawMove(&pMw->Scrl_mask[0][1], &Rect, Rect.x, 0x114);
-    Rect.y = 0x9C;
-    Rect.h = 0x14;
-    SetDrawMove(&pMw->Scrl_mask[1][1], &Rect, Rect.x, 0x18C);
+    Rect.y = 276;
+    Rect.h = 14;
+    SetDrawMove(&pMw->Scrl_mask[0][0], &Rect, Rect.x, 36);
+    Rect.y = 396;
+    Rect.h = 20;
+    SetDrawMove(&pMw->Scrl_mask[1][0], &Rect, Rect.x, 156);
+    Rect.y = 36;
+    Rect.h = 14;
+    SetDrawMove(&pMw->Scrl_mask[0][1], &Rect, Rect.x, 276);
+    Rect.y = 156;
+    Rect.h = 20;
+    SetDrawMove(&pMw->Scrl_mask[1][1], &Rect, Rect.x, 396);
 
     pMw->Bg_kido = 0;
 #if defined(LOCALE_JA_JP)
-    pMw->Bg_rect.x = 0x17;
-    pMw->Bg_rect.y = 0x32;
-    pMw->Bg_rect.w = 0x114;
+    pMw->Bg_rect.x = 23;
+    pMw->Bg_rect.y = 50;
+    pMw->Bg_rect.w = 276;
 #elif defined(LOCALE_IT_IT)
-    pMw->Bg_rect.x = 0x24;
-    pMw->Bg_rect.y = 0x32;
-    pMw->Bg_rect.w = 0x102;
+    pMw->Bg_rect.x = 36;
+    pMw->Bg_rect.y = 50;
+    pMw->Bg_rect.w = 258;
 #elif defined(LOCALE_DE_DE)
-    pMw->Bg_rect.x = 0x30;
-    pMw->Bg_rect.y = 0x32;
-    pMw->Bg_rect.w = 0xEA;
+    pMw->Bg_rect.x = 48;
+    pMw->Bg_rect.y = 50;
+    pMw->Bg_rect.w = 234;
 #elif defined(LOCALE_FR_FR) || defined(LOCALE_ES_ES)
-    pMw->Bg_rect.x = 0x14;
-    pMw->Bg_rect.y = 0x32;
-    pMw->Bg_rect.w = 0x122;
+    pMw->Bg_rect.x = 20;
+    pMw->Bg_rect.y = 50;
+    pMw->Bg_rect.w = 290;
 #else
     Width = Mess_width(34);
-    pMw->Bg_rect.x = (SHORT)((0x68 - (SHORT)Width) / 2) - 4;
-    pMw->Bg_rect.y = 0x32;
+    pMw->Bg_rect.x = (SHORT)((104 - (SHORT)Width) / 2) - 4;
+    pMw->Bg_rect.y = 50;
     Width = Mess_width(34);
-    pMw->Bg_rect.w = (SHORT)Width + 0xE2;
+    pMw->Bg_rect.w = (SHORT)Width + 226;
 #endif
-    pMw->Bg_rect.h = 0x6A;
+    pMw->Bg_rect.h = 106;
 
     pMw->Win_kido = 0;
     Centre = Mess_center_x(MC_IDENT_MESS, 1);
     Pos = (SHORT)Centre + MC_IDENT_WIN_X;
     pMw->Win_rect[1].x = Pos;
     pMw->Win_rect[0].x = Pos;
-    pMw->Win_rect[0].y = 0x3C;
-    pMw->Win_rect[1].y = 0x88;
-    pMw->Win_rect[1].w = 0xE6;
-    pMw->Win_rect[0].w = 0xE6;
-    pMw->Win_rect[1].h = 0x2A;
-    pMw->Win_rect[0].h = 0x2A;
+    pMw->Win_rect[0].y = 60;
+    pMw->Win_rect[1].y = 136;
+    pMw->Win_rect[1].w = 230;
+    pMw->Win_rect[0].w = 230;
+    pMw->Win_rect[1].h = 42;
+    pMw->Win_rect[0].h = 42;
 
     pMw->Mark_step = 1;
     pMw->Win_show_flg = 1;
@@ -1676,7 +1677,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 Memcpy(&Mess_work[Disp_ofs + 4], MemCardMessage(43 + pSave_info->Save_area),
                        (SHORT)Mess_width(43 + pSave_info->Save_area) / 8 + 2);
 #else
-                Memcpy(&Mess_work[Disp_ofs + 4], MemCardMessage(43 + pSave_info->Save_area), 0x18);
+                Memcpy(&Mess_work[Disp_ofs + 4], MemCardMessage(43 + pSave_info->Save_area), 24);
 #endif
                 if ((Rno == SAVE_DEMO) && (i == Cursor))
                 {
@@ -1736,7 +1737,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
                 Mess_work[(SHORT)Mess_width(CMOJI_17) / 8] = 0xFE;
                 Mess_work[(SHORT)Mess_width(CMOJI_17) / 8 + 1] = 0;
 #else
-                Memcpy(Mess_work, MemCardMessage(CMOJI_17), 0xF);
+                Memcpy(Mess_work, MemCardMessage(CMOJI_17), 15);
 #endif
             }
             Mess_print(MC_LIST_NAME_X, (p->Scrl_cnt + 56) + i * 20, Mess_work, MOJI_COL(Col) | (MC_PROP_ATTR | MOJI_PRI_TEXT));
@@ -1868,7 +1869,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         p->Bg_kido += 3;
         if (p->Bg_kido > 0x1E)
         {
-            p->Bg_kido = 0x1E;
+            p->Bg_kido = 30;
         }
     }
     else
@@ -1880,7 +1881,7 @@ VOID Card_mess_disp(INT Rno, INT Mode, UINT Cursor, INT Err_code)
         p->Win_kido += 3;
         if (p->Win_kido > 0x1E)
         {
-            p->Win_kido = 0x1E;
+            p->Win_kido = 30;
         }
     }
     else
@@ -1949,11 +1950,11 @@ INT Check_card(UCHAR* F_num)
         {
             if (F_num[i] != 0xF)
             {
-                if (Card_read(&p->Card.Save.Game_play_time, p->File_info.title[F_num[i]], 0x80, 0x200) != 0)
+                if (Card_read(&p->Card.Save.Game_play_time, p->File_info.title[F_num[i]], 0x80, 512) != 0)
                 {
                     goto Failed;
                 }
-                Memcpy(&p->Save_info[i], &p->Card.Save.Game_play_time, 0x80);
+                Memcpy(&p->Save_info[i], &p->Card.Save.Game_play_time, 128);
             }
         }
         return 0;
@@ -2162,7 +2163,7 @@ VOID Save_push(VOID)
     {
         G.Status_flg |= STAT_SAVEGAME_EX;
         pG->SaveData.Dummy16 = pG->SaveData.Sce_timer;
-        Memcpy(pG->SaveData.Ex_rec, pG->Ex_battle.Rec, 0x3C);
+        Memcpy(pG->SaveData.Ex_rec, pG->Ex_battle.Rec, 60);
     }
     if ((*pSys_flg & SYS_EASY_MODE) != 0)
     {
@@ -2258,12 +2259,12 @@ ULONG Card_write(VOID* Head, CHAR Port, CHAR* Name, CHAR* Title, UINT Cap)
     strcpy(Fname + 5, Name);
     strcpy(((_CARD*)Head)->title, Title);
 
-    Fd = open(Fname, ((UINT)((_CARD*)Head)->blockEntry << 16) | 0x200);
+    Fd = open(Fname, ((UINT)((_CARD*)Head)->blockEntry << 16) | O_CREAT);
     close(Fd);
 
     for (Attempt = 0; Attempt < 3; Attempt++)
     {
-        for (Try = 3; (Fd = open(Fname, 2)) == -1; )
+        for (Try = 3; (Fd = open(Fname, O_WRONLY)) == -1; )
         {
             if (--Try == 0)
             {
@@ -2279,12 +2280,12 @@ ULONG Card_write(VOID* Head, CHAR Port, CHAR* Name, CHAR* Title, UINT Cap)
         }
         close(Fd);
 
-        Fd = open(Fname, 1);
+        Fd = open(Fname, O_RDONLY);
         if (Fd == -1)
         {
             return 2;
         }
-        Got = read(Fd, Verify, 0x200);
+        Got = read(Fd, Verify, 512);
         close(Fd);
 
         if (Got == 0x200)
@@ -2308,8 +2309,8 @@ ULONG Card_read(VOID* Head, CHAR* Name, size_t Cap, off_t Offset)
 
     for (Attempt = 0; Attempt < 3; Attempt++)
     {
-        Fd = open(Fname, 1);
-        if (Fd != -1 && lseek(Fd, Offset, 0) != -1 && read(Fd, Head, Cap) == Cap)
+        Fd = open(Fname, O_RDONLY);
+        if (Fd != -1 && lseek(Fd, Offset, SEEK_SET) != -1 && read(Fd, Head, Cap) == Cap)
         {
             close(Fd);
             return 0;

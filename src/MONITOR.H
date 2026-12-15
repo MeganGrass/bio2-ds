@@ -20,9 +20,16 @@
 #define TASK_SUB            1   // screens and transitions over the main task (status, door, config, ...)
 #define TASK_AUX            2   // stage overlay set-up, file text loading, the Extreme Battle result
 
+#define TCB_FREE            0       // TASK Tcb_status: slot unused
+#define TCB_SLEEP           1       // waiting for Tcb_sleep_ctr to run out
+#define TCB_START           2       // open a thread at pTcb_pc on the next pass
+#define TCB_RESUME          4       // switch back to the thread on the next pass (never set)
+#define TCB_RUN             0x7F    // thread has been switched to
+#define TCB_SUSPEND         0x40    // bit: Task_suspend; the scheduler skips the slot
+
 typedef struct TASK
 {
-    USHORT Tcb_status;      // 0 free, 1 sleep, 2 start, 4 resume, 0x7F run; bit 0x40 = suspended
+    USHORT Tcb_status;      // TCB_*
     SHORT Tcb_sleep_ctr;    // sleep countdown in scheduler passes
     LONG (*pTcb_pc)(VOID);  // task entry point
     ULONG Tcb_th;           // kernel thread handle
@@ -144,7 +151,7 @@ VOID Task_suspend(ULONG Level);
 VOID Task_signal(ULONG Level);
 
 /*
-    returns the Tcb_status of a task slot
+    returns the Tcb_status (TCB_*) of a task slot
 
     Level    task slot, TASK_*
  */

@@ -398,8 +398,8 @@ static VOID Em23_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pNeck->N_rot_z = 0;
     pNeck->Add_dir_y = 20;
     pNeck->Add_dir_z = 20;
-    pNeck->L_rot_y = 0x230;
-    pNeck->L_rot_z = 0x138;
+    pNeck->L_rot_y = 560;
+    pNeck->L_rot_z = 312;
 
     for (i = 0; i < 22; i++)
     {
@@ -444,28 +444,28 @@ static VOID Em23_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Atd[1].At_h = 0x7D0;
     pEm->Atd[1].At_d = pEm->Atd[1].D = 0x5AA;
 
-    pEm->Atd[3].Ofs_x = -0x898;
+    pEm->Atd[3].Ofs_x = -2200;
     pEm->Atd[3].Ofs_y = 0;
     pEm->Atd[3].Ofs_z = 0;
     pEm->Atd[3].At_w = pEm->Atd[3].W = 0xAF0;
     pEm->Atd[3].At_h = 0x7D0;
     pEm->Atd[3].At_d = pEm->Atd[3].D = 0xAF0;
 
-    pEm->Atd[2].Ofs_x = 0x76C;
+    pEm->Atd[2].Ofs_x = 1900;
     pEm->Atd[2].Ofs_y = 0;
     pEm->Atd[2].Ofs_z = 0;
     pEm->Atd[2].At_w = pEm->Atd[2].W = 0x3B6;
     pEm->Atd[2].At_h = 0x7D0;
     pEm->Atd[2].At_d = pEm->Atd[2].D = 0x3B6;
 
-    pEm->Atd[0].Ofs_x = 0xBB8;
+    pEm->Atd[0].Ofs_x = 3000;
     pEm->Atd[0].Ofs_y = 0;
     pEm->Atd[0].Ofs_z = 0;
     pEm->Atd[0].At_w = pEm->Atd[0].W = 0x258;
     pEm->Atd[0].At_h = 0x7D0;
     pEm->Atd[0].At_d = pEm->Atd[0].D = 0x258;
 
-    pEm->Eff_at_r = 0x44C;
+    pEm->Eff_at_r = 1100;
 
     pEm->Be_flg |= EM_BE_HIT_PART_MASK;
 
@@ -508,7 +508,7 @@ static VOID Em23_ent(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (Mot_play_sp(pEm, 6, 0, JOINT_FWD))
         {
             Cut_change(1);
-            pEm->Pos_z = -0x52DC;
+            pEm->Pos_z = -21212;
             pEm->Routine_2++;
         }
         break;
@@ -538,7 +538,7 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
         if (pEm->Pos_x < -0x45D5)
         {
             EF(pEm)->Turn_cnt = 1;
-            EF(pEm)->Def_x = -0x45D5 - pEm->Pos_x;
+            EF(pEm)->Def_x = -17877 - pEm->Pos_x;
             EF(pEm)->Def_z = 0;
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM23_R1_TURN, RNO_INIT);
             return;
@@ -551,7 +551,7 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
         {
             EF(pEm)->Turn_cnt = 2;
             EF(pEm)->Def_x = 0;
-            EF(pEm)->Def_z = pEm->Pos_z + 0x1C9B;
+            EF(pEm)->Def_z = pEm->Pos_z + 7323;
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM23_R1_TURN, RNO_INIT);
             return;
         }
@@ -565,7 +565,7 @@ static VOID Em23_walk_br(ENEMY_WORK* pEm)
         {
             pEm->Neck_flg |= NECK_FLG_CUSTOM_TARGET;
             pEm->Neck_point_x = pEm->Pos_x;
-            pEm->Neck_point_y = pEm->Pos_y - 0x320;
+            pEm->Neck_point_y = pEm->Pos_y - 800;
             pEm->Neck_point_z = pOm->Pos_z;
         }
 
@@ -766,7 +766,7 @@ static VOID Em23_Chit(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         *(USHORT*)&G.Player.Routine_2 = RNO_INIT;
         G.Player.Life = -1;
 
-        pEm->Pos_x = -0x5A26;
+        pEm->Pos_x = -23078;
         EF(pEm)->Attribute &= ~EM23_ATTR_NECK_TRACK;
         EF(pEm)->Neck_ctr = 0;
         EF(pEm)->Mouse_ctr = 0;
@@ -889,8 +889,8 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 
     case 2:
         pEm->Timer0++;
-        EF(pEm)->Neck_ctr += Em23_get_spd(4, pEm->Timer0, 0x14);
-        EF(pEm)->Mouse_ctr += Em23_get_spd(4, pEm->Timer0, -0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd(4, pEm->Timer0, 20);
+        EF(pEm)->Mouse_ctr += Em23_get_spd(4, pEm->Timer0, -100);
         if (pEm->Timer0 == 4)
         {
             pEm->Timer0 = 0;
@@ -900,8 +900,8 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 
     case 3:
         pEm->Timer0++;
-        EF(pEm)->Neck_ctr += Em23_get_spd_r(4, pEm->Timer0, 0x14);
-        EF(pEm)->Mouse_ctr += Em23_get_spd_r(4, pEm->Timer0, -0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd_r(4, pEm->Timer0, 20);
+        EF(pEm)->Mouse_ctr += Em23_get_spd_r(4, pEm->Timer0, -100);
         if (pEm->Timer0 == 4)
         {
             pEm->Timer0 = 0;
@@ -911,8 +911,8 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 
     case 4:
         pEm->Timer0++;
-        EF(pEm)->Neck_ctr += Em23_get_spd(3, pEm->Timer0, -0x14);
-        EF(pEm)->Mouse_ctr += Em23_get_spd(3, pEm->Timer0, 0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd(3, pEm->Timer0, -20);
+        EF(pEm)->Mouse_ctr += Em23_get_spd(3, pEm->Timer0, 100);
         if (pEm->Timer0 == 3)
         {
             pEm->Timer0 = 0;
@@ -924,8 +924,8 @@ static VOID Em23_mouse_move(ENEMY_WORK* pEm)
 
     case 5:
         pEm->Timer0++;
-        EF(pEm)->Neck_ctr += Em23_get_spd_r(3, pEm->Timer0, -0x14);
-        EF(pEm)->Mouse_ctr += Em23_get_spd_r(3, pEm->Timer0, 0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd_r(3, pEm->Timer0, -20);
+        EF(pEm)->Mouse_ctr += Em23_get_spd_r(3, pEm->Timer0, 100);
         if (pEm->Timer0 == 3)
         {
             pEm->Timer0 = 0;
@@ -1039,12 +1039,12 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
 
     // Timer1 runs 0..R-1 from here: get_spd ends short of Dir and get_spd_r's step 0 adds all of Dir
     case 2:
-        EF(pEm)->Neck_ctr += Em23_get_spd(0xD, pEm->Timer1, 0xF0);
-        EF(pEm)->Mouse_ctr += Em23_get_spd(0xD, pEm->Timer1, -0x140);
+        EF(pEm)->Neck_ctr += Em23_get_spd(13, pEm->Timer1, 240);
+        EF(pEm)->Mouse_ctr += Em23_get_spd(13, pEm->Timer1, -320);
         pEm->Timer1++;
         if (pOm->Pos_z - pEm->Pos_z < 0x1FA4)
         {
-            pOm->Pos_z = pEm->Pos_z + 0x1FA4;
+            pOm->Pos_z = pEm->Pos_z + 8100;
         }
 
         if (pEm->Timer1 == 0xD)
@@ -1065,12 +1065,12 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
         break;
 
     case 3:
-        EF(pEm)->Neck_ctr += Em23_get_spd(6, pEm->Timer1, -0x8C);
-        EF(pEm)->Mouse_ctr += Em23_get_spd(6, pEm->Timer1, -0x3C);
+        EF(pEm)->Neck_ctr += Em23_get_spd(6, pEm->Timer1, -140);
+        EF(pEm)->Mouse_ctr += Em23_get_spd(6, pEm->Timer1, -60);
         pEm->Timer1++;
         if (pOm->Pos_x != 0x6D6)
         {
-            Approach_one(&pOm->Pos_x, 0x6D6, 0x46);
+            Approach_one(&pOm->Pos_x, 1750, 70);
         }
         if (pEm->Timer1 == 6)
         {
@@ -1080,16 +1080,16 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
         break;
 
     case 4:
-        EF(pEm)->Neck_ctr += Em23_get_spd_r(6, pEm->Timer1, -0x8C);
-        EF(pEm)->Mouse_ctr += Em23_get_spd_r(6, pEm->Timer1, -0x3C);
+        EF(pEm)->Neck_ctr += Em23_get_spd_r(6, pEm->Timer1, -140);
+        EF(pEm)->Mouse_ctr += Em23_get_spd_r(6, pEm->Timer1, -60);
         pEm->Timer1++;
         if (pOm->Pos_x != 0x6D6)
         {
-            Approach_one(&pOm->Pos_x, 0x6D6, 0x91);
+            Approach_one(&pOm->Pos_x, 1750, 145);
         }
         if (pOm->Pos_y != -0xD2)
         {
-            Approach_one(&pOm->Pos_y, -0xD2, 0x19);
+            Approach_one(&pOm->Pos_y, -210, 25);
         }
         if (pEm->Timer1 == 6)
         {
@@ -1099,16 +1099,16 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
         break;
 
     case 5:
-        EF(pEm)->Neck_ctr += Em23_get_spd(7, pEm->Timer1, 0x4B);
-        EF(pEm)->Mouse_ctr += Em23_get_spd(7, pEm->Timer1, 0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd(7, pEm->Timer1, 75);
+        EF(pEm)->Mouse_ctr += Em23_get_spd(7, pEm->Timer1, 100);
         pEm->Timer1++;
         if (pOm->Pos_x != 0x6D6)
         {
-            Approach_one(&pOm->Pos_x, 0x6D6, 0x64);
+            Approach_one(&pOm->Pos_x, 1750, 100);
         }
         if (pOm->Pos_y != -0xD2)
         {
-            Approach_one(&pOm->Pos_y, -0xD2, 0x37);
+            Approach_one(&pOm->Pos_y, -210, 55);
         }
         if (pEm->Timer1 == 7)
         {
@@ -1118,8 +1118,8 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
         break;
 
     case 6:
-        EF(pEm)->Neck_ctr += Em23_get_spd_r(7, pEm->Timer1, 0x4B);
-        EF(pEm)->Mouse_ctr += Em23_get_spd_r(7, pEm->Timer1, 0x64);
+        EF(pEm)->Neck_ctr += Em23_get_spd_r(7, pEm->Timer1, 75);
+        EF(pEm)->Mouse_ctr += Em23_get_spd_r(7, pEm->Timer1, 100);
         pEm->Timer1++;
         if (pEm->Timer1 == 7)
         {
@@ -1131,11 +1131,11 @@ static ULONG Gas_get(ENEMY_WORK* pEm)
     case 7:
         if (pOm->Pos_x != 0x6D6)
         {
-            Approach_one(&pOm->Pos_x, 0x6D6, 0x64);
+            Approach_one(&pOm->Pos_x, 1750, 100);
         }
         if (pOm->Pos_y != -0xD2)
         {
-            Approach_one(&pOm->Pos_y, -0xD2, 0x1E);
+            Approach_one(&pOm->Pos_y, -210, 30);
         }
         break;
     }
@@ -1299,8 +1299,8 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     register PARTS_W* pParts = pEm->pSin_parts_ptr;
     register OBJ_MODEL_WORK* pOm = &G.Ob_model[1];    // the object blown free
     SVECTOR Svec = { 0, 0, 0, 0 };                    // zero rotation offset
-    static INT Dir;                                   // heading the enemy turns toward; 0xCA0 approaches x, else z
-    static SHORT Spd_add;                             // added to Spd_x each frame; starts at 0x28, drops by 2 to 0
+    static INT Dir;                                   // heading the enemy turns toward; 3232 approaches x, else z
+    static SHORT Spd_add;                             // added to Spd_x each frame; starts at 40, drops by 2 to 0
 
     switch (pEm->Routine_2)
     {
@@ -1328,7 +1328,7 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF(pEm)->Mouse_ctr = 0;
         EF(pEm)->Mouse_rtn = 0;
         pEm->Be_flg |= (EM_BE_DYING | SC_AT | EM_BE_JOINT_EXTRA);
-        pEm->Size = 0xE5E;
+        pEm->Size = 3678;
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
 
         pOm->pSuper = (ULONG*)&GsIDMATRIX;
@@ -1349,12 +1349,12 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Timer3 = 9;
         EF(pEm)->Head_rtn = 1;
-        Dir = pEm->Cdir_y + 0xA0;
+        Dir = pEm->Cdir_y + 160;
         if (pEm->Cdir_y == ANGLE_270)
         {
             if (pEm->Pos_z > -0xBB8)
             {
-                pEm->Pos_z = -0xBB8;
+                pEm->Pos_z = -3000;
             }
             if (pEm->Move_no == EM23_MOT_TURN_START)
             {
@@ -1372,8 +1372,8 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Pos_z -= 1000;
         }
         pEm->Routine_2++;
-        Spd_add = 0x28;
-        pEm->Spd_x = -0x1F4;
+        Spd_add = 40;
+        pEm->Spd_x = -500;
 
     case EM23_BURST_FALL:
         if (Mot_play_sp(pEm, 9, 0, JOINT_FWD))
@@ -1413,24 +1413,24 @@ static VOID Em23_explosion(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         {
             if (pEm->Pos_x != -0x64C8)
             {
-                Approach_one(&pEm->Pos_x, -0x64C8, 0xC8);
+                Approach_one(&pEm->Pos_x, -25800, 200);
             }
         }
         else
         {
             if (pEm->Pos_z != 0x258)
             {
-                Approach_one(&pEm->Pos_z, 0x258, 0xC8);
+                Approach_one(&pEm->Pos_z, 600, 200);
             }
         }
-        Goto01(pEm, Dir, 0x4B);
+        Goto01(pEm, Dir, 75);
         if (pEm->Size > 0xD96)
         {
-            pEm->Size -= 0x14;
+            pEm->Size -= 20;
         }
         else
         {
-            pEm->Size = 0xD96;
+            pEm->Size = 3478;
         }
         break;
 
@@ -1477,8 +1477,8 @@ static VOID Em23_dm_escape(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (S8(EF(pEm)->Turn_flg))
         {
-            pEm->Pos_x = -0x4E9D;
-            pEm->Pos_z = -0x388;
+            pEm->Pos_x = -20125;
+            pEm->Pos_z = -904;
 
             pEm->Cdir_y = ANGLE_270;
         }
@@ -1537,9 +1537,9 @@ static VOID Em23_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         EF(pEm)->Attribute |= EM23_ATTR_CINE;
         pEm->Routine_3 = RNO_INIT;
         pEm->Neck_flg |= NECK_FLG_CUSTOM_TARGET;
-        pEm->Neck_point_x = -0x2420;
-        pEm->Neck_point_y = -0x708;
-        pEm->Neck_point_z = 0x3CA;
+        pEm->Neck_point_x = -9248;
+        pEm->Neck_point_y = -1800;
+        pEm->Neck_point_z = 970;
         pEm->Routine_2++;
 
     case EM23_DIED_WAIT_BG:
@@ -1550,8 +1550,8 @@ static VOID Em23_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (S8(EF(pEm)->Turn_flg))
         {
-            pEm->Pos_x = -0x4E9D;
-            pEm->Pos_z = -0x388;
+            pEm->Pos_x = -20125;
+            pEm->Pos_z = -904;
             pEm->Cdir_y = ANGLE_360;
         }
 
@@ -1563,7 +1563,7 @@ static VOID Em23_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     case EM23_DIED_DYING:
         if (!pEm->Routine_3)
         {
-            pEm->Routine_3 = Approach_one(&pEm->Pos_z, 0, 0x14);
+            pEm->Routine_3 = Approach_one(&pEm->Pos_z, 0, 20);
         }
         if (Mot_play_sp(pEm, 8, 0, JOINT_FWD))
         {
@@ -1576,16 +1576,16 @@ static VOID Em23_died(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             G.Player.Be_flg &= ~(KAGE_MASK | DISP_OFF);
 
             *(ULONG*)&pEm->Routine_0 = SetActorState(EM_R0_MOVE, EM23_R1_WAIT, RNO_INIT);
-            pEm->Atd[3].Ofs_x = -0x7D0;
+            pEm->Atd[3].Ofs_x = -2000;
             pEm->Atd[3].Ofs_y = 0;
-            pEm->Atd[3].Ofs_z = 0x1B58;
+            pEm->Atd[3].Ofs_z = 7000;
             pEm->Atd[3].At_w = pEm->Atd[3].W = 0x1BEE;
             pEm->Atd[3].At_h = 0x7D0;
             pEm->Atd[3].At_d = pEm->Atd[3].D = 0x1BEE;
 
-            pEm->Atd[1].Ofs_x = -0x96;
+            pEm->Atd[1].Ofs_x = -150;
             pEm->Atd[1].Ofs_y = 0;
-            pEm->Atd[1].Ofs_z = 0x12C0;
+            pEm->Atd[1].Ofs_z = 4800;
             pEm->Atd[1].At_w = pEm->Atd[1].W = 0x157C;
             pEm->Atd[1].At_h = 0x7D0;
             pEm->Atd[1].At_d = pEm->Atd[1].D = 0x157C;
@@ -1707,7 +1707,7 @@ static VOID Em23_Pl_stumble(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         }
         Dir = Direction_ck(pWani->Pos_x, pWani->Pos_z, pEm->Pos_x, pEm->Pos_z);
 
-        Goto01(pEm, Dir, 0x80);
+        Goto01(pEm, Dir, 128);
         pEm->Routine_2 += JointMove(pEm, Kan, Seq, JOINT_FWD, 0x400);
         break;
 
@@ -1727,7 +1727,7 @@ static VOID Em2a_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         SetMove(pEm, 18, 0, 3);
         pEm->Routine_2 = EM23_PL_BITE_SLIDE;
-        pEm->Spd_x = -0x320;
+        pEm->Spd_x = -800;
         pEm->Spd_y = 0;
         pEm->Spd_z = 0;
 
@@ -1742,7 +1742,7 @@ static VOID Em2a_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Add_speedXZ(pEm, 0);
         JointMove(pEm, pEm->pRoom_kan_t_ptr, pEm->pRoom_seq_t_ptr, JOINT_FWD, 0x400);
 
-        pEm->Spd_x += 0x96;
+        pEm->Spd_x += 150;
         break;
 
     case EM23_PL_BITE_RISE_START:
@@ -1756,7 +1756,7 @@ static VOID Em2a_pl_dm_f(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         pEm->Routine_2 += Tmp;
 
-        pEm->Spd_x += 0xF;
+        pEm->Spd_x += 15;
         if (pEm->Spd_x > 0)
         {
             pEm->Spd_x = 0;
@@ -1781,7 +1781,7 @@ static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         SetMove(pEm, 20, 0, 3);
         pEm->Routine_2 = EM23_PL_BITE_SLIDE;
-        pEm->Spd_x = 0x320;
+        pEm->Spd_x = 800;
         pEm->Spd_y = 0;
         pEm->Spd_z = 0;
 
@@ -1795,11 +1795,11 @@ static VOID Em2a_pl_dm_b(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (pEm->Hokan_flg)
         {
             // both branches subtract the same value
-            pEm->Spd_x -= 0x78;
+            pEm->Spd_x -= 120;
         }
         else
         {
-            pEm->Spd_x -= 0x78;
+            pEm->Spd_x -= 120;
         }
 
         if (pEm->Spd_x < 0)
@@ -1911,11 +1911,11 @@ static VOID Em23_Head_flying(ENEMY_WORK* pEm)
         pParts->Pos_z = pParts->Workm.t[2];
         Svec.vx = Svec.vy = Svec.vz = 0;
         Rot_add_matrix(&pParts->Pos_x, &pParts->Cdir_x, &pParts->Workm, &Svec);
-        Spd_z = -0x2BC;
-        Spd_y = -0x1F4;
-        Sp_add_y = 0x46;
-        Cspd_z = -0xD2;
-        Csp_add_z = 0xA;
+        Spd_z = -700;
+        Spd_y = -500;
+        Sp_add_y = 70;
+        Cspd_z = -210;
+        Csp_add_z = 10;
         EF(pEm)->Head_rtn++;
 
     case 2:
@@ -2092,16 +2092,16 @@ static VOID Dm_eff_3handgun(ENEMY_WORK* pEm)
     EF(pEm)->Rensha_cnt = 4;
 
     pEsp = &Blood_tbl[Tbl_no];
-    Svec.vx = pEsp->X + (Rnd() * 2 - 0x7F);
-    Svec.vy = pEsp->Y + (Rnd() * 2 - 0x7F);
-    Svec.vz = pEsp->Z + (Rnd() * 2 - 0x7F);
+    Svec.vx = pEsp->X + (Rnd() * 2 - 127);
+    Svec.vy = pEsp->Y + (Rnd() * 2 - 127);
+    Svec.vz = pEsp->Z + (Rnd() * 2 - 127);
     Set_esp_w(pEm, 0, ESP_TYPE(6, 0), 0x2800, pEsp->Dir_y, pEsp->Parts, &Svec);
 }
 
 static VOID Bite_blood(ENEMY_WORK* pEm)
 {
     register SHORT Dir;                       // heading from the player to this enemy
-    SVECTOR Svec;                             // effect position 0x320 above the player's origin, jittered
+    SVECTOR Svec;                             // effect position 800 above the player's origin, jittered
     register PLAYER_WORK* pPl = &G.Player;
 
     switch (EF(pEm)->Dm_eff_rtn)
@@ -2142,9 +2142,9 @@ static VOID Explosion_blood(ENEMY_WORK* pEm)
         break;
 
     case 1:
-        Svec.vx = ((SCHAR)Rnd() << 1) + 0x12C;
+        Svec.vx = ((SCHAR)Rnd() << 1) + 300;
         Svec.vy = (SCHAR)Rnd() << 1;
-        Svec.vz = ((SCHAR)Rnd() << 2) + 0xC8;
+        Svec.vz = ((SCHAR)Rnd() << 2) + 200;
         EspCall(0x26, 3, 0, 0x2000, 0, &pParts[6].Workm, &Svec);
 
     case 2:
@@ -2154,18 +2154,18 @@ static VOID Explosion_blood(ENEMY_WORK* pEm)
     case 6:
     case 7:
     case 8:
-        Svec.vx = ((SCHAR)Rnd() << 2) + 0x12C;
+        Svec.vx = ((SCHAR)Rnd() << 2) + 300;
         Svec.vy = (SCHAR)Rnd() << 1;
-        Svec.vz = ((SCHAR)Rnd() << 1) + 0xC8;
+        Svec.vz = ((SCHAR)Rnd() << 1) + 200;
         EspCall(0x00, 6, 0, 0x4000, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
-        Svec.vx = ((SCHAR)Rnd() << 2) + 0x12C;
+        Svec.vx = ((SCHAR)Rnd() << 2) + 300;
         Svec.vy = (SCHAR)Rnd() << 1;
-        Svec.vz = ((SCHAR)Rnd() << 1) + 0xC8;
+        Svec.vz = ((SCHAR)Rnd() << 1) + 200;
         EspCall(0x00, 3, 0, 0x4000, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
 
-        Svec.vx = ((SCHAR)Rnd() << 1) + 0x12C;
+        Svec.vx = ((SCHAR)Rnd() << 1) + 300;
         Svec.vy = (SCHAR)Rnd() << 1;
-        Svec.vz = ((SCHAR)Rnd() << 2) + 0xC8;
+        Svec.vz = ((SCHAR)Rnd() << 2) + 200;
         EspCall(0x08, 2, 0, 0x4000, (SCHAR)Rnd() << 4, &pParts[6].Workm, &Svec);
         EspCall(0x08, 2, 0, 0x4000, (SCHAR)Rnd() << 4, &pParts[6].Workm, &Svec);
 
@@ -2184,23 +2184,23 @@ static VOID Dm_eff_Frame(ENEMY_WORK* pEm, ULONG Id, ULONG Type)
     SVECTOR Svec;    // effect offset in part 7's space
 
     Svec.vx = (SCHAR)Rnd() << 1;
-    Svec.vy = -0x190;
+    Svec.vy = -400;
     Svec.vz = 0;
     EspCallT(Id, Type, 0x2000, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
 
-    Svec.vx = ((SCHAR)Rnd() << 1) + 0x12C;
-    Svec.vy = -0x12C;
-    Svec.vz = 0x384;
+    Svec.vx = ((SCHAR)Rnd() << 1) + 300;
+    Svec.vy = -300;
+    Svec.vz = 900;
     EspCallT(Id, Type, 0x2000, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
 
-    Svec.vx = ((SCHAR)Rnd() << 1) - 0x258;
-    Svec.vy = -0xC8;
-    Svec.vz = -0x3E8;
+    Svec.vx = ((SCHAR)Rnd() << 1) - 600;
+    Svec.vy = -200;
+    Svec.vz = -1000;
     EspCallT(Id, Type, 0x2000, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
 
-    Svec.vx = ((SCHAR)Rnd() << 1) - 0x190;
-    Svec.vy = -0x190;
-    Svec.vz = 0xC8;
+    Svec.vx = ((SCHAR)Rnd() << 1) - 400;
+    Svec.vy = -400;
+    Svec.vz = 200;
     EspCallT(Id, Type, 0x2800, (SCHAR)Rnd() << 4, &pParts[7].Workm, &Svec);
 }
 
@@ -2232,7 +2232,7 @@ static VOID Em_explosion_set(ENEMY_WORK* pEm, PARTS_W* pP_ptr)
     PartsBomb(pP_ptr)->V0_x = pEm->Cdir_y + ANGLE_180;
     PartsBomb(pP_ptr)->Cnt0 = 0x8000;
     PartsBomb(pP_ptr)->V0_z = 0;
-    PartsBomb(pP_ptr)->V0_y = -0xA;
+    PartsBomb(pP_ptr)->V0_y = -10;
     PartsBomb(pP_ptr)->G = 0;
     PartsBomb(pP_ptr)->Gxz = 0;
     pP_ptr->Poly_rgb = 0x202038;

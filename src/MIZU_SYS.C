@@ -27,6 +27,10 @@
 #include "LIB\GTE_OPS.H"
 #include "WATER\MIZU_TBL.H"
 
+#define MIZU_VX(n, k)          *(LONG*)&Svec[n].vx = Dx + A1[k] * 100 // corner n X from Div_prim_coord entry k
+#define MIZU_VZ(n, k)          *(LONG*)&Svec[n].vz = Dz + A1[k] * 100 // corner n Z from Div_prim_coord entry k
+#define MIZU_CELL_ON(row, j)   (*(row) & (0x8000 >> (j)))             // nonzero if cell j of the row holds water
+
 VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
 {
     ULONG i;
@@ -34,8 +38,8 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
     ULONG D0;     // Y rotation, then its quadrant (0-3)
     ULONG Dx;     // grid width in cells
     ULONG Dz;     // grid depth in cells
-    LONG XX;      // per-cell step along X (+-0x708)
-    LONG ZZ;      // per-cell step along Z (+-0x708)
+    LONG XX;      // per-cell step along X (+-1800)
+    LONG ZZ;      // per-cell step along Z (+-1800)
     POLY_GT4* pP; // current water polygon in the active packet buffer
     VECTOR Vec;   // world position of the cell being tested
     USHORT* A0;   // cell-occupancy bitmask row (bit 15 = first cell)
@@ -48,27 +52,27 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
     switch (D0)
     {
     case 0:
-        XX = 0x708;
+        XX = 1800;
         Vec.vx = pOwork->Pos_x + 900;
-        ZZ = 0x708;
+        ZZ = 1800;
         Vec.vz = pOwork->Pos_z + 900;
         break;
     case 1:
-        XX = 0x708;
+        XX = 1800;
         Vec.vx = pOwork->Pos_x + 900;
-        ZZ = -0x708;
+        ZZ = -1800;
         Vec.vz = pOwork->Pos_z - 900;
         break;
     case 2:
-        XX = -0x708;
+        XX = -1800;
         Vec.vx = pOwork->Pos_x - 900;
-        ZZ = -0x708;
+        ZZ = -1800;
         Vec.vz = pOwork->Pos_z - 900;
         break;
     case 3:
-        XX = -0x708;
+        XX = -1800;
         Vec.vx = pOwork->Pos_x - 900;
-        ZZ = 0x708;
+        ZZ = 1800;
         Vec.vz = pOwork->Pos_z + 900;
         break;
     }
@@ -88,7 +92,7 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
         {
             for (j = 0; j < Dx; j++)
             {
-                if (*A0 & (0x8000 >> j))
+                if (MIZU_CELL_ON(A0, j))
                 {
                     if (Hit_ck_point4(&Vec, G.Cccut))
                     {
@@ -114,7 +118,7 @@ VOID Mizu_trans(OBJ_MODEL_WORK* pOwork, ULONG toumei)
         {
             for (j = 0; j < Dx; j++)
             {
-                if (*A0 & (0x8000 >> j))
+                if (MIZU_CELL_ON(A0, j))
                 {
                     if (Hit_ck_point4(&Vec, G.Cccut))
                     {
@@ -213,8 +217,8 @@ VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WOR
     }
 
     // find the packet index of the cell under the target
-    Dz = Vec1.vz / 0x708;
-    Dx = Vec1.vx / 0x708;
+    Dz = Vec1.vz / 1800;
+    Dx = Vec1.vx / 1800;
     D0 = Dx + Dz * Size_x;
     D1 = 0;
     D2 = 0;
@@ -223,7 +227,7 @@ VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WOR
     {
         for (j = 0; j < Size_x; j++, D1++)
         {
-            if (*A0 & (0x8000 >> j))
+            if (MIZU_CELL_ON(A0, j))
             {
                 D2++;
             }
@@ -235,7 +239,7 @@ VOID Mizu_div_main(OBJ_MODEL_WORK* pOwork, ULONG Size_x, ULONG Size_z, ENEMY_WOR
     }
 loop_out:
     D2--;
-    if ((*A0 & (0x8000 >> j)) == 0)
+    if (MIZU_CELL_ON(A0, j) == 0)
     {
         return;
     }
@@ -253,8 +257,8 @@ loop_out:
     }
     Mask = 0x00FFFFFF;
 
-    Dx *= 0x708;
-    Dz *= 0x708;
+    Dx *= 1800;
+    Dz *= 1800;
     D0 = pP0->clut;
     D1 = pP0->tpage;
     pP0->tag &= Mask; // hide the original cell
@@ -278,16 +282,16 @@ loop_out:
     for (i = 0; i < 13;)
     {
         // 32-bit stores: the low half is vx/vz, the high half lands in vy/pad
-        *(LONG*)&Svec[0].vx = Dx + A1[0] * 100;
-        *(LONG*)&Svec[0].vz = Dz + A1[1] * 100;
-        *(LONG*)&Svec[1].vx = Dx + A1[2] * 100;
+        MIZU_VX(0, 0);
+        MIZU_VZ(0, 1);
+        MIZU_VX(1, 2);
         gte_ldv0(&Svec[0]);
-        *(LONG*)&Svec[1].vz = Dz + A1[3] * 100;
+        MIZU_VZ(1, 3);
         Gte_rtps_cop2();
-        *(LONG*)&Svec[2].vx = Dx + A1[4] * 100;
-        *(LONG*)&Svec[2].vz = Dz + A1[5] * 100;
-        *(LONG*)&Svec[3].vx = Dx + A1[6] * 100;
-        *(LONG*)&Svec[3].vz = Dz + A1[7] * 100;
+        MIZU_VX(2, 4);
+        MIZU_VZ(2, 5);
+        MIZU_VX(3, 6);
+        MIZU_VZ(3, 7);
         gte_stsxy((LONG*)&pP0->x0);
         gte_stszotz(&otz[0]);
         gte_ldv3(&Svec[1], &Svec[2], &Svec[3]);

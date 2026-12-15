@@ -390,7 +390,7 @@ static VOID Spl_sce0e(register ENEMY_WORK* pEm)
         }
         break;
     case SPL_SCE_MOVE:
-        if (((*(USHORT*)((UCHAR*)&pEm->Sca_info + 2) & SCA_HIT_STAIRS) != 0) && (Sca_hit_stairs(pEm, 0x1C2, (SCA_DATA*)pStairs) != 0))
+        if (((*(USHORT*)((UCHAR*)&pEm->Sca_info + 2) & SCA_HIT_STAIRS) != 0) && (Sca_hit_stairs(pEm, 450, (SCA_DATA*)pStairs) != 0))
         {
             return;
         }
@@ -482,13 +482,13 @@ static VOID Spl_sce20(register ENEMY_WORK* pEm)
     if ((SCHAR)pEm->Timer2 != 0)
     {
         pEm->Timer2--;
-        pEm->Pos_y += 0x32;
+        pEm->Pos_y += 50;
         if ((SCHAR)pEm->Timer2 != 0) goto after_timer3;
     }
     if (pEm->Timer3 != 0)
     {
         pEm->Timer3--;
-        pEm->Pos_y -= 0x32;
+        pEm->Pos_y -= 50;
     }
 after_timer3:
     pEm->Cdir_y += pEm->Timer0;
@@ -583,7 +583,7 @@ static UCHAR Spl_sce_mv01(register ENEMY_WORK* pEm, register ULONG Kan, register
 {
     USHORT lr;  // Snd_se_walk side: PARTS_FOOT_R or _L from SEQ_STEP_FOOT
 
-    if (Goto00_ck(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, 0x15E) != 0)
+    if (Goto00_ck(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, 350) != 0)
     {
         Goto00(pEm, (INT)pEm->Dest_x, (INT)pEm->Dest_z, pEm->Sce_free0);
         if (MoveFlag(pEm, SEQ_STEP))
@@ -632,7 +632,7 @@ static UCHAR Spl_sce_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register
 {
     ULONG Lr;    // Snd_se_walk side: PARTS_FOOT_R or _L
 
-    if (Goto01_ck(pEm, pEm->Dest_x, 0x80) != 0)
+    if (Goto01_ck(pEm, pEm->Dest_x, 128) != 0)
     {
         Goto01(pEm, pEm->Dest_x, pEm->Dest_z);
         if (MoveFlag(pEm, SEQ_STEP))

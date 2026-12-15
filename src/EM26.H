@@ -58,7 +58,7 @@ typedef struct EM26_FREE
     UCHAR First_catch;          // not used
     UCHAR Atck_flg;             // 1 once a jump attack has hit; blocks a second hit
     UCHAR Jump_flg;             // 1 while falling or jumping
-    SCHAR Chase_rot;            // turn limit of the chase, +0x40 or -0x40
+    SCHAR Chase_rot;            // turn limit of the chase, +64 or -64
 } EM26_FREE;
 
 typedef struct EM26_CATCH_TBL
@@ -126,7 +126,7 @@ static VOID Em26_Mv_walk(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     walk sub-state EM26_WALK_PAUSE: pauses for a random time (Timer0), then goes to
     EM26_WALK_MOVE.
-    On entry sets Chase_rot to 0x40, or -0x40 one time in four, and with a sub
+    On entry sets Chase_rot to 64, or -64 one time in four, and with a sub
     player targets the nearer player. Starts a fall (EM26_R1_FALL) when Get_sc_hit
     returns 0
 

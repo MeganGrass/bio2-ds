@@ -160,7 +160,7 @@ VOID Config_fade_in_wait(VOID);
 
 /*
     state 2: start the fade-out on two successive frames, then go to state 3.
-    With CNF_STAT_ROW_CHANGE the rate is 0xC00 instead of 0x1800 and only the
+    With CNF_STAT_ROW_CHANGE the rate is 3072 instead of 6144 and only the
     area from y 48, 143 lines high, is faded unless the current or next row
     is 1 or 4
  */

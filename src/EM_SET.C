@@ -86,7 +86,7 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
     ULONG* Head;      // loaded TMD header
     ULONG End;        // Mapping_tmd's return, rounded down to 4 and less 0xC
     ULONG Tmdmem;     // bytes loaded
-    LONG Zensin;      // nEm - 0x10; times 4 is its first file table entry
+    LONG Zensin;      // nEm - 16; times 4 is its first file table entry
     LONG Shift;       // words the later blocks move down
     LONG* Chg_id;     // offset table inside the loaded block
     LONG Tmd_size;    // bytes from the TMD to the end of the file
@@ -115,7 +115,7 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
             }
         }
     }
-    Zensin = nEm - 0x10;
+    Zensin = nEm - 16;
 
     Emd_load_file((Zensin << 2) | 2, (ULONG*)Mem_top);
     pEm->Clut = pG->Cclut;
@@ -172,7 +172,7 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top)
 
 ENEMY_WORK* Set_enemy_work(UCHAR Id)
 {
-    LONG i;               // slot scan countdown from 0x20, becomes Work_no
+    LONG i;               // slot scan countdown from 32, becomes Work_no
     LONG Flg;             // 1 when ppEnemy_end was moved up
     ENEMY_WORK* pEm;      // the work returned
     ENEMY_WORK* pMoto;    // existing work of the same Id, the clone source
@@ -208,7 +208,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
         return NULL;
 
     // first inactive slot of the 32 from G.pEnemy[2]
-    i = 0x20;
+    i = 32;
     pEm = NULL;
     ppEm = &pG->pEnemy[2];
     do
@@ -306,7 +306,7 @@ ENEMY_WORK* Set_enemy_work(UCHAR Id)
     pEm->In_screen = 0;
     pEm->Sce_flg = SCE_FLG_CLEAR;
     pEm->Spl_flg = 0;
-    pEm->Parts0_pos_y = 0x1000;
+    pEm->Parts0_pos_y = 4096;
     pEm->Sce_free0 = 0;
     pEm->Sce_free1 = 0;
     pEm->Sce_free2 = 0;

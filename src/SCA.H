@@ -78,6 +78,7 @@
 
 #define SCA_HIT_SOLID           0x01  // Sca_ck_hit result bit: solid box or a passed shape test; with a push-out: a handler returned nonzero
 #define SCA_HIT_CLIMB           0x03  // SCA_CLIMB: SCA_HIT_SOLID plus bit 1 (OMA.C tests bit 1 alone)
+#define SCA_HIT_CLIMB_BIT       0x02  // bit 1 of SCA_HIT_CLIMB, without SCA_HIT_SOLID
 #define SCA_HIT_DROP            0x04  // SCA_DROP
 #define SCA_HIT_SLOPE           0x08  // SCA_SLOPE
 #define SCA_HIT_STAIRS          0x10  // SCA_STAIRS (also sets pStairs)
@@ -142,6 +143,9 @@ typedef struct SCA_HEAD
 typedef ULONG (*SCA_RTN_FN)(ENEMY_WORK* pEm, LONG R, SCA_DATA* pT_xz);
 
 extern LONG Ceiling;
+#define GROUND_IN_SOLID         0x1   // Ground_in_flg: Y > 0 or inside a box
+#define GROUND_IN_CEIL          0x2   // above the bottom of a box holding the position or topping out at it
+
 extern LONG Ground_in_flg;
 extern LONG Ground_in_pos;
 extern LONG Ceiling_in_pos;

@@ -106,7 +106,7 @@ VOID Door_ex_vcut(VOID);
 VOID Door_ex_lit(VOID);
 
 /*
-    stage hand-over: points the pending door AOT at stage 6 room 0 with a fixed
+    stage hand-over: points the pending door AOT at STAGE_7 room 0 with a fixed
     start position and direction
  */
 VOID Door_ex_next_set(VOID);

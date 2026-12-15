@@ -40,6 +40,8 @@
 #include "INPUT\PAD_DEF.H"
 #include "EM\EM_ID.H"
 #include "PL\PL_ID.H"
+#include "ROOM\ROOM.H"
+#include "STAGE\STAGE.H"
 
 #define BowParts PartsBow(pP_ptr)   // arrow state of the slot pP_ptr (its Free area)
 
@@ -180,8 +182,8 @@ VOID pl_w02_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x8A;
-        esp_vec.vy = 0x267;
+        esp_vec.vx = 138;
+        esp_vec.vy = 615;
         esp_vec.vz = 8;
         EspCall(0x03, 2, 1, 0xE00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 0, 0, 0xE00, 0, (MATRIX*)pParts, &esp_vec);
@@ -190,9 +192,9 @@ VOID pl_w02_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x15E;
-        esp_vec.vy = 0x28;
-        esp_vec.vz = -0xF;
+        esp_vec.vx = 350;
+        esp_vec.vy = 40;
+        esp_vec.vz = -15;
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x02, 0, 0, 0x700, (SHORT)((USHORT)G.Player.Cdir_y + 1300), (MATRIX*)pParts, &esp_vec);
@@ -209,8 +211,8 @@ VOID pl_w03_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x8A;
-        esp_vec.vy = 0x267;
+        esp_vec.vx = 138;
+        esp_vec.vy = 615;
         esp_vec.vz = 8;
         EspCall(0x03, 2, 1, 0xE00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 0, 0, 0xE00, 0, (MATRIX*)pParts, &esp_vec);
@@ -219,9 +221,9 @@ VOID pl_w03_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0xA0;
+        esp_vec.vx = 160;
         esp_vec.vy = 200;
-        esp_vec.vz = 0x3C;
+        esp_vec.vz = 60;
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x02, 0, 0, 0x700, (SHORT)((USHORT)G.Player.Cdir_y + 1300), (MATRIX*)pParts, &esp_vec);
@@ -238,9 +240,9 @@ VOID pl_w04_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x78;
+        esp_vec.vx = 120;
         esp_vec.vy = 600;
-        esp_vec.vz = -0x8A;
+        esp_vec.vz = -138;
         EspCall(0x03, 2, 1, 0xD00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 0, 0, 0xD00, 0, (MATRIX*)pParts, &esp_vec);
     }
@@ -248,9 +250,9 @@ VOID pl_w04_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0xA0;
+        esp_vec.vx = 160;
         esp_vec.vy = 200;
-        esp_vec.vz = 0x3C;
+        esp_vec.vz = 60;
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x02, 0, 0, 0x700, (SHORT)((USHORT)G.Player.Cdir_y + 1300), (MATRIX*)pParts, &esp_vec);
@@ -266,8 +268,8 @@ VOID pl_w05_t2_move(ENEMY_WORK* pEm)
     if (pEm->Move_cnt == 1)
     {
         pParts = pEm->pSin_parts_ptr;
-        esp_vec.vx = 0x6E;
-        esp_vec.vy = 0x29E;
+        esp_vec.vx = 110;
+        esp_vec.vy = 670;
         esp_vec.vz = -10;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
         EspCall(0x03, 2, 1, 0x1400, 0, (MATRIX*)pParts, &esp_vec);
@@ -276,8 +278,8 @@ VOID pl_w05_t2_move(ENEMY_WORK* pEm)
     if (pEm->Move_cnt == 4)
     {
         pParts = pEm->pSin_parts_ptr;
-        esp_vec.vx = 0x14A;
-        esp_vec.vy = 0x32;
+        esp_vec.vx = 330;
+        esp_vec.vy = 50;
         esp_vec.vz = 0;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
@@ -296,20 +298,20 @@ VOID pl_w06_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x82;
+        esp_vec.vx = 130;
         esp_vec.vy = 900;
         esp_vec.vz = -10;
         EspCall(0x03, 2, 1, 0x1800, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 0, 0, 0x2000, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vy = 0x44C;
+        esp_vec.vy = 1100;
         EspCall(0x01, 2, 0, 0x3000, 0, (MATRIX*)pParts, &esp_vec);
     }
     if (pEm->Move_cnt == 4)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x14A;
-        esp_vec.vy = 0x32;
+        esp_vec.vx = 330;
+        esp_vec.vy = 50;
         esp_vec.vz = 0;
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 0, 1, 0x900, 0, (MATRIX*)pParts, &esp_vec);
@@ -328,25 +330,25 @@ VOID pl_w07_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x96;
-        esp_vec.vy = 0x514;
+        esp_vec.vx = 150;
+        esp_vec.vy = 1300;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, 0x1D00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 4, 0, ONE, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 4, 1, 0x1800, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vy = 0x708;
+        esp_vec.vy = 1800;
         EspCall(0x03, 6, 1, ONE, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 2, 0, 0x5000, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vy = 0x8FC;
+        esp_vec.vy = 2300;
         EspCall(0x03, 6, 1, 0x1D00, 0, (MATRIX*)pParts, &esp_vec);
     }
     if (pEm->Move_cnt == 26)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0xB8;
-        esp_vec.vy = 0x22E;
-        esp_vec.vz = -0x50;
+        esp_vec.vx = 184;
+        esp_vec.vy = 558;
+        esp_vec.vz = -80;
         EspCall(0x03, 0, 1, 0xD00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x02, 2, 0, 0x900, (SHORT)((USHORT)G.Player.Cdir_y + 1300), (MATRIX*)pParts, &esp_vec);
     }
@@ -355,9 +357,9 @@ VOID pl_w07_t2_move(ENEMY_WORK* pEm)
         PARTS_W* pParts_b;    // parts array
 
         pParts_b = pEm->pSin_parts_ptr;
-        esp_vec.vx = 0xB8;
-        esp_vec.vy = 0x21A;
-        esp_vec.vz = -0x50;
+        esp_vec.vx = 184;
+        esp_vec.vy = 538;
+        esp_vec.vz = -80;
         EspCall(0x03, 0, 1, 0xD00, 0, &pParts_b[0xB].Workm, &esp_vec);
     }
     if (MoveFlag(pEm, SEQ_WEP_SE))
@@ -376,33 +378,33 @@ VOID pl_w08_t2_move(ENEMY_WORK* pEm)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0x30C;
-        esp_vec.vy = 0x532;
+        esp_vec.vx = 780;
+        esp_vec.vy = 1330;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, 0x2900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 4, 0, 0x1600, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 5, 0, 0x4000, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x03, 4, 1, 0x1600, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vx = 0x3BF;
-        esp_vec.vy = 0x65E;
+        esp_vec.vx = 959;
+        esp_vec.vy = 1630;
         EspCall(0x03, 6, 1, 0xE00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 4, 0, 0x1800, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vx = 0x4E5;
-        esp_vec.vy = 0x852;
+        esp_vec.vx = 1253;
+        esp_vec.vy = 2130;
         EspCall(0x03, 6, 1, 0x1600, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 3, 0, 0x5900, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x01, 4, 0, 0x1A00, 0, (MATRIX*)pParts, &esp_vec);
-        esp_vec.vx = 0x646;
-        esp_vec.vy = 0xAAA;
+        esp_vec.vx = 1606;
+        esp_vec.vy = 2730;
         EspCall(0x03, 6, 1, 0x2000, 0, (MATRIX*)pParts, &esp_vec);
     }
     if (pEm->Move_cnt == 5)
     {
         pParts = pEm->pSin_parts_ptr;
         pParts = (PARTS_W*)&pParts[0xB].Workm;
-        esp_vec.vx = 0xB8;
-        esp_vec.vy = 0x22E;
-        esp_vec.vz = -0x50;
+        esp_vec.vx = 184;
+        esp_vec.vy = 558;
+        esp_vec.vz = -80;
         EspCall(0x03, 0, 1, 0xD00, 0, (MATRIX*)pParts, &esp_vec);
         EspCall(0x02, 2, 0, 0x900, (SHORT)((USHORT)G.Player.Cdir_y + 1300), (MATRIX*)pParts, &esp_vec);
     }
@@ -411,9 +413,9 @@ VOID pl_w08_t2_move(ENEMY_WORK* pEm)
         PARTS_W* pParts_b;    // parts array
 
         pParts_b = pEm->pSin_parts_ptr;
-        esp_vec.vx = 0xB8;
-        esp_vec.vy = 0x21A;
-        esp_vec.vz = -0x50;
+        esp_vec.vx = 184;
+        esp_vec.vy = 538;
+        esp_vec.vz = -80;
         EspCall(0x03, 0, 1, 0xD00, 0, &pParts_b[0xB].Workm, &esp_vec);
     }
     G.Status_flg &= ~STAT_BG_HOLD;
@@ -533,8 +535,8 @@ VOID pl_w0a_t2_move(ENEMY_WORK* pEm)
     if (pEm->Move_cnt == 1)
     {
         pMtx = &pEm->pSin_parts_ptr[0xB].Workm;
-        esp_vec.vx = 0x78;
-        esp_vec.vy = 0x4B0;
+        esp_vec.vx = 120;
+        esp_vec.vy = 1200;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, 0x2000, 0, pMtx, &esp_vec);
         EspCall(0x02, 4, 1, ONE, pEm->Cdir_y, pMtx, &esp_vec);
@@ -573,8 +575,8 @@ VOID pl_w0b_t2_move(ENEMY_WORK* pEm)
     if (pEm->Move_cnt == 1)
     {
         pMtx = &pEm->pSin_parts_ptr[0xB].Workm;
-        esp_vec.vx = 0x78;
-        esp_vec.vy = 0x4B0;
+        esp_vec.vx = 120;
+        esp_vec.vy = 1200;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, 0x2000, 0, pMtx, &esp_vec);
         EspCall(0x02, 4, 1, ONE, pEm->Cdir_y, pMtx, &esp_vec);
@@ -622,18 +624,18 @@ VOID pl_w0d_t2_move(ENEMY_WORK* pEm)
     if (pEm->Move_cnt == 2)
     {
         pMtx = &pEm->pSin_parts_ptr[0xB].Workm;
-        esp_vec.vx = 0x82;
-        esp_vec.vy = 0x2DA;
+        esp_vec.vx = 130;
+        esp_vec.vy = 730;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, ONE, 0, pMtx, &esp_vec);
-        esp_vec.vy = 0x118;
+        esp_vec.vy = 280;
         EspCall(0x01, 4, 0, ONE, 0, pMtx, &esp_vec);
         // direction narrowed to 16 bits at the call
         EspCall(0x01, 6, 0, ONE, (SHORT)(pEm->Cdir_y + ANGLE_180), pMtx, &esp_vec);
         EspCall(0x03, 2, 1, 0xC00, 0, pMtx, &esp_vec);
-        esp_vec.vy = 0x33E;
+        esp_vec.vy = 830;
         EspCall(0x03, 4, 1, ONE, 0, pMtx, &esp_vec);
-        esp_vec.vy = 0x38E;
+        esp_vec.vy = 910;
         esp_rot.vz = ANGLE_90;
         esp_rot.vx = 0;
         esp_rot.vy = 0;
@@ -656,7 +658,7 @@ VOID pl_w0f_t2_move(ENEMY_WORK* pEm)
     if ((ULONG)pEm->Move_cnt % 3 == 1)
     {
         pParts = pEm->pSin_parts_ptr + 0xB;
-        svec.vx = 0x46;
+        svec.vx = 70;
         svec.vy = 1000;
         if (G.Player.Id >= PLD_04)
         {
@@ -664,7 +666,7 @@ VOID pl_w0f_t2_move(ENEMY_WORK* pEm)
         }
         else
         {
-            svec.vz = -0x3C;
+            svec.vz = -60;
         }
         pMat = &pParts->Workm;
         EspCall(0x01, 1, 0, ONE, 0, pMat, &svec);
@@ -676,9 +678,9 @@ VOID pl_w0f_t2_move(ENEMY_WORK* pEm)
         PARTS_W* pParts_b;    // parts array
 
         pParts_b = pEm->pSin_parts_ptr;
-        svec.vx = 0xAA;
-        svec.vy = 0x118;
-        svec.vz = 0x50;
+        svec.vx = 170;
+        svec.vy = 280;
+        svec.vz = 80;
         EspCall(0x02, 1, 0, 0x900, (SHORT)((USHORT)G.Player.Cdir_y + 1200), &pParts_b[0xB].Workm, &svec);
     }
     return;
@@ -693,8 +695,8 @@ VOID pl_w10_t2_move(ENEMY_WORK* pEm)
         MATRIX* pMtx;    // part 0xB's Workm
 
         pMtx = &pEm->pSin_parts_ptr[0xB].Workm;
-        esp_vec.vx = 0x96;
-        esp_vec.vy = 0x4B0;
+        esp_vec.vx = 150;
+        esp_vec.vy = 1200;
         esp_vec.vz = 0;
         EspCall(0x03, 5, 3, 0x1200, G.Player.Cdir_y, pMtx, &esp_vec);
         Game.Plight_flg = 1;
@@ -720,7 +722,7 @@ VOID pl_w11_t2_move(ENEMY_WORK* pEm)
     {
         pMtx = &pEm->pSin_parts_ptr[0xB].Workm;
         esp_vec.vx = 0;
-        esp_vec.vy = 0x44C;
+        esp_vec.vy = 1100;
         esp_vec.vz = 0;
         EspCall(0x01, 0, 0, 0x2000, 0, pMtx, &esp_vec);
         EspCall(0x02, 5, 1, ONE, pEm->Cdir_y, pMtx, &esp_vec);
@@ -745,15 +747,15 @@ VOID pl_w12_t2_move(ENEMY_WORK* pEm)
         pP_ptr = pEm->pSin_parts_ptr;
         pMtx = &pP_ptr[0xB].Workm;
         esp_vec.vx = -200;
-        esp_vec.vy = 0x4CE;
+        esp_vec.vy = 1230;
         esp_vec.vz = 0;
         esp_rot.vx = 0;
         esp_rot.vy = -200;
         esp_rot.vz = ANGLE_90;
         EspCall(0x01, 0, 0, ONE, 0, pMtx, &esp_vec);
         EspCall(0x03, 4, 1, 0xA00, 0, pMtx, &esp_vec);
-        esp_vec.vx = -0x96;
-        esp_vec.vy = 0x5D2;
+        esp_vec.vx = -150;
+        esp_vec.vy = 1490;
         EspCall3D(0x01, 7, 0, 0x5000, 0, pMtx, &esp_vec, &esp_rot);
         Pl_weapon_vib(pEm);
     }
@@ -767,9 +769,9 @@ VOID pl_w12_t2_move(ENEMY_WORK* pEm)
         if ((ULONG)pEm->Move_cnt % 6 == 1)
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            esp_vec.vy = 0x82;
+            esp_vec.vy = 130;
             esp_vec.vx = -200;
-            esp_vec.vz = 0x14;
+            esp_vec.vz = 20;
             // Rnd() is declared int in this object: not masked, and % 10 is a signed divide
             rnd_r = Rnd();
             // only the low 16 bits of the direction reach EspCall, sign-extended by the (SHORT) cast
@@ -812,11 +814,11 @@ VOID pl_mv05_w1_t3(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     }
     if ((Key & KEY_LEFT) != 0)
     {
-        pEm->Cdir_y = pEm->Cdir_y + -0x40;
+        pEm->Cdir_y = pEm->Cdir_y + -64;
     }
     if ((Key & KEY_RIGHT) != 0)
     {
-        pEm->Cdir_y += 0x40;
+        pEm->Cdir_y += 64;
     }
     ck_ret = JointMove(pEm, Kan, Seq, JOINT_REV, 0x100);
     if (ck_ret != 0)
@@ -854,7 +856,7 @@ VOID pl_mv05_w1_t4(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         {
             pP_ptr = pEm->pSin_parts_ptr;
             esp_vec.vx = 100;
-            esp_vec.vy = 0xDC;
+            esp_vec.vy = 220;
             esp_vec.vz = 0;
             EspCall(0x02, 7, 0, 0x800, pEm->Cdir_y, &pP_ptr[0xB].Workm, &esp_vec);
         }
@@ -891,9 +893,9 @@ VOID pl_mv05_w1_t5(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
         pTgt = (ENEMY_WORK*)pEm->pEnemy_ptr;
         if (pTgt != pEm)
         {
-            Goto00(pEm, pTgt->Pos_x, pTgt->Pos_z, 0xD8);
+            Goto00(pEm, pTgt->Pos_x, pTgt->Pos_z, 216);
         }
-        ck_ret = Goto00_ck(pEm, pTgt->Pos_x, pTgt->Pos_z, 0x10);
+        ck_ret = Goto00_ck(pEm, pTgt->Pos_x, pTgt->Pos_z, 16);
         if (ck_ret == 0)
         {
             *(USHORT*)&pEm->Routine_2 = SetActorSubState(PL_AIM_READY, RNO_INIT);
@@ -1022,7 +1024,7 @@ UCHAR pl_bow_init(ENEMY_WORK* pEm, ULONG No)
             pO->Be_flg = PARTS_BE_PRESENT;
             pO->Pos_x = 200;
             pO[1].Be_flg = PARTS_BE_PRESENT;
-            pO->Pos_y = 0x390;
+            pO->Pos_y = 912;
             pO->Pos_z = 0;
             if (No == 1)
             {
@@ -1075,7 +1077,7 @@ UCHAR pl_bow_init(ENEMY_WORK* pEm, ULONG No)
     *(ULONG*)&pO->M[2][0] = 0;
     *(ULONG*)&pO->M[2][2] = ONE;
     pO->Pos_x = 200;
-    pO->Pos_y = 0x390;
+    pO->Pos_y = 912;
     pO->Pos_z = 0;
     if (No == 1)
     {
@@ -1223,11 +1225,11 @@ VOID pl_bow(ENEMY_WORK* pEm)
 
                 pP_ptr->Be_flg |= PARTS_BE_SCALE_SIZE;
                 pP_ptr->Size_x = ONE;
-                pP_ptr->Size_y = 0x2000;
+                pP_ptr->Size_y = 8192;
                 pP_ptr->Size_z = ONE;
                 pP_ptr[1].Be_flg |= PARTS_BE_SCALE_SIZE;
                 pP_ptr[1].Size_x = ONE;
-                pP_ptr[1].Size_y = 0x2000;
+                pP_ptr[1].Size_y = 8192;
                 pP_ptr[1].Size_z = ONE;
 
                 pP_ptr->Timer0 = 10;
@@ -1300,9 +1302,9 @@ VOID pl_bow(ENEMY_WORK* pEm)
 
                 if (pTgt != pEm && pP_ptr->Timer0)
                 {
-                    Goto_pro(ang_tgt.vy, ang_cur.vy, 0x20, &goto_out);
+                    Goto_pro(ang_tgt.vy, ang_cur.vy, 32, &goto_out);
                     ang_cur.vy = goto_out;
-                    Goto_pro(ang_tgt.vz, ang_cur.vz, 0x58, &goto_out);
+                    Goto_pro(ang_tgt.vz, ang_cur.vz, 88, &goto_out);
                     ang_cur.vz = goto_out;
                     RotMatrix(&ang_cur, &pP_ptr->Workm);
 
@@ -1431,7 +1433,7 @@ VOID pl_bow(ENEMY_WORK* pEm)
                     BowParts->R_0 = 4;
                 }
 
-                if (*(INT*)&G.SaveData.Stage_no == 0x90004)
+                if (*(INT*)&G.SaveData.Stage_no == GetStageRoom(STAGE_5, ROOM_509))
                 {
                     if (!Hani_ck((VECTOR*)pP_ptr->Workm.t, Bow_Room509))
                     {
@@ -1451,7 +1453,7 @@ VOID pl_bow(ENEMY_WORK* pEm)
                 pP_ptr->pOya_parts = (ULONG*)pO;
                 pP_ptr->Be_flg |= PARTS_BE_KEEP_WORKM;
                 pP_ptr->Pos_x = 200;
-                pP_ptr->Pos_y = 0x390;
+                pP_ptr->Pos_y = 912;
                 pP_ptr->Pos_z = 0;
 
                 break;
@@ -1976,11 +1978,11 @@ VOID pl_mv05_w2_t1(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     }
     if ((Key & KEY_LEFT) != 0)
     {
-        pEm->Cdir_y = pEm->Cdir_y + -0x40;
+        pEm->Cdir_y = pEm->Cdir_y + -64;
     }
     if ((Key & KEY_RIGHT) != 0)
     {
-        pEm->Cdir_y += 0x40;
+        pEm->Cdir_y += 64;
     }
     JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
     return;
@@ -2141,13 +2143,13 @@ VOID pl_mv05_w2_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
     }
     if ((Key & KEY_LEFT) != 0)
     {
-        pEm->Cdir_y = pEm->Cdir_y + -0x20;
+        pEm->Cdir_y = pEm->Cdir_y + -32;
     }
     if ((Key & KEY_RIGHT) == 0)
     {
         return;
     }
-    pEm->Cdir_y += 0x20;
+    pEm->Cdir_y += 32;
     return;
 }
 
@@ -2241,8 +2243,8 @@ VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
             PARTS_W* pParts;    // parts array
 
             pParts = pEm->pSin_parts_ptr;
-            esp_vec.vx = 0x82;
-            esp_vec.vy = 0x514;
+            esp_vec.vx = 130;
+            esp_vec.vy = 1300;
             esp_vec.vz = 0;
             EspCall(0x01, 0, 5, 0x1800, 0, &pParts[0xB].Workm, &esp_vec);
             if ((pEm->Move_cnt == 1) && (hit_res2 = *(INT*)&pEm->Sce_free2, hit_res2 == 0))
@@ -2250,8 +2252,8 @@ VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
                 PARTS_W* pParts_b;    // parts array
 
                 pParts_b = pEm->pSin_parts_ptr;
-                esp_vec.vx = 0x82;
-                esp_vec.vy = 0x6B8;
+                esp_vec.vx = 130;
+                esp_vec.vy = 1720;
                 esp_vec.vz = 0;
                 EspCall(0x06, 3, 0, ONE, pEm->Cdir_y, &pParts_b[0xB].Workm, &esp_vec);
             }
@@ -2287,8 +2289,8 @@ VOID pl_mv05_w3_t2(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq, ULONG Key)
             PARTS_W* pParts_c;    // parts array
 
             pParts_c = pEm->pSin_parts_ptr;
-            esp_vec.vx = 0x82;
-            esp_vec.vy = 0x6B8;
+            esp_vec.vx = 130;
+            esp_vec.vy = 1720;
             esp_vec.vz = 0;
             EspCall(0x06, 2, 0, ONE, pEm->Cdir_y, &pParts_c[0xB].Workm, &esp_vec);
         }

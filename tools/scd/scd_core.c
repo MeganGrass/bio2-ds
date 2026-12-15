@@ -4677,7 +4677,7 @@ static void bind_uses(void)
         FLAG_STOP        STOP_*         (1UL << n) of G.Stop_flg, bit index 31 - n
         FLAG_ROOM_ENEMY  ROOM_EF_*      (1U << n) of the low USHORT Room_enemy_flg, bit index 31 - n
         FLAG_ROOM_ENEMY  ROOM_PF_*      (1U << n) of the high USHORT Room_player_flg, bit index 15 - n
-        FLAG_MESSAGE     MESS_FLG_*, MESS_ON  (1 << n) of Moji.Mess_flg, the low byte of the word: bit index 31 - n
+        FLAG_MESSAGE     MESS_*         (1 << n) of Moji.Mess_flg, the low byte of the word: bit index 31 - n
         FLAG_ZAPPING     ZAPPING_EVENT_*  the value is the bit index itself (Flg_ck on the 64-bit
                                           Zapping_flg uses the same index as Ck)
 
@@ -4698,8 +4698,7 @@ static const FlagRow g_flagrows[] = {
     {"FLAG_SYSTEM", "SYS_", 0},
     {"FLAG_STATUS", "STAT_", 0},
     {"FLAG_STOP", "STOP_", 0},
-    {"FLAG_MESSAGE", "MESS_FLG_", 0},
-    {"FLAG_MESSAGE", "MESS_ON", 0},
+    {"FLAG_MESSAGE", "MESS_", 0},
     {"FLAG_ROOM_ENEMY", "ROOM_EF_", 0},
     {"FLAG_ROOM_ENEMY", "ROOM_PF_", 16},
     {"FLAG_ZAPPING", "ZAPPING_EVENT_", SHIFT_INDEX}
@@ -4809,7 +4808,7 @@ static void finish_headers(void)
                 break;
             }
         }
-        if (key >= 0 && row == NFLAGROW && !strncmp(nm, "KEY_", 4) && strcmp(nm, "KEY_NULL") && pow2_bit(g_sym[i].val) >= 0 && g_sym[i].grp < 0)
+        if (key >= 0 && row == NFLAGROW && !strncmp(nm, "KEY_", 4) && strcmp(nm, "KEY_NULL") && strncmp(nm, "KEY_TYPE_", 9) && pow2_bit(g_sym[i].val) >= 0 && g_sym[i].grp < 0)
         {
             group_add(key, i);
         }

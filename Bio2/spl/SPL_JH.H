@@ -102,12 +102,12 @@ JH_HEAD Aida_jh0_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts1_off
+    { 0,      0,      0,      0      },   // Parts1_off
     Aida_jh0_tbl                          // pJh
 };
 
@@ -149,12 +149,12 @@ JH_HEAD Aida_jh1_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { 0x0019, -199, 0x008C, 0x0000 },     // Parts1_off
+    { 25,     -199, 140,    0      },     // Parts1_off
     Aida_jh1_tbl                          // pJh
 };
 
@@ -196,12 +196,12 @@ JH_HEAD Aida_jh2_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { 0x0019, -199, -139, 0x0000 },       // Parts1_off
+    { 25,     -199, -139, 0      },       // Parts1_off
     Aida_jh2_tbl                          // pJh
 };
 
@@ -224,12 +224,12 @@ JH_HEAD Aida_jh3_head =
     0,                                  // p0Nor
     0,                                  // p0Ovec
     0,                                  // p0Onor
-    { 0x0019, -199, 0x008C, 0x0000 },   // Parts0_off
+    { 25,     -199, 140,    0      },   // Parts0_off
     0,                                  // p1Vec
     0,                                  // p1Nor
     0,                                  // p1Ovec
     0,                                  // p1Onor
-    { 0x0019, -199, -139, 0x0000 },     // Parts1_off
+    { 25,     -199, -139, 0      },     // Parts1_off
     Aida_jh3_tbl                        // pJh
 };
 
@@ -266,12 +266,12 @@ JH_HEAD Aida_jh4_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { 0x0028, 0x023B, 0x011D, 0x0000 },   // Parts1_off
+    { 40,     571,    285,    0      },   // Parts1_off
     Aida_jh4_tbl                          // pJh
 };
 
@@ -308,12 +308,12 @@ JH_HEAD Aida_jh5_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { 0x0028, 0x023B, -285, 0x0000 },     // Parts1_off
+    { 40,     571,    -285, 0      },     // Parts1_off
     Aida_jh5_tbl                          // pJh
 };
 
@@ -384,12 +384,12 @@ JH_HEAD Kg_jh0_head =
     0,                                    // p0Nor
     0,                                    // p0Ovec
     0,                                    // p0Onor
-    { 0x0000, 0x0000, 0x0000, 0x0000 },   // Parts0_off
+    { 0,      0,      0,      0      },   // Parts0_off
     0,                                    // p1Vec
     0,                                    // p1Nor
     0,                                    // p1Ovec
     0,                                    // p1Onor
-    { -504, 0x0000, 0x0000, 0x0000 },     // Parts1_off
+    { -504, 0,      0,      0      },     // Parts1_off
     Kg_jh0_tbl                            // pJh
 };
 

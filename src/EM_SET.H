@@ -57,7 +57,7 @@ ULONG Emd_load(ULONG Id, ENEMY_WORK* pEm, ULONG Mem_top);
     gets a work for enemy type Id: reactivates an inactive one of that type,
     or builds a new one in free memory, cloned from an existing one, in the
     first inactive slot from G.pEnemy[2]. for a new work Work_no is the
-    remaining slot-scan count (0x20 for G.pEnemy[2], counting down); the
+    remaining slot-scan count (32 for G.pEnemy[2], counting down); the
     out-of-memory paths leave the slot pointing at the failed work
 
     Id         enemy id

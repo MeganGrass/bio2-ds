@@ -24,8 +24,8 @@
 #define EM10_EF_POSE_B      0x0004  // second fall pose: motion 22 not 23 (Em10_mv07, Em10_Dead), Mot_dm 0 in Em10_mv06; set at init for AO types
 #define EM10_EF_SHOVE       0x0008  // shoved stumble (Em10_mv0b); Em10_mv03 and Em10_pldm00 do not shove it again
 #define EM10_EF_GETUP       0x0010  // getting up (Em10_mv06, Em10_mv0a): a hit goes to Em10_dm07, death to Em10_die05
-#define EM10_EF_ARM_L       0x0020  // no bite on the Cdir_y + 0x100 side; set when parts 9..11 are knocked off (Em10_Damage) or parts 12..14 are torn (Em10_mv03)
-#define EM10_EF_ARM_R       0x0040  // no bite on the Cdir_y - 0x100 side; set when parts 12..14 are knocked off (Em10_Damage) or parts 9..11 are torn (Em10_mv03)
+#define EM10_EF_ARM_L       0x0020  // no bite on the Cdir_y + 256 side; set when parts 9..11 are knocked off (Em10_Damage) or parts 12..14 are torn (Em10_mv03)
+#define EM10_EF_ARM_R       0x0040  // no bite on the Cdir_y - 256 side; set when parts 12..14 are knocked off (Em10_Damage) or parts 9..11 are torn (Em10_mv03)
 #define EM10_EF_HEAD_ST     0x0080  // rolling head requested (Em10_mv03); Em10_Kubigoro swaps it for EM10_EF_HEAD_FLY
 #define EM10_EF_HEAD_FLY    0x0100  // the detached head (part 8) is rolling (Em10_Kubigoro)
 #define EM10_EF_NECK_LOCK   0x0200  // EM_MAIN sets NECK_FLG_LOCK_BODY_YAW; set while knocked down, cleared by Em10_mv06 and Em10_Die
@@ -211,7 +211,7 @@
 #define EM10_SCE1_IMPACT         0x8000                                 // Sce_free1: impact frame (EM10_SEQ_HEAD_ESP), polled by rooms for the sound
 
 #define TYPE_ZON_CRAWL      (1 << 0)               // Type: crawler; odd sub-types take Em10_Move_type01
-#define TYPE_ZON_EASY_DOWN  (1 << 6)               // Type: knocked down at Dm_cnt <= 0x17, not 0 (bar ITEM_01); Em10_dm00 never refills Dm_cnt
+#define TYPE_ZON_EASY_DOWN  (1 << 6)               // Type: knocked down at Dm_cnt <= 23, not 0 (bar ITEM_01); Em10_dm00 never refills Dm_cnt
 #define TYPE_ZON_FIRE_FLG   (1 << 7)               // Type: burning
 #define TYPE_ZON_CRAWL_LIE  1                      // sub-type: crawler lying in wait (Em10_mv09)
 #define TYPE_ZON_AO         (EM_TYPE_SCE_FLG | 2)  // dormant, motion 22
@@ -905,7 +905,7 @@ static VOID Em10_Scenario(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 static VOID Em10_sce00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
-    walk toward Dest_x/Dest_z, turning 0x24 per frame, at the walk motion's speed
+    walk toward Dest_x/Dest_z, turning 36 per frame, at the walk motion's speed
 
     pEm   zombie work
     Kan   Kan (joint) table address of the motion set in use
@@ -1011,7 +1011,7 @@ VOID PLDIE_EM(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 
 /*
     player death by bite: death motion, sound, timed pad vibration, effects at the
-    head and a colour tint on the head and root parts; then set Life to -0x8000 and
+    head and a colour tint on the head and root parts; then set Life to -32768 and
     loop the next motion with random pauses
 
     pEm   player work

@@ -23,6 +23,7 @@
 #include "MD_SUB.H"
 #include "ROOM.H"
 #include "LIB\DIV_CK.H"
+#include "LIB\GTE_OPS.H"
 #include "FLAG\FLAG_STATUS.H"
 
 TRANS Trans;                // POLY_FT4 work buffers and keep pointer
@@ -150,8 +151,7 @@ loop_start:
             RotMatrix((SVECTOR*)&pEff->Cdir_x, &workm);
             CompM((MATRIX*)pEff->m, &workm, &workm2);
             CompM(&GsWSMATRIX, &workm2, &m);
-            gte_SetRotMatrix(&m);
-            gte_SetTransMatrix(&m);
+            gte_SetRotTransMatrix(&m);
             if (StatFlag(STAT_MIRROR_MATRIX))
             {
                 if (pP + nSpr + nSpr >= pP_limit)
@@ -167,8 +167,7 @@ loop_start:
                 if (Mirror_in_view((G.pRoom)->pRcut + G.SaveData.Cut_no, G.Mirror_flg, (VECTOR*)&Vec) != 0)
                 {
                     CompM(&GsMWSMATRIX, &workm2, &m);
-                    gte_SetRotMatrix(&m);
-                    gte_SetTransMatrix(&m);
+                    gte_SetRotTransMatrix(&m);
                     Esp_trans_3d(pP, pEff, D1, nSpr, Proj, pOt, D0, D2);
                     pP += nSpr;
                 }
@@ -190,8 +189,7 @@ loop_start:
     {
         if (Flg != 0)
         {
-            gte_SetRotMatrix((MATRIX*)&GsWSMATRIX);
-            gte_SetTransMatrix((MATRIX*)&GsWSMATRIX);
+            gte_SetRotTransMatrix((MATRIX*)&GsWSMATRIX);
             Flg = 0;
         }
         if (StatFlag(STAT_MIRROR_MATRIX))
@@ -208,8 +206,7 @@ loop_start:
             Vec.vz = (LONG)pEff->Pos_z;
             if (Mirror_in_view((G.pRoom)->pRcut + G.SaveData.Cut_no, G.Mirror_flg, (VECTOR*)&Vec) != 0)
             {
-                gte_SetRotMatrix((MATRIX*)&GsMWSMATRIX);
-                gte_SetTransMatrix((MATRIX*)&GsMWSMATRIX);
+                gte_SetRotTransMatrix((MATRIX*)&GsMWSMATRIX);
                 Esp_trans_main(pP, pEff, D1, nSpr, Proj, pOt, D0, D2);
                 pP += nSpr;
                 Flg = 1;
@@ -272,14 +269,14 @@ VOID Esp_trans_main(register POLY_FT4* pP, register ESP_WORK* pEff, register ULO
     }
     if ((ULONG)D1 > 0x7FFF)
     {
-        D1 = 0x7FFF;
+        D1 = 32767;
     }
     pOld_prim = pOt + (D1 >> 5);
 
 loop_addprim:
     *(ULONG*)D3 = (*pOld_prim & 0xFFFFFF) | 0x9000000;
     *pOld_prim = (ULONG)D3 & 0xFFFFFF;
-    D3 += 0x28;
+    D3 += 40;
     if (--D0)
     {
         goto loop_addprim;
@@ -299,7 +296,7 @@ loop_addprim:
     }
     if (Mag_y > 0x1FFFF)
     {
-        Def_size_s -= 0x100;
+        Def_size_s -= 256;
     }
 
 loop_start:

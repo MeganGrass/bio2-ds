@@ -557,7 +557,7 @@ static VOID Em3a_dmg_ftl00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     sets up a hit fall in the arc step: no forward speed, vertical speed taken
     from the saved Spdy_stk (40 if that is upward, i.e. negative), gravity 40,
-    heading turned up to 0x100 away from the target, attacks and wall landing
+    heading turned up to 256 away from the target, attacks and wall landing
     disabled, and the escape check
 
     pEm    enemy work
@@ -758,7 +758,7 @@ static VOID Em3a_Die_fire00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq);
 /*
     acid death: effects, tint and size scaling on parts 0-12 and Parts_ryu on
     part 1, then the plain death; while Wing_flg is nonzero, each of parts 3-6
-    shrinks by 0x40 a frame as long as its Size_x is above 0xC00
+    shrinks by 64 a frame as long as its Size_x is above 3072
 
     pEm    enemy work
     Kan    joint table, passed on
@@ -860,7 +860,7 @@ static VOID Em3a_Wing_cont(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 static VOID Em3a_Wing_right(ENEMY_WORK* pEm, EM3A_FREE* pFp);
 
 /*
-    steps the wing angle between -0x100 and 0x300 by 0x200 a frame, using the
+    steps the wing angle between -256 and 768 by 512 a frame, using the
     same value for Fwing_ang and Bwing_ang
 
     pEm    unused

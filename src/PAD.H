@@ -14,25 +14,57 @@
 
 #include "TYPES.H"
 
-#define PAD_DEVICE_NONE     0   // Pad_device_now: no pad ready or another type (PadInfoMode ID, port 1)
-#define PAD_DEVICE_DIGITAL  4   // digital pad
-#define PAD_DEVICE_ANALOG   7   // analog pad (sticks)
+#define KeyPad1(ofs)    (G.Padd_data[0][ofs])    // byte ofs (PAD_BUF_*) of the port 1 receive buffer
+#define KeyPad2(ofs)    (G.Padd_data[1][ofs])    // byte ofs (PAD_BUF_*) of the port 2 receive buffer
+#define pKeyPad1(ofs)   (pG->Padd_data[0][ofs])  // byte ofs (PAD_BUF_*) of the port 1 receive buffer
+#define pKeyPad2(ofs)   (pG->Padd_data[1][ofs])  // byte ofs (PAD_BUF_*) of the port 2 receive buffer
 
-#define KeyPressPad(mask)           (G.Padd & (mask))   // PAD_* buttons in mask held, both pads
-#define KeyPressPad1(mask)          (G.Padd1 & (mask))  // held, pad 1
-#define KeyPressPad2(mask)          (G.Padd2 & (mask))  // held, pad 2
+// releases every button of both ports
+#define KeyRelease()                               \
+    (KeyPad1(PAD_BUF_BTN_LO) = PAD_BUF_RELEASED,   \
+     KeyPad1(PAD_BUF_BTN_HI) = PAD_BUF_RELEASED,   \
+     KeyPad2(PAD_BUF_BTN_LO) = PAD_BUF_RELEASED,   \
+     KeyPad2(PAD_BUF_BTN_HI) = PAD_BUF_RELEASED)
 
-#define KeyTrgPad(mask)             (G.Padd_trg & (mask))   // PAD_* buttons in mask pressed this frame, both pads
-#define KeyTrgPad1(mask)            (G.Padd1_trg & (mask))  // pressed this frame, pad 1
-#define KeyTrgPad2(mask)            (G.Padd2_trg & (mask))  // pressed this frame, pad 2
+// releases every button of both ports
+#define pKeyRelease()                               \
+    (pKeyPad1(PAD_BUF_BTN_LO) = PAD_BUF_RELEASED,   \
+     pKeyPad1(PAD_BUF_BTN_HI) = PAD_BUF_RELEASED,   \
+     pKeyPad2(PAD_BUF_BTN_LO) = PAD_BUF_RELEASED,   \
+     pKeyPad2(PAD_BUF_BTN_HI) = PAD_BUF_RELEASED)
 
-#define KeyPress(mask)              (G.Key_trg & (mask))  // KEY_* actions in mask pressed this frame
+// held PAD_* bits of both ports, port 1 in the low half
+#define KeyPressed()                                  \
+    (~((UINT)KeyPad1(PAD_BUF_BTN_LO) |                \
+       ((UINT)KeyPad2(PAD_BUF_BTN_HI) * 0x1000000 +   \
+        (UINT)KeyPad2(PAD_BUF_BTN_LO) * 0x10000 +     \
+        (UINT)KeyPad1(PAD_BUF_BTN_HI) * 0x100)))
 
-#define pKeyPressPad(mask)          (pG->Padd & (mask))       // KeyPressPad through local pG (= &G)
-#define pKeyPressPad1(mask)         (pG->Padd1 & (mask))      // KeyPressPad1 through pG
-#define pKeyTrgPad(mask)            (pG->Padd_trg & (mask))   // KeyTrgPad through pG
-#define pKeyTrgPad1(mask)           (pG->Padd1_trg & (mask))  // KeyTrgPad1 through pG
-#define pKeyPress(mask)             (pG->Key_trg & (mask))    // KeyPress through pG
+// held PAD_* bits of both ports, port 1 in the low half
+#define pKeyPressed()                                  \
+    (~((UINT)pKeyPad1(PAD_BUF_BTN_LO) |                \
+       ((UINT)pKeyPad2(PAD_BUF_BTN_HI) * 0x1000000 +   \
+        (UINT)pKeyPad2(PAD_BUF_BTN_LO) * 0x10000 +     \
+        (UINT)pKeyPad1(PAD_BUF_BTN_HI) * 0x100)))
+
+#define KeyPressPad(mask)           (G.Padd & (mask))           // PAD_* buttons in mask held, both pads
+#define KeyPressPad1(mask)          (G.Padd1 & (mask))          // held, pad 1
+#define KeyPressPad2(mask)          (G.Padd2 & (mask))          // held, pad 2
+
+#define pKeyPressPad(mask)          (pG->Padd & (mask))         // PAD_* buttons in mask held, both pads
+#define pKeyPressPad1(mask)         (pG->Padd1 & (mask))        // held, pad 1
+#define pKeyPressPad2(mask)         (pG->Padd2 & (mask))        // held, pad 2
+
+#define KeyTrgPad(mask)             (G.Padd_trg & (mask))       // PAD_* buttons in mask pressed this frame, both pads
+#define KeyTrgPad1(mask)            (G.Padd1_trg & (mask))      // pressed this frame, pad 1
+#define KeyTrgPad2(mask)            (G.Padd2_trg & (mask))      // pressed this frame, pad 2
+
+#define pKeyTrgPad(mask)            (pG->Padd_trg & (mask))     // PAD_* buttons in mask pressed this frame, both pads
+#define pKeyTrgPad1(mask)           (pG->Padd1_trg & (mask))    // pressed this frame, pad 1
+#define pKeyTrgPad2(mask)           (pG->Padd2_trg & (mask))    // pressed this frame, pad 2
+
+#define KeyPress(mask)              (G.Key_trg & (mask))        // KEY_* actions in mask pressed this frame
+#define pKeyPress(mask)             (pG->Key_trg & (mask))      // KEY_* actions in mask pressed this frame
 
 #define KeyRepeat(mask, wait, rep)  Pad_rep_set(mask, PAD_REP_TIME(wait, rep))  // Pad_rep_set with separate wait and repeat times (PAD_REP_TIME)
 

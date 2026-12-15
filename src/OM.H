@@ -60,7 +60,7 @@ VOID Om_init(ULONG Om_no, ULONG* pTmd_adr);
 
 /*
     points every polygon packet of the part's model at its own colour CLUT row
-    (VRAM x 0x130, y 0x1E0 + Col_wk_no) and sets up the two source rects of the
+    (VRAM x 304, y 480 + Col_wk_no) and sets up the two source rects of the
     copy (16 x 1, on the packets' original CLUT line)
 
     Col_wk_no  index of the part in Cc_work.Cc_parts
@@ -71,7 +71,7 @@ VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp);
 /*
     starts texture animation of a part unless its model's Tpage is the one
     registered last: records the Tpage, adds 1 to Cc_num, loads Cc_cnt from
-    Cc_wait, sets the page origin and sizes both source rects (0x20 x 0x40)
+    Cc_wait, sets the page origin and sizes both source rects (32 x 64)
 
     Col_wk_no  index of the part in Cc_work.Cc_parts
     pCcp       the part (pOm gives the model)
@@ -98,7 +98,7 @@ VOID Col_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr);
 
 /*
     texture animation step: sets pRect x/y to the current frame (frames laid
-    out 4 per column, 0x20 x 0x40 each); modes 1-4 also step Cc_cnt
+    out 4 per column, 32 x 64 each); modes 1-4 also step Cc_cnt
 
     pCcp   the part
     pRect  source rect to set

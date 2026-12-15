@@ -79,7 +79,7 @@ VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
 
     pMw = pCcp->pOm;
 
-    Clut = GetClut(0x130, Col_wk_no + 0x1E0);
+    Clut = GetClut(304, Col_wk_no + 480);
 
     // GT3 packets, two per polygon (double buffered); the CLUT is the upper half of word 3
     Poly_num = ((TMD_MEM*)pMw->pTmd)->n_poly;
@@ -113,7 +113,7 @@ VOID Col_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
     {
         pRect = &pCcp->Cc_dr_rect[i];
         pRect->y = (SHORT)D0;
-        pRect->w = 0x10;
+        pRect->w = 16;
         pRect->h = 1;
     }
 }
@@ -140,8 +140,8 @@ VOID Tex_chg_init(ULONG Col_wk_no, CC_PARTS_WORK* pCcp)
     for (i = 0; i < 2; i++)
     {
         pRect = &pPart->Cc_dr_rect[i];
-        pRect->w = 0x20;
-        pRect->h = 0x40;
+        pRect->w = 32;
+        pRect->h = 64;
     }
 }
 
@@ -244,16 +244,16 @@ VOID Tex_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
         pRect->y = (SHORT)((pCcp->Cc_num & 3) << 6);
         break;
     case 1:
-        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 0x20;
-        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 0x40;
+        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 32;
+        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 64;
         if ((ULONG)pCcp->Cc_cnt != (ULONG)pCcp->Cc_num * pCcp->Cc_wait - 1)
         {
             pCcp->Cc_cnt++;
         }
         break;
     case TC_LOOP:
-        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 0x20;
-        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 0x40;
+        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 32;
+        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 64;
         pCcp->Cc_cnt++;
         if ((ULONG)pCcp->Cc_cnt == pCcp->Cc_num * (ULONG)pCcp->Cc_wait)
         {
@@ -261,8 +261,8 @@ VOID Tex_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
         }
         break;
     case 3:
-        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 0x20;
-        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 0x40;
+        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 32;
+        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 64;
         pCcp->Cc_cnt++;
         if ((ULONG)pCcp->Cc_cnt == pCcp->Cc_num * (ULONG)pCcp->Cc_wait)
         {
@@ -272,8 +272,8 @@ VOID Tex_chg(CC_PARTS_WORK* pCcp, RECT* pRect, ULONG Ctr)
         break;
     case 4:
         pCcp->Cc_cnt--;
-        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 0x20;
-        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 0x40;
+        pRect->x = pCcp->Cc_pos_x + (SHORT)((pCcp->Cc_cnt / pCcp->Cc_wait) >> 2) * 32;
+        pRect->y = pCcp->Cc_pos_y + ((pCcp->Cc_cnt / pCcp->Cc_wait) & 3) * 64;
         if (pCcp->Cc_cnt == pCcp->Cc_wait)
         {
             pCcp->Cc_cnt += pCcp->Cc_wait;

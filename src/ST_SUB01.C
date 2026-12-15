@@ -29,7 +29,7 @@
 #include "INPUT\PAD_DEF.H"
 #include "SCE\SCE_FADE.H"
 
-SHORT Move_x;  // highlight line pulse, 0..0x3F
+SHORT Move_x;  // highlight line pulse, 0..63
 USHORT sw;     // Move_x pulse direction, nonzero when falling
 
 VOID St_init01(VOID)
@@ -49,8 +49,8 @@ VOID St_init01(VOID)
 
     St_init_itembox();
 
-    SetDrawMode(&pSt->Dmode[0x14][0], 0, 0, (G.Ob_model[St.Itembox_tpage].Tpage & 0xF) | 0x80, 0);
-    SetDrawMode(&pSt->Dmode[0x14][1], 0, 0, (G.Ob_model[St.Itembox_tpage].Tpage & 0xF) | 0x80, 0);
+    SetDrawMode(&pSt->Dmode[0x14][0], 0, 0, (G.Ob_model[St.Itembox_tpage].Tpage & 0xF) | 0x80, NULL);
+    SetDrawMode(&pSt->Dmode[0x14][1], 0, 0, (G.Ob_model[St.Itembox_tpage].Tpage & 0xF) | 0x80, NULL);
 
     pG = &G;
     Pix_trans_pl(7, pStorage(pSt->Ibox_sel).Id,
@@ -77,7 +77,7 @@ VOID St_init01(VOID)
         St_disp_num();
         St_disp_equip();
         St_disp_message();
-        St_disp_name(0x10, 0xAF, MOJI_PRI_TEXT, pInventory(pSt->Icursol_main).Id);
+        St_disp_name(16, 175, MOJI_PRI_TEXT, pInventory(pSt->Icursol_main).Id);
         St_disp_cursol0(pInventory(pSt->Icursol_main).Size);
     } while (Fade_status(0) == 0);
 }
@@ -333,11 +333,11 @@ no_name_disp:
 
             if (box_id == ITEM_00)
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, MOJI_PRI_BACK, ITEM_NO_ITEM);
+                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 129) + St.Ibox_moxe, MOJI_PRI_BACK, ITEM_NO_ITEM);
             }
             else
             {
-                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 0x81) + St.Ibox_moxe, MOJI_PRI_BACK, box_id);
+                St_disp_name(pSt->Ibox_pos_x + 7, (pSt->Ibox_pos_y + 129) + St.Ibox_moxe, MOJI_PRI_BACK, box_id);
             }
         }
         break;
@@ -357,7 +357,7 @@ no_name_disp:
         St_disp_cursol0((ULONG)pInventory(pSt->Icursol_main).Size);
         return;
     }
-    St_disp_name(0x10, 0xAF, MOJI_PRI_BACK, (ULONG)pInventory(pSt->Icursol_main).Id);
+    St_disp_name(16, 175, MOJI_PRI_BACK, (ULONG)pInventory(pSt->Icursol_main).Id);
     St_disp_cursol0((ULONG)pInventory(pSt->Icursol_main).Size);
 }
 
@@ -649,7 +649,7 @@ VOID St_init_itembox(VOID)
     pf4 = ST_PRIM_B;
     lf2 = ST_PRIM_C;
     sp = ST_PRIM_D;
-    clut = GetClut(0, 0x1E7);
+    clut = GetClut(0, 487);
 
     // frame and button sprites
     for (i = 25; i > 0; )
@@ -685,8 +685,8 @@ VOID St_init_itembox(VOID)
             pft4->v2 = 0x78 + 0x1E * i;
             pft4->u3 = 0x50;
             pft4->v3 = 0x78 + 0x1E * i;
-            pft4->tpage = GetTPage(1, 0, 0x1C0, 0x100);
-            pft4->clut = GetClut(0, 0x1E5);
+            pft4->tpage = GetTPage(1, 0, 448, 256);
+            pft4->clut = GetClut(0, 485);
             pft4->code &= 0xFD;
             pft4->r0 = 0x80;
             pft4->g0 = 0x80;
@@ -723,7 +723,7 @@ VOID St_init_itembox(VOID)
     }
 
     St.Ibox_pos_x = 7;
-    St.Ibox_pos_y = 0xE;
+    St.Ibox_pos_y = 14;
 }
 
 // POLY_F4 background rows {y offset, r, g, b}
@@ -776,7 +776,7 @@ VOID St_disp_itembox(VOID)
     register ULONG x;         // box origin X (Ibox_pos_x)
     register ULONG y;         // box origin Y (Ibox_pos_y)
     register ULONG i;         // loop index, counted down
-    register LONG add_x;      // icon quad width minus 1: 0x30 for a 2-slot item, 0x18 otherwise
+    register LONG add_x;      // icon quad width minus 1: 48 for a 2-slot item, 24 otherwise
     register LONG add_y;      // y offset of the incoming icon quad: -20 scrolling up, 100 scrolling down
     register LONG sel;        // box slot offset from Ibox_sel of the row scrolling in
     register GLOBAL* pG;
@@ -806,7 +806,7 @@ VOID St_disp_itembox(VOID)
         pf4++;
     }
 
-    // ramp the Move_x pulse between 0 and 0x3F
+    // ramp the Move_x pulse between 0 and 63
     if (sw)
     {
         Move_x -= 2;
@@ -817,7 +817,7 @@ VOID St_disp_itembox(VOID)
     }
     if (Move_x >= 0x3F)
     {
-        Move_x = 0x3F;
+        Move_x = 63;
         sw = 1;
     }
     if (Move_x <= 0)
@@ -830,7 +830,7 @@ VOID St_disp_itembox(VOID)
     do
     {
         i--;
-        setXY4(pf4, x + 6, f4_tbl[i][0] + y, x + 0xC5, f4_tbl[i][0] + y, x + 6, f4_tbl[i][0] + y + 20, x + 0xC5, f4_tbl[i][0] + y + 20);
+        setXY4(pf4, x + 6, f4_tbl[i][0] + y, x + 197, f4_tbl[i][0] + y, x + 6, f4_tbl[i][0] + y + 20, x + 197, f4_tbl[i][0] + y + 20);
         setRGB0(pf4, f4_tbl[i][1], f4_tbl[i][2], f4_tbl[i][3]);
         AddPrim(pOt, pf4);
         pf4 += 2;
@@ -838,7 +838,7 @@ VOID St_disp_itembox(VOID)
 
     // sprite 24: lit while Sub_rtn0 is ST_BOX_MENU
     setXY0(sp, Ibox_pos_tbl[24][0] + x, Ibox_pos_tbl[24][1] + y);
-    sp->clut = GetClut(0x100, 0x1F0);
+    sp->clut = GetClut(256, 496);
     if (pSt->Sub_rtn0 == ST_BOX_MENU)
     {
         setRGB0(sp, 0x80, 0x80, 0x80);
@@ -852,7 +852,7 @@ VOID St_disp_itembox(VOID)
     AddPrim(pOt, &St.Dmode[11][pG->Cbuf_id]);
 
     setXY0(sp, Ibox_pos_tbl[23][0] + x, Ibox_pos_tbl[23][1] + y);
-    sp->clut = GetClut(0, 0x1E4);
+    sp->clut = GetClut(0, 484);
     AddPrim(pOt, sp);
     sp += 2;
     AddPrim(pOt, &St.Dmode[1][pG->Cbuf_id]);
@@ -917,15 +917,15 @@ VOID St_disp_itembox(VOID)
         }
         if (pStorage((pSt->Ibox_sel + sel) & 0x3F).Size)
         {
-            add_x = 0x30;
+            add_x = 48;
             setUV4(pft4, 40, 60, 120, 60, 40, 90, 120, 90);
         }
         else
         {
             setUV4(pft4, 40, 60, 80, 60, 40, 90, 80, 90);
-            add_x = 0x18;
+            add_x = 24;
         }
-        setXY4(pft4, pSt->Ibox_pos_x + 0x92, pSt->Ibox_pos_y + 0x1B + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + add_x + 0x93, pSt->Ibox_pos_y + 0x1B + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + 0x92, pSt->Ibox_pos_y + 0x2E + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + add_x + 0x93, pSt->Ibox_pos_y + 0x2E + add_y + pSt->Ibox_moxe);
+        setXY4(pft4, pSt->Ibox_pos_x + 146, pSt->Ibox_pos_y + 27 + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + add_x + 147, pSt->Ibox_pos_y + 27 + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + 146, pSt->Ibox_pos_y + 46 + add_y + pSt->Ibox_moxe, pSt->Ibox_pos_x + add_x + 147, pSt->Ibox_pos_y + 46 + add_y + pSt->Ibox_moxe);
         addPrim(pOt2, pft4);
     }
     pft4 += 2;
@@ -937,30 +937,30 @@ VOID St_disp_itembox(VOID)
         i--;
         if (pStorage((pSt->Ibox_sel + i) & 0x3F).Size)
         {
-            add_x = 0x30;
+            add_x = 48;
             setUV4(pft4, 40, i * 30 + 90, 120, i * 30 + 90, 40, i * 30 + 120, 120, i * 30 + 120);
         }
         else
         {
             setUV4(pft4, 40, i * 30 + 90, 80, i * 30 + 90, 40, i * 30 + 120, 80, i * 30 + 120);
-            add_x = 0x18;
+            add_x = 24;
         }
-        setXY4(pft4, x + 0x92, y + 0x1B + i * 20 + pSt->Ibox_moxe, x + add_x + 0x93, y + 0x1B + i * 20 + pSt->Ibox_moxe, x + 0x92, y + 0x2E + i * 20 + pSt->Ibox_moxe, x + add_x + 0x93, y + 0x2E + i * 20 + pSt->Ibox_moxe);
+        setXY4(pft4, x + 146, y + 27 + i * 20 + pSt->Ibox_moxe, x + add_x + 147, y + 27 + i * 20 + pSt->Ibox_moxe, x + 146, y + 46 + i * 20 + pSt->Ibox_moxe, x + add_x + 147, y + 46 + i * 20 + pSt->Ibox_moxe);
         addPrim(pOt2, pft4);
         pft4 += 2;
 
         if (pStorage((i + pSt->Ibox_sel) & 0x3F).Id)
         {
-            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, MOJI_PRI_BACK, pStorage((i + pSt->Ibox_sel) & 0x3F).Id);
+            St_disp_name(x + 7, i * 20 + 29 + y + pSt->Ibox_moxe, MOJI_PRI_BACK, pStorage((i + pSt->Ibox_sel) & 0x3F).Id);
         }
         else
         {
-            St_disp_name(x + 7, i * 20 + 0x1D + y + pSt->Ibox_moxe, MOJI_PRI_BACK, ITEM_NO_ITEM);
+            St_disp_name(x + 7, i * 20 + 29 + y + pSt->Ibox_moxe, MOJI_PRI_BACK, ITEM_NO_ITEM);
         }
     } while (i);
 
     // wrap line between slots 63 and 0, drawn when near the view
-    setXY2(lf2, x + 6, y + 7 + (0x3F - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe, x + 0xC4, y + 7 + (0x3F - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe);
+    setXY2(lf2, x + 6, y + 7 + (63 - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe, x + 196, y + 7 + (63 - ((pSt->Ibox_sel - 4) & 0x3F)) * 20 + pSt->Ibox_moxe);
     if ((ULONG)((pSt->Ibox_sel + 2) & 0x3F) < 5 || ((pSt->Ibox_sel + 2) & 0x3F) == 0x3F)
     {
         AddPrim(pOt, lf2);
@@ -972,7 +972,7 @@ VOID St_disp_itembox(VOID)
     do
     {
         i--;
-        setXY2(lf2, x + 6, y + 0x42 + i * 20, x + 0xC4, y + 0x42 + i * 20);
+        setXY2(lf2, x + 6, y + 66 + i * 20, x + 196, y + 66 + i * 20);
         if (pSt->Sub_rtn1 != BOX_STEP_LIST)
         {
             setRGB0(lf2, Move_x + 0x50, Move_x + 0x40, Move_x & 0x1F);

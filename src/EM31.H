@@ -688,7 +688,7 @@ static VOID Em31_core_me_sa(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 static VOID Em31_core_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    eye morph state 1 (set on damage): raises the part's morph weight to 0x1000, picks a
+    eye morph state 1 (set on damage): raises the part's morph weight to 4096, picks a
     random eye destination, lowers the weight back to 0, centres the eye and returns to
     state 0
 
@@ -698,7 +698,7 @@ static VOID Em31_core_mv00(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 static VOID Em31_core_mv01(ENEMY_WORK* pEm, PARTS_W* pP_ptr);
 
 /*
-    eye morph state 2 (set at death): raises the morph weight to 0xC00, then swings it
+    eye morph state 2 (set at death): raises the morph weight to 3072, then swings it
     down and up by 500 per frame, four frames each way. picks a new random eye
     destination on every call, including while rising
 

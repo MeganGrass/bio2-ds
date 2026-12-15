@@ -16,6 +16,19 @@
 
 #include <LIBGPU.H>
 
+#define WFRAME_IDLE             0   // G.Up_key_rtn (Wframe_in_out): nothing to animate
+#define WFRAME_KEY_OPEN         1   // request: open the keyboard frame
+#define WFRAME_KEY_CLOSE        2   // request: close the keyboard frame
+#define WFRAME_CON_OPEN         3   // request: open the console frame; never set
+#define WFRAME_CON_CLOSE        4   // request: close the console frame; never set
+#define WFRAME_KEY_OPENING      5   // keyboard frame opening
+#define WFRAME_KEY_CLOSING      6   // keyboard frame closing
+#define WFRAME_CON_OPENING      7   // console frame opening
+#define WFRAME_CON_CLOSING      8   // console frame closing
+
+#define WFRAME_GROW             0   // G.Up_wnd_rtn (Wframe_move): outline grows from the corner; also the value left when done
+#define WFRAME_SHRINK           1   // outline shrinks back
+
 typedef struct SP_WORK
 {
     USHORT Pos_x;    // x position
@@ -108,9 +121,9 @@ ULONG Keyboard(VOID);
 
 /*
     animate the window frame requested in G.Up_key_rtn, one step per call:
-    1 open and 2 close the keyboard frame (the keyboard is shown once open
-    and hidden before closing), 3 open and 4 close the console frame.
-    requests 1-4 play a sound and continue as states 5-8
+    WFRAME_KEY_OPEN / _CLOSE for the keyboard frame (the keyboard is shown once
+    open and hidden before closing), WFRAME_CON_OPEN / _CLOSE for the console
+    frame. a request plays a sound and continues as its _OPENING / _CLOSING state
 
     returns   1 while animating, else 0 (Up_key_rtn is cleared)
  */
@@ -127,8 +140,9 @@ ULONG Wframe_in_out(VOID);
 VOID Wframe_set(ULONG X, ULONG Y, ULONG X2, ULONG Y2);
 
 /*
-    one step of the frame animation, drawn with Wframe_set: G.Up_wnd_rtn 0
-    grows the outline from the corner (X, Y) to W x H, 1 shrinks it back.
+    one step of the frame animation, drawn with Wframe_set: G.Up_wnd_rtn
+    WFRAME_GROW grows the outline from the corner (X, Y) to W x H, WFRAME_SHRINK
+    shrinks it back.
     the 14th call draws nothing and resets Key_timer and Up_wnd_rtn
 
     X         corner x

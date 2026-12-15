@@ -17,6 +17,28 @@
 #include "EM_SUB.H"
 #include "JOINT.H"
 
+#define SA_FILE_HEAD        3       // pSa_dat words before the first part header
+#define SA_POS_OFS          1       // pSa_dat[] word: byte offset of the position frames
+#define SA_POS_STRIDE       2       // pSa_dat[] word: byte stride between position frames
+#define SA_VTX_OFS          0       // pSa_dat_head[] word: byte offset of the vertex frames
+#define SA_FRM_LEN          1       // pSa_dat_head[] word: frame length in bytes
+#define SA_BLK_NUM          2       // pSa_dat_head[] word: block count
+#define SA_BLK              3       // pSa_dat_head[] word of block 0, one word per block
+#define SA_WEIGHT_FULL      4095    // full blend weight
+
+#define SaBlkWeight(w)      ((w) & 0xFFFF)  // block word: 12-bit blend weight
+#define SaBlkFrame(w)       ((w) >> 16)     // block word: position frame index
+
+typedef struct
+{
+    ULONG Hdr[3];       // vertex frame 0 offset, frame length in bytes, block count (low 16 bits of Hdr[2])
+    struct
+    {
+        SHORT Weight;   // blend weight of the block, ONE = full
+        SHORT Hi;       // position frame index of the block
+    } Blk[2];
+} SA_HEAD;
+
 /*
     stores pSa in pEm->pSa_dat and, when its part bitmask is nonzero, sets each part's pSa_dat_head
     to that part's header (0 for parts without one)

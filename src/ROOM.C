@@ -38,6 +38,14 @@
 #include "FILE\FILE_RDT.H"
 #include "OVL\TASK_NO.H"
 
+#define RBJ_TBL_OFS     0           // pRbj[] index: offset of the RBJ_ENTRY table
+#define RBJ_NUM         1           // pRbj[] index: entry count
+#define RBJ_DROP        0x80000000  // Rbj_set_flg bit of the current entry (shifted once per entry)
+
+#define RbjPtr(ofs)     ((UCHAR*)pG->pRoom->pRbj + (ofs))  // address ofs bytes into the RBJ data
+#define RbjDataOfs(n)   (*(ULONG*)(((n) * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[RBJ_TBL_OFS]))      // entry n Data_ofs
+#define RbjSeqOfs(n)    (*(ULONG*)(pG->pRoom->pRbj[RBJ_TBL_OFS] + (((n) * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj) + 4))  // entry n Seq_ofs
+
 UCHAR Room_set_task_wait; // Set_room sleeps while nonzero; nothing sets it nonzero
 
 VOID Set_room(VOID)
@@ -221,7 +229,7 @@ VOID Replace_rdt(VOID)
     ULONG Ent_ofs;  // data offset of the entry
     ULONG Next_ofs; // next entry's Seq_ofs (copy size), then the size to advance Dst_ofs by
     ULONG Keep_num; // entries kept
-    ULONG Rbj_num;  // entry count (pRbj[1])
+    ULONG Rbj_num;  // entry count (pRbj[RBJ_NUM])
     ULONG Dst_ofs;  // write offset of the kept data
     ULONG Adj;      // bytes the EDT and VAB header move down
     ULONG Ent_no;
@@ -231,14 +239,14 @@ VOID Replace_rdt(VOID)
         return;
     }
 
-    Dst_ofs = *(ULONG*)((ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0]);
-    Rbj_num = pG->pRoom->pRbj[1];
+    Dst_ofs = *(ULONG*)((ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[RBJ_TBL_OFS]);
+    Rbj_num = pG->pRoom->pRbj[RBJ_NUM];
 
     for (Keep_num = Ent_no = 0; Ent_no < Rbj_num; Ent_no++)
     {
-        Ent_ofs = *(ULONG*)((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0]);
+        Ent_ofs = RbjDataOfs(Ent_no);
 
-        if (!(pG->Rbj_set_flg & 0x80000000))
+        if (!(pG->Rbj_set_flg & RBJ_DROP))
         {
             if (Dst_ofs != Ent_ofs)
             {
@@ -247,29 +255,29 @@ VOID Replace_rdt(VOID)
 
                 if (Ent_no == Rbj_num - 1)
                 {
-                    Size = pG->pRoom->pRbj[0] - Ent_ofs;
+                    Size = pG->pRoom->pRbj[RBJ_TBL_OFS] - Ent_ofs;
                 }
                 else
                 {
-                    // +12 is the next entry's Seq_ofs; the advance below uses its Data_ofs (+8)
-                    Next_ofs = *(ULONG*)((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] + 12);
+                    // runs to the next entry's Seq_ofs; the advance below uses its Data_ofs
+                    Next_ofs = RbjSeqOfs(Ent_no + 1);
                     Size = Next_ofs - Ent_ofs;
                 }
 
                 Diff = Ent_ofs - Dst_ofs;
-                Memcpy((UCHAR*)pG->pRoom->pRbj + Dst_ofs, (UCHAR*)pG->pRoom->pRbj + Ent_ofs, Size);
+                Memcpy(RbjPtr(Dst_ofs), RbjPtr(Ent_ofs), Size);
 
-                *(ULONG*)((Keep_num * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0]) = *(ULONG*)((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0]) - Diff;
-                *(ULONG*)(pG->pRoom->pRbj[0] + ((Keep_num * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj) + 4) = *(ULONG*)(pG->pRoom->pRbj[0] + ((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj) + 4) - Diff;
+                RbjDataOfs(Keep_num) = RbjDataOfs(Ent_no) - Diff;
+                RbjSeqOfs(Keep_num) = RbjSeqOfs(Ent_no) - Diff;
             }
 
             if (Ent_no != Rbj_num - 1)
             {
-                Next_ofs = *(ULONG*)((Ent_no * sizeof(RBJ_ENTRY)) + (ULONG)pG->pRoom->pRbj + pG->pRoom->pRbj[0] + 8) - Ent_ofs;
+                Next_ofs = RbjDataOfs(Ent_no + 1) - Ent_ofs;
             }
             else
             {
-                Next_ofs = pG->pRoom->pRbj[0] - Ent_ofs;
+                Next_ofs = pG->pRoom->pRbj[RBJ_TBL_OFS] - Ent_ofs;
             }
             Dst_ofs += Next_ofs;
 
@@ -278,14 +286,14 @@ VOID Replace_rdt(VOID)
         pG->Rbj_set_flg <<= 1;
     }
 
-    Memcpy((UCHAR*)pG->pRoom->pRbj + Dst_ofs, (UCHAR*)pG->pRoom->pRbj + pG->pRoom->pRbj[0], Keep_num * sizeof(RBJ_ENTRY));
+    Memcpy(RbjPtr(Dst_ofs), RbjPtr(pG->pRoom->pRbj[RBJ_TBL_OFS]), Keep_num * sizeof(RBJ_ENTRY));
 
-    pG->pRoom->pRbj[0] = Dst_ofs;
+    pG->pRoom->pRbj[RBJ_TBL_OFS] = Dst_ofs;
     Dst_ofs += Keep_num * sizeof(RBJ_ENTRY);
-    pG->pRoom->pRbj[1] = Keep_num;
+    pG->pRoom->pRbj[RBJ_NUM] = Keep_num;
 
     Adj = (ULONG)pG->pRoom->pEdt0 - ((ULONG)pG->pRoom->pRbj + Dst_ofs);
-    Memcpy((UCHAR*)pG->pRoom->pRbj + Dst_ofs, pG->pRoom->pEdt0, (ULONG)pG->pRoom->pVb0 - (ULONG)pG->pRoom->pEdt0);
+    Memcpy(RbjPtr(Dst_ofs), pG->pRoom->pEdt0, (ULONG)pG->pRoom->pVb0 - (ULONG)pG->pRoom->pEdt0);
 
     pG->pRoom->pEdt0 = (ULONG*)((ULONG)pG->pRoom->pEdt0 - Adj);
     pG->pRoom->pVh0 = (ULONG*)((ULONG)pG->pRoom->pVh0 - Adj);

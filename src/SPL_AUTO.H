@@ -350,10 +350,10 @@ static VOID Aida_mv02_br_1(register ENEMY_WORK* pEm);
 static VOID Aida_mv02(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    PL_R1_MV_BACK decision: on Routine_2 RNO_INIT sets Timer1 to a turn step of +-0x60 and clears
+    PL_R1_MV_BACK decision: on Routine_2 RNO_INIT sets Timer1 to a turn step of +-96 and clears
     Timer2; adds Timer1 to Cdir_y every frame, going to PL_R1_MV_STAND once within 0x200 of the
     player's heading after more than 5 frames (Timer2), or after more than 120. Aida_mv03
-    resets Timer1 to +-0x80 on the first frame, so only one +-0x60 step is made first. the
+    resets Timer1 to +-128 on the first frame, so only one +-96 step is made first. the
     Goto00_ck result is scaled straight into Timer1 and the Timer2 tests cast to SCHAR,
     for code generation
 
@@ -363,7 +363,7 @@ static VOID Aida_mv03_br(register ENEMY_WORK* pEm);
 
 /*
     motion for PL_R1_MV_BACK and SPL_R1_BACK_GOAL: starts the back-walk motion picked by D_life_u, setting
-    Timer1 to +-0x80, Timer0 to 0x3C and Timer2 to 0; then plays it with footstep sounds,
+    Timer1 to +-128, Timer0 to 60 and Timer2 to 0; then plays it with footstep sounds,
     counting Timer2 up, halving Spd_x while Hokan_flg is nonzero, and moves by the speed
 
     pEm       sub-player enemy
@@ -373,7 +373,7 @@ static VOID Aida_mv03_br(register ENEMY_WORK* pEm);
 static VOID Aida_mv03(register ENEMY_WORK* pEm, register ULONG Kan, register ULONG Seq);
 
 /*
-    PL_R1_MV_TURN decision: turns toward the player by 0x50 and goes to PL_R1_MV_STAND once within
+    PL_R1_MV_TURN decision: turns toward the player by 80 and goes to PL_R1_MV_STAND once within
     that step
 
     pEm       sub-player enemy
@@ -516,7 +516,7 @@ static VOID Aida_mv05_w1_t5_br(VOID);
 
 /*
     PL_AIM_TURN: sets motion 9 without advancing it and turns toward the target until
-    within 0x10, then goes to PL_AIM_READY. no code in this file selects PL_AIM_TURN
+    within 16, then goes to PL_AIM_READY. no code in this file selects PL_AIM_TURN
 
     pEm       sub-player enemy
  */
@@ -568,7 +568,7 @@ static VOID Aida_mv08_br(VOID);
     climb up one level, stepped by Routine_3: sets Cdir_y from SplClimbDir and eases it
     each frame until Cdir_y & 0x3E0 is 0; then, with Routine_2 bit 1 set, goes on to the
     next Routine_1 (the drop). otherwise plays the room's climb motion and part way through moves pEm forward,
-    up 0x708 and one floor (later in the motion for Ids 0x45/0x4F). at the end Routine_1
+    up 1800 and one floor (later in the motion for Ids 0x45/0x4F). at the end Routine_1
     becomes PL_R1_MV_STAND for the sub-player, else PL_R1_MV_TURN (from PL_R1_SCE_CLIMB_WALK) or PL_R1_MV_AIM
 
     pEm       sub-player enemy
@@ -608,7 +608,7 @@ static VOID Aida_mv_nop_br(VOID);
 
 /*
     SPL_R1_FACE_PLAYER decision (move types 0, 1, 2, 5, 6): turns toward the player's heading and
-    goes to PL_R1_MV_STAND once within 0x50. the pointer local for G.Player.Cdir_y is kept for
+    goes to PL_R1_MV_STAND once within 80. the pointer local for G.Player.Cdir_y is kept for
     code generation
 
     pEm       sub-player enemy
@@ -617,7 +617,7 @@ static VOID Aida_mv0a(register ENEMY_WORK* pEm);
 
 /*
     SPL_R1_FACE_PLAYER decision (move types 3, 4, 7-10): turns toward the player's heading plus
-    0x800 and goes to PL_R1_MV_STAND once within 0x50
+    0x800 and goes to PL_R1_MV_STAND once within 80
 
     pEm       sub-player enemy
  */
@@ -648,7 +648,7 @@ static VOID Aida_mv0b_br_1(register ENEMY_WORK* pEm);
 static VOID Aida_mv0b(register ENEMY_WORK* pEm);
 
 /*
-    SPL_R1_FACE_GOAL decision: turns toward the goal, going to PL_R1_MV_WALK once within 0x50
+    SPL_R1_FACE_GOAL decision: turns toward the goal, going to PL_R1_MV_WALK once within 80
 
     pEm       sub-player enemy
  */

@@ -145,7 +145,7 @@ ULONG Plc_gun_eff(SCE_TASK* pSce);
 /*
     sets the work's Neck_flg for neck mode record byte 1, stores the three Neck_point values (their meaning depends on the
     mode) and the neck turn steps in part 8's PartsNeck Sce_add_dir_y/z. for NECK_TRACE the first two values are a work type and enemy
-    number, turned into a G.pEnemy index in Neck_point_x, with Neck_point_y set to -0x8000
+    number, turned into a G.pEnemy index in Neck_point_x, with Neck_point_y set to -32768
 
     pSce   script task, Data at the opcode record
  */
@@ -239,7 +239,7 @@ ULONG Sce_bgmtbl_set(SCE_TASK* pSce);
 
 /*
     starts fade slot record byte 1 with FadeSet (blend byte 2, colour mask byte 3, priority 7, level change Add per frame)
-    over a 320x240 rectangle. for a nonzero Add the start level is 0 when positive and Add + 0x8000 when negative
+    over a 320x240 rectangle. for a nonzero Add the start level is 0 when positive and Add - 32768 when negative
 
     pSce   script task, Data at the opcode record
  */

@@ -227,13 +227,13 @@ static VOID Em27_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
     pEm->Down_cnt = 0;
     pEm->Damage_cnt = DAMAGE_CNT_NONE;
 
-    pEm->Spd_x = 0x96;
+    pEm->Spd_x = 150;
 
     pEm->Life = (Rnd() & 1) + 1;
 
     pEm->Neck_flg = 0;
     pEm->Neck_no = 0;
-    pEm->Spd_x = 0x50;
+    pEm->Spd_x = 80;
 
     pEm->Be_flg |= EM_BE_EFF_CLUT_LO;
 
@@ -294,7 +294,7 @@ static VOID Em27_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         i = 10;
         do
         {
-            Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0x800000, pEm->Clut + 0x1E0);
+            Texture_Move(&pP_ptr->Attribute, pEm->Tpage, 0x800000, pEm->Clut + 480);
 
             pP_ptr->Be_flg |= EM27_PARTS_BE_HIDDEN;
             pP_ptr++;
@@ -329,7 +329,7 @@ static VOID Em27_Init(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Pos_y = Sv.vy + pP_ptr[4].Workm.t[1];
         pEm->Pos_z = Sv.vz + pP_ptr[4].Workm.t[2];
         pEm->Be_flg |= EM_BE_JOINT_EXTRA;
-        pEm->Size = 0x800;
+        pEm->Size = 2048;
         pEm->Damage_cnt = DAMAGE_CNT_HOLD;
     }
 
@@ -366,11 +366,11 @@ static VOID Em27_mv00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 static VOID Em27_mv01_br(ENEMY_WORK* pEm)
 {
     register ULONG LL;    // distance to the player (L_pl)
-    SHORT Ck;             // Goto00_ck result: 0 when the player is within 0x80 of the facing
+    SHORT Ck;             // Goto00_ck result: 0 when the player is within 128 of the facing
 
     LL = pEm->L_pl;
 
-    Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80);
+    Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 128);
 
     if (LL < 3000 && !Ck)
     {
@@ -444,7 +444,7 @@ static VOID Em27_mv01(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_x -= 20;
         }
 
-        Add = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 0x10);
+        Add = Goto00_ck(pEm, pEm->Dest_x, pEm->Dest_z, 16);
 
         if (!(Rnd() & 3))
         {
@@ -545,7 +545,7 @@ static VOID Em27_mv02(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer1 = 0;
 
     case EM27_LEAP_AIR:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x28);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 40);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x200);
         Add_speedXYZ(pEm, 0, 0);
 
@@ -763,7 +763,7 @@ static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = (Rnd() & 0x1F) + 20;
 
     case EM27_RIDE_CRAWL:
-        Goto00(pEm, pEm->Sce_free0, pEm->Sce_free1, 0x10);
+        Goto00(pEm, pEm->Sce_free0, pEm->Sce_free1, 16);
 
         if (pEm->Spd_x < 60)
         {
@@ -793,7 +793,7 @@ static VOID Em27_mv03(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Spd_x -= 40;
         }
 
-        Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x10);    // result not used
+        Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 16);      // result not used
 
         Sv.vx = 0;
         Sv.vy = EF->Drf_0;
@@ -851,9 +851,9 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         EF->Dir_h = (EF->Dir_h - G.Player.Cdir_y) & ANGLE_MASK;
 
-        pEm->Timer0 = 0x40 - ((Rnd() & 1) << 7);
+        pEm->Timer0 = 64 - ((Rnd() & 1) << 7);
 
-        EF->Hajiki = (Rnd() & 0x3F) + 0x186;
+        EF->Hajiki = (Rnd() & 0x3F) + 390;
         EF->Etc_flg &= ~EM27_EF_FATAL;
         pEm->Damage_cnt |= DAMAGE_CNT_HOLD;
         Pad_vib_set1(8, 80, 0);
@@ -939,7 +939,7 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             G.Player.pEnemy_ptr = (ULONG*)pEm;
             G.Player.pSub1_kan_t_ptr = pEm->pSub1_kan_t_ptr;
             G.Player.pSub1_seq_t_ptr = pEm->pSub1_seq_t_ptr;
-            pEm->Timer3 = 0x84;
+            pEm->Timer3 = -124;
         }
         if (pEm->Timer3 & 0x80)
         {
@@ -962,7 +962,7 @@ static VOID Em27_mv04(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
     case EM27_GRAB_CLIMB:
         Rot = (ANGLE_45 + 320) - EF->Dir_h;
-        pEm->Timer1 = 0x140;
+        pEm->Timer1 = 320;
         if ((Rot & ANGLE_MASK) < (ANGLE_45 + 128))
         {
             pEm->Timer1 = 0;
@@ -1296,7 +1296,7 @@ static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 0;
 
     case EM27_APPR_SLIDE:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 256);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
         pEm->Spd_x -= pEm->Timer0 * 2;
@@ -1312,7 +1312,7 @@ static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         break;
 
     case EM27_APPR_WAIT:
-        // Timer2 is cleared every frame, so it turns only while more than 0x200 off; the 0x20 test never matters
+        // Timer2 is cleared every frame, so it turns only while more than 0x200 off; the 32 test never matters
         pEm->Timer2 = 0;
         Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, ANGLE_45);
         if (Ck)
@@ -1320,7 +1320,7 @@ static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Timer2 = 1;
         }
 
-        Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x20);
+        Ck = Goto00_ck(pEm, G.Player.Pos_x, G.Player.Pos_z, 32);
         if (!Ck)
         {
             pEm->Timer2 = 0;
@@ -1328,7 +1328,7 @@ static VOID Em27_mv05(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
 
         if (S8(pEm->Timer2))
         {
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x80);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 128);
         }
 
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
@@ -1406,7 +1406,7 @@ static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pP = G.pEnemy[2]->pSin_parts_ptr + 4;
         Sv.vx = pEm->Timer0;
         Sv.vy = pEm->Timer0 / 5 + 60;
-        Sv.vz = 0x40 - (Rnd() & 0x7F);
+        Sv.vz = 64 - (Rnd() & 0x7F);
         ApplyMatrixSV(&pP->Workm, &Sv, &Sv);
         pEm->Pos_x = Sv.vx + pP->Workm.t[0];
         pEm->Pos_y = Sv.vy + pP->Workm.t[1];
@@ -1471,7 +1471,7 @@ static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         Snd_se_enem(5, pEm);
 
     case EM27_EMERGE_GROW:
-        pEm->Size += 0x12 + pEm->Timer1 * 30;
+        pEm->Size += 18 + pEm->Timer1 * 30;
         pEm->Timer1 *= -1;
         if (pEm->Size > ONE)
         {
@@ -1488,11 +1488,11 @@ static VOID Em27_mv06(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             Snd_se_enem(5, pEm);
         }
 
-        pEm->Spd_x = 0x10 - (Rnd() & 0x1F);
-        pEm->Spd_z = 0x10 - (Rnd() & 0x1F);
+        pEm->Spd_x = 16 - (Rnd() & 0x1F);
+        pEm->Spd_z = 16 - (Rnd() & 0x1F);
         pEm->Pos_x += pEm->Spd_x;
         pEm->Pos_z += pEm->Spd_z;
-        pEm->Cdir_y = pEm->Cdir_y - (Rnd() - 0x80);
+        pEm->Cdir_y = pEm->Cdir_y - (Rnd() - 128);
 
         if (pEm->Timer0 < 90)
         {
@@ -1560,7 +1560,7 @@ static VOID Em27_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         pEm->Timer0 = 0;
 
     case EM27_WAIT_SLIDE:
-        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x40);
+        Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 64);
         JointMove(pEm, Kan, Seq, JOINT_FWD, 0x100);
         Add_speedXZ(pEm, 0);
 
@@ -1581,7 +1581,7 @@ static VOID Em27_mv07(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
             pEm->Routine_2 = EM27_WAIT_LUNGE;
             SetMove(pEm, 13, 0, 7);
 
-            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 0x100);
+            Goto00(pEm, G.Player.Pos_x, G.Player.Pos_z, 256);
 
             break;
         }
@@ -1713,9 +1713,9 @@ static VOID Em27_die00(ENEMY_WORK* pEm, ULONG Kan, ULONG Seq)
         if (!(pEm->Timer0 & 0x1F) && !S8(pEm->Timer3))
         {
             pP_ptr = pEm->pSin_parts_ptr;
-            Sv.vx = (Rnd() >> 1) + 0x40;
+            Sv.vx = (Rnd() >> 1) + 64;
             Sv.vy = 200;
-            Sv.vz = 0x40 - (Rnd() >> 1);
+            Sv.vz = 64 - (Rnd() >> 1);
             EspCall(0x00, 0, 1, 0x5F4, Rnd() << 4, &pP_ptr->Workm, &Sv);
         }
 

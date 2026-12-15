@@ -32,7 +32,7 @@ static LOADTASK Ld_task_tbl[15] =
     { DIEDEMO_BIN,  Die_demo,     &Diedemo_adr   },  //  2 //
     { SELECT_BIN,   Select_main,  &Select_adr    },  //  3 //
     { CONFIG_BIN,   Config,       &Config_adr    },  //  4 //
-    { OPENING_BIN,  Opening,      &Opening_adr   },  //  5 //
+    { OPENING_BIN,  Open,         &Opening_adr   },  //  5 //
     { ENDING_BIN,   Ending,       &Ending_adr    },  //  6 //
     { RESULT_BIN,   Result_task,  &Result_adr    },  //  7 //
     { STAGE1_BIN,   Stage1,       &Stage_adr     },  //  8 //
