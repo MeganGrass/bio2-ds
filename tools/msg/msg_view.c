@@ -58,7 +58,7 @@ static void column(HWND list, int i, const wchar_t* name, int width)
 
 static HWND make_list(HWND parent, int id)
 {
-    HWND h = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_TABSTOP | WS_BORDER | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
+    HWND h = CreateWindowExW(0, WC_LISTVIEWW, L"", WS_CHILD | WS_TABSTOP | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS,
                              0, 0, 0, 0, parent, (HMENU)(INT_PTR)id, A.hinst, NULL);
     ListView_SetExtendedListViewStyle(h, LVS_EX_FULLROWSELECT | LVS_EX_DOUBLEBUFFER);
     return h;
@@ -137,7 +137,7 @@ static LRESULT CALLBACK preview_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         bi.bmiHeader.biPlanes = 1;
         bi.bmiHeader.biBitCount = 32;
         ExcludeClipRect(dc, img.left, img.top, img.right, img.bottom);
-        SetDCBrushColor(dc, A.dark ? RGB(0x25, 0x25, 0x26) : GetSysColor(COLOR_BTNFACE));
+        SetDCBrushColor(dc, ui_color(UI_C_CARD));
         FillRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
         SelectClipRgn(dc, NULL);
         /* whole multiples keep the pixels; a shrunk picture is averaged */
@@ -152,6 +152,8 @@ static LRESULT CALLBACK preview_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     }
     return DefWindowProcW(h, m, wp, lp);
 }
+
+static void show_pane(int tab);
 
 static HWND make(HWND parent, const wchar_t* cls, const wchar_t* text, DWORD style, int id)
 {
@@ -171,7 +173,7 @@ void view_create(HWND parent)
     wc.lpszClassName = kPreviewClass;
     wc.hCursor = LoadCursorW(NULL, MAKEINTRESOURCEW(32512));
     RegisterClassW(&wc);
-    A.tree = make(parent, WC_TREEVIEWW, L"", WS_TABSTOP | WS_BORDER | TVS_HASLINES | TVS_LINESATROOT | TVS_HASBUTTONS | TVS_SHOWSELALWAYS, ID_CTL_TREE);
+    A.tree = make(parent, WC_TREEVIEWW, L"", WS_TABSTOP | TVS_HASLINES | TVS_LINESATROOT | TVS_HASBUTTONS | TVS_SHOWSELALWAYS, ID_CTL_TREE);
     A.table_label = make(parent, L"Static", L"Table:", 0, 0);
     A.table = make(parent, L"ComboBox", L"", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, ID_CTL_TABLE);
     A.list = make_list(parent, ID_CTL_LIST);
@@ -181,7 +183,7 @@ void view_create(HWND parent)
     column(A.list, 2, L"State", 62);
     column(A.list, 3, L"Text", 900);
     A.edit_label = make(parent, L"Static", L"", SS_ENDELLIPSIS | SS_NOPREFIX, 0);
-    A.edit = make(parent, L"Edit", L"", WS_TABSTOP | WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | ES_NOHIDESEL, ID_CTL_EDIT);
+    A.edit = make(parent, L"Edit", L"", WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | ES_NOHIDESEL, ID_CTL_EDIT);
     SendMessageW(A.edit, EM_SETLIMITTEXT, 0x20000, 0);
     A.stage_label = make(parent, L"Static", L"Font stage:", 0, 0);
     A.stage = make(parent, L"ComboBox", L"", WS_TABSTOP | WS_VSCROLL | CBS_DROPDOWNLIST, ID_CTL_STAGE);
@@ -200,6 +202,7 @@ void view_create(HWND parent)
     A.preview = make(parent, kPreviewClass, L"", 0, 0);
     A.info = make(parent, L"Static", L"", SS_NOPREFIX, 0);
     A.tabb = make(parent, WC_TABCONTROLW, L"", WS_TABSTOP | WS_CLIPSIBLINGS, ID_CTL_TABB);
+    SendMessageW(A.tabb, TCM_SETPADDING, 0, MAKELPARAM(dp(12), dp(5)));
     for (i = 0; i < TAB_COUNT; i++)
     {
         memset(&ti, 0, sizeof(ti));
@@ -221,16 +224,26 @@ void view_create(HWND parent)
         cell(A.codes, i, 1, g_codes[i].bytes);
         cell(A.codes, i, 2, g_codes[i].what);
     }
-    A.bytes = CreateWindowExW(0, L"Edit", L"", WS_CHILD | WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY, 0, 0, 0, 0,
+    A.bytes = CreateWindowExW(0, L"Edit", L"", WS_CHILD | WS_VSCROLL | ES_MULTILINE | ES_READONLY, 0, 0, 0, 0,
                               parent, (HMENU)ID_CTL_BYTES, A.hinst, NULL);
-    A.output = CreateWindowExW(0, L"Edit", L"", WS_CHILD | WS_BORDER | WS_VSCROLL | ES_MULTILINE | ES_READONLY, 0, 0, 0, 0,
+    A.output = CreateWindowExW(0, L"Edit", L"", WS_CHILD | WS_VSCROLL | ES_MULTILINE | ES_READONLY, 0, 0, 0, 0,
                                parent, (HMENU)ID_CTL_OUTPUT, A.hinst, NULL);
     SendMessageW(A.output, EM_SETLIMITTEXT, 0x100000, 0);
     A.results = make_list(parent, ID_CTL_RESULTS);
     column(A.results, 0, L"File", 150);
     column(A.results, 1, L"Message", 120);
     column(A.results, 2, L"Folder", 700);
-    view_show_tab(TAB_PROBLEMS);
+    ui_hook_combo(A.table);
+    ui_hook_combo(A.stage);
+    ui_hook_combo(A.item);
+    ui_hook_button(A.prev);
+    ui_hook_button(A.next);
+    ui_set_back(A.table, UI_C_WIDGET);
+    ui_set_back(A.stage, UI_C_WIDGET);
+    ui_set_back(A.item, UI_C_WIDGET);
+    ui_set_back(A.prev, UI_C_WIDGET);
+    ui_set_back(A.next, UI_C_WIDGET);
+    show_pane(TAB_PROBLEMS);
 }
 
 static HFONT font_of(const wchar_t* face, int points)
@@ -871,7 +884,7 @@ void view_set_page(int page)
 
 /* ------------------------------------------------------------------------------ panes */
 
-void view_show_tab(int tab)
+static void show_pane(int tab)
 {
     HWND panes[TAB_COUNT];
     int i;
@@ -889,6 +902,25 @@ void view_show_tab(int tab)
     {
         ShowWindow(panes[i], i == tab ? SW_SHOWNA : SW_HIDE);
     }
+}
+
+void view_show_tab(int tab)
+{
+    if (!A.S.showbottom)
+    {
+        /* the panel opens with the pane already chosen; ui_layout shows it */
+        if (tab >= 0 && tab < TAB_COUNT)
+        {
+            TabCtrl_SetCurSel(A.tabb, tab);
+        }
+        A.S.showbottom = 1;
+        ui_relayout(A.hwnd);
+    }
+    else
+    {
+        show_pane(tab);
+    }
+    ui_refresh_rail();
 }
 
 void view_insert_code(int row)

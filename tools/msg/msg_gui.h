@@ -44,6 +44,7 @@
 #include "msg_core.h"
 #include "msg_text.h"
 #include "msg_font.h"
+#include "../ui/ui_modern.h"
 
 #define MAXP MSG_PATH
 
@@ -54,7 +55,8 @@
     X(EXIT) X(UNDO) X(REDO) X(CUT) X(COPY) X(PASTE) X(SELALL) X(FIND) X(FINDNEXT) X(FINDPREV) X(REVERT_MSG)      \
     X(NEXTMSG) X(PREVMSG) X(NEXTPAGE) X(PREVPAGE) X(NEXTPROB) X(THEME_AUTO) X(THEME_LIGHT) X(THEME_DARK)         \
     X(STAGE_AUTO) X(STAGE_1) X(STAGE_2) X(STAGE_3) X(STAGE_4) X(STAGE_5) X(STAGE_6) X(STAGE_7)                   \
-    X(TAB_PROBLEMS) X(TAB_CODES) X(TAB_BYTES) X(TAB_OUTPUT) X(TAB_RESULTS) X(SHORTCUTS) X(ABOUT)
+    X(TAB_PROBLEMS) X(TAB_CODES) X(TAB_BYTES) X(TAB_OUTPUT) X(TAB_RESULTS) X(SHORTCUTS) X(ABOUT)         \
+    X(VIEW_EXPLORER) X(VIEW_PANEL) X(VIEW_CODES) X(VIEW_RAIL) X(NEW_MEMO)
 
 enum
 {
@@ -63,7 +65,7 @@ enum
     CMD_LIST(X)
 #undef X
     ID_CMD_LAST,
-    ID_CTL_TB = 2000,
+    ID_CTL_RAIL = 2000,
     ID_CTL_STATUS,
     ID_CTL_TREE,
     ID_CTL_TABLE,
@@ -103,6 +105,8 @@ typedef struct
     int stage;                  /* font of files that name no stage, 1..7 */
     int win_x, win_y, win_w, win_h, maximized;
     int leftw, rightw, bottomh, edith;  /* device independent pixels */
+    int showleft, showbottom;   /* explorer and bottom panel open */
+    int railopen;               /* the activity bar shows labels */
 } Settings;
 
 typedef struct
@@ -157,13 +161,13 @@ typedef struct
 typedef struct
 {
     HINSTANCE hinst;
-    HWND hwnd, tb, status, tree, table_label, table, list, edit_label, edit;
+    HWND hwnd, rail, status, tree, table_label, table, list, edit_label, edit;
     HWND stage_label, stage, prev, next, page_label, item_label, item, preview, info;
     HWND tabb, problems, codes, bytes, output, results;
     HWND dlg;                   /* the open dialog, or NULL */
     HACCEL accel;
     HFONT ui_font, mono_font, text_font;
-    HBRUSH br_panel, br_back;
+    HBRUSH br_panel, br_back, br_widget;  /* window, card and toolbar widget colours */
     int dpi;
     int dark;
     int test_mode;
@@ -260,6 +264,11 @@ void status_msg(const char* fmt, ...);
     returns   root folder or ""
  */
 const char* ui_guard_root(void);
+
+/*
+    marks the activity bar items whose panel is open
+ */
+void ui_refresh_rail(void);
 
 /*
     updates title, status bar and menu state after any change of the document
@@ -637,6 +646,20 @@ void dlg_find(void);
 void dlg_text(const wchar_t* title, const wchar_t* body);
 
 /*
+    opens the window that makes a new memo (file menu document) from the disc of the root folder
+ */
+void dlg_memo(void);
+
+/*
+    fills a field of the memo window, for automation
+
+    field     slot, picture or height (value is the row of the list), image, title or text
+    value     new value
+    returns   1 when the memo window is open and has the field
+ */
+int dlg_memo_set(const char* field, const char* value);
+
+/*
     presses a button of the open dialog
 
     button    ok, cancel, discard, next, prev, all or browse
@@ -666,7 +689,7 @@ int dlg_pick(int save, const wchar_t* filter, const char* name, char* out);
 /* ----------------------------------------------------------------------------- msg_dark.c */
 
 /*
-    draws the dark menu bar and background of the main window
+    draws the menu bar of the main window
 
     h         main window
     m         message
@@ -678,21 +701,12 @@ int dlg_pick(int save, const wchar_t* filter, const char* name, char* out);
 int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res);
 
 /*
-    draws the toolbar with custom draw
-
-    cd        custom draw notification
-    returns   custom draw result
- */
-LRESULT dark_toolbar_draw(NMTBCUSTOMDRAW* cd);
-
-/*
-    themes the parts of the main window Windows draws light; called for both themes, and a session that
-    was never dark is left alone
+    paints the parts of the main window Windows would draw itself in the current theme
  */
 void dark_apply(void);
 
 /*
-    themes a dialog and its controls; in the light theme a dialog that was never dark is left alone
+    gives a dialog and its controls the current theme
 
     h         dialog window
  */

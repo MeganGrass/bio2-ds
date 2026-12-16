@@ -21,7 +21,7 @@
 #include "scd_gui.h"
 
 #define HEX_ROW 74
-#define LV_STYLE (WS_CHILD | WS_CLIPSIBLINGS | WS_BORDER | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS)
+#define LV_STYLE (WS_CHILD | WS_CLIPSIBLINGS | LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS)
 
 static HFONT g_mono;
 static int g_tree_sync;
@@ -114,7 +114,7 @@ static HWND mk_list(int id)
 
 static HWND mk_edit(int id, DWORD style)
 {
-    return CreateWindowExW(0, L"EDIT", NULL, WS_CHILD | WS_CLIPSIBLINGS | WS_BORDER | style, 0, 0, 0, 0, A.hwnd, (HMENU)(INT_PTR)id, A.hinst, NULL);
+    return CreateWindowExW(0, L"EDIT", NULL, WS_CHILD | WS_CLIPSIBLINGS | style, 0, 0, 0, 0, A.hwnd, (HMENU)(INT_PTR)id, A.hinst, NULL);
 }
 
 static void tab_add(HWND tab, int i, const wchar_t* text)
@@ -1870,6 +1870,14 @@ void pn_bytes_update(void)
     g_lv_sync--;
 }
 
+void pn_bytes_flush(void)
+{
+    if (g_bytes_dirty)
+    {
+        pn_bytes_update();
+    }
+}
+
 void pn_bytes_follow_caret(void)
 {
     const ScdCompiled* c = A.good;
@@ -2004,13 +2012,37 @@ static void lv_fill(HWND h, int col, int minw)
     }
 }
 
+void pn_hide_left(void)
+{
+    HWND all[] = {A.tree, A.opfilter, A.oplist, A.opdoc, A.cfilter, A.cgroup, A.clist};
+    int i;
+    for (i = 0; i < (int)(sizeof(all) / sizeof(all[0])); i++)
+    {
+        ShowWindow(all[i], SW_HIDE);
+    }
+}
+
+void pn_hide_bottom(void)
+{
+    HWND all[] = {A.problems, A.output, A.bytes_hdr, A.bytes_list, A.bytes_hex};
+    int i;
+    for (i = 0; i < (int)(sizeof(all) / sizeof(all[0])); i++)
+    {
+        ShowWindow(all[i], SW_HIDE);
+    }
+}
+
+static void show_left_controls(int tab);
+static void show_bottom_controls(int tab);
+
 void pn_layout_left(RECT* rc)
 {
     RECT d;
-    int fh = dp(24);
+    int fh = dp(28);
     int w;
     int docH;
     tab_display_rect(A.tabl, rc, &d);
+    show_left_controls(A.S.lefttab);
     w = d.right - d.left;
     put(A.tree, d.left, d.top, w, d.bottom - d.top);
     docH = (d.bottom - d.top) * 36 / 100;
@@ -2031,6 +2063,7 @@ void pn_layout_bottom(RECT* rc)
     int hh = dp(22);
     int lw;
     tab_display_rect(A.tabb, rc, &d);
+    show_bottom_controls(A.S.bottomtab);
     w = d.right - d.left;
     put(A.problems, d.left, d.top, w, d.bottom - d.top);
     put(A.output, d.left, d.top, w, d.bottom - d.top);
@@ -2042,6 +2075,26 @@ void pn_layout_bottom(RECT* rc)
     lv_fill(A.bytes_list, 3, 200);
 }
 
+static void show_left_controls(int tab)
+{
+    ShowWindow(A.tree, tab == 0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.opfilter, tab == 1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.oplist, tab == 1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.opdoc, tab == 1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.cfilter, tab == 2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.cgroup, tab == 2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.clist, tab == 2 ? SW_SHOW : SW_HIDE);
+}
+
+static void show_bottom_controls(int tab)
+{
+    ShowWindow(A.problems, tab == 0 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.output, tab == 1 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.bytes_hdr, tab == 2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.bytes_list, tab == 2 ? SW_SHOW : SW_HIDE);
+    ShowWindow(A.bytes_hex, tab == 2 ? SW_SHOW : SW_HIDE);
+}
+
 void pn_show_left(int tab)
 {
     if (tab < 0 || tab > 2)
@@ -2050,18 +2103,17 @@ void pn_show_left(int tab)
     }
     A.S.lefttab = tab;
     SendMessageW(A.tabl, TCM_SETCURSEL, (WPARAM)tab, 0);
-    ShowWindow(A.tree, tab == 0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.opfilter, tab == 1 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.oplist, tab == 1 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.opdoc, tab == 1 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.cfilter, tab == 2 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.cgroup, tab == 2 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.clist, tab == 2 ? SW_SHOW : SW_HIDE);
-    if (!A.S.showleft)
+    if (A.S.showleft)
     {
-        A.S.showleft = 1;
-        layout();
+        show_left_controls(tab);
     }
+    else
+    {
+        /* the layout shows them once they are placed */
+        A.S.showleft = 1;
+        ui_relayout(A.hwnd);
+    }
+    rail_update();
 }
 
 void pn_show_bottom(int tab)
@@ -2072,19 +2124,20 @@ void pn_show_bottom(int tab)
     }
     A.S.bottomtab = tab;
     SendMessageW(A.tabb, TCM_SETCURSEL, (WPARAM)tab, 0);
-    ShowWindow(A.problems, tab == 0 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.output, tab == 1 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.bytes_hdr, tab == 2 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.bytes_list, tab == 2 ? SW_SHOW : SW_HIDE);
-    ShowWindow(A.bytes_hex, tab == 2 ? SW_SHOW : SW_HIDE);
-    if (!A.S.showbottom)
+    if (A.S.showbottom)
+    {
+        show_bottom_controls(tab);
+        if (tab == 2)
+        {
+            pn_bytes_update();
+        }
+    }
+    else
     {
         A.S.showbottom = 1;
-        layout();
-    }
-    if (tab == 2)
-    {
-        pn_bytes_update();
+        /* filled by the relayout, before the new arrangement is seen */
+        g_bytes_dirty |= tab == 2;
+        ui_relayout(A.hwnd);
     }
 }
 
@@ -2590,18 +2643,21 @@ void pn_create(HWND parent)
     (void)parent;
     A.tabl = CreateWindowExW(0, WC_TABCONTROLW, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | TCS_FOCUSNEVER, 0, 0, 0, 0, A.hwnd,
                              (HMENU)(INT_PTR)ID_CTL_TABL, A.hinst, NULL);
+    SendMessageW(A.tabl, TCM_SETPADDING, 0, MAKELPARAM(dp(10), dp(5)));
     tab_add(A.tabl, 0, L"Outline");
     tab_add(A.tabl, 1, L"Opcodes");
     tab_add(A.tabl, 2, L"Constants");
     A.tabb = CreateWindowExW(0, WC_TABCONTROLW, NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | TCS_FOCUSNEVER, 0, 0, 0, 0, A.hwnd,
                              (HMENU)(INT_PTR)ID_CTL_TABB, A.hinst, NULL);
+    SendMessageW(A.tabb, TCM_SETPADDING, 0, MAKELPARAM(dp(12), dp(5)));
     tab_add(A.tabb, 0, L"Problems");
     tab_add(A.tabb, 1, L"Output");
     tab_add(A.tabb, 2, L"Bytes");
 
-    A.tree = CreateWindowExW(0, WC_TREEVIEWW, NULL, WS_CHILD | WS_CLIPSIBLINGS | WS_BORDER | TVS_HASLINES | TVS_LINESATROOT | TVS_HASBUTTONS | TVS_SHOWSELALWAYS, 0,
+    A.tree = CreateWindowExW(0, WC_TREEVIEWW, NULL, WS_CHILD | WS_CLIPSIBLINGS | TVS_HASLINES | TVS_LINESATROOT | TVS_HASBUTTONS | TVS_SHOWSELALWAYS, 0,
                              0, 0, 0, A.hwnd, (HMENU)(INT_PTR)ID_CTL_TREE, A.hinst, NULL);
     A.opfilter = mk_edit(ID_CTL_OPFILTER, ES_AUTOHSCROLL);
+    ui_hook_field(A.opfilter);
     SendMessageW(A.opfilter, EM_SETCUEBANNER, TRUE, (LPARAM)L"Filter opcodes (p: predicates only)");
     A.oplist = mk_list(ID_CTL_OPLIST);
     lv_col(A.oplist, 0, L"Name", 110, LVCFMT_LEFT);
@@ -2610,9 +2666,14 @@ void pn_create(HWND parent)
     lv_col(A.oplist, 3, L"Summary", 400, LVCFMT_LEFT);
     A.opdoc = mk_edit(ID_CTL_OPDOC, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL);
     A.cfilter = mk_edit(ID_CTL_CFILTER, ES_AUTOHSCROLL);
+    ui_hook_field(A.cfilter);
     SendMessageW(A.cfilter, EM_SETCUEBANNER, TRUE, (LPARAM)L"Filter constants");
     A.cgroup = CreateWindowExW(0, L"COMBOBOX", NULL, WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | CBS_DROPDOWNLIST, 0, 0, 0, 0, A.hwnd,
                                (HMENU)(INT_PTR)ID_CTL_CGROUP, A.hinst, NULL);
+    ui_hook_combo(A.cgroup);
+    ui_set_back(A.opfilter, UI_C_CARD);
+    ui_set_back(A.cfilter, UI_C_CARD);
+    ui_set_back(A.cgroup, UI_C_CARD);
     A.clist = mk_list(ID_CTL_CLIST);
     lv_col(A.clist, 0, L"Name", 150, LVCFMT_LEFT);
     lv_col(A.clist, 1, L"Value", 100, LVCFMT_LEFT);
@@ -2635,12 +2696,10 @@ void pn_create(HWND parent)
     lv_col(A.bytes_list, 2, L"Bytes", 230, LVCFMT_LEFT);
     lv_col(A.bytes_list, 3, L"Disassembly", 420, LVCFMT_LEFT);
     A.bytes_hex = CreateWindowExW(0, L"RICHEDIT50W", NULL,
-                                  WS_CHILD | WS_CLIPSIBLINGS | WS_BORDER | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL,
+                                  WS_CHILD | WS_CLIPSIBLINGS | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_NOHIDESEL,
                                   0, 0, 0, 0, A.hwnd, (HMENU)(INT_PTR)ID_CTL_BYTES_HEX, A.hinst, NULL);
     SendMessageW(A.bytes_hex, EM_SETTARGETDEVICE, 0, 1);
     /* a child window is created below its siblings: the tab controls must be under the panes they carry */
     SetWindowPos(A.tabl, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     SetWindowPos(A.tabb, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    pn_show_left(0);
-    pn_show_bottom(0);
 }

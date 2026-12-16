@@ -17,6 +17,7 @@ rem     tools\scd\scd_panes.c   outline, opcode and constant browsers, problems,
 rem     tools\scd\scd_dlg.c     dialogs and the folder verification
 rem     tools\scd\scd_dark.c    dark theme drawing of menus, toolbar, tabs, headers, status bar and dialogs
 rem     tools\scd\scd_test.c    automation mode (scd --gui-test), screenshots
+rem     tools\ui\ui_modern.c    rounded controls, activity bar and palette shared with msg (ui_modern.h)
 rem     tools\scd\scd.manifest  common controls 6, per-monitor DPI, UTF-8 code page, long paths (embedded)
 rem
 rem The room-script headers SCD_DEF.H and SCD_OP.H are in tools\scd\ beside scd.exe, which reads them at run
@@ -80,7 +81,7 @@ if not exist "%OBJ%" mkdir "%OBJ%"
 if "%TEST%"=="1" (
     cl /nologo /O2 /W4 /D_CRT_SECURE_NO_WARNINGS /Fo"%OBJ%/" /Fe"%OUT%" "%HERE%scd_apitest.c" "%HERE%scd_core.c" "%HERE%scd_docs.c" /link psapi.lib
 ) else (
-    cl /nologo /O2 /W4 /D_CRT_SECURE_NO_WARNINGS /Fo"%OBJ%/" /Fe"%OUT%" "%HERE%scd_main.c" "%HERE%scd_cli.c" "%HERE%scd_core.c" "%HERE%scd_docs.c" "%HERE%scd_floc.c" "%HERE%scd_ui.c" "%HERE%scd_doc.c" "%HERE%scd_edit.c" "%HERE%scd_assist.c" "%HERE%scd_panes.c" "%HERE%scd_dlg.c" "%HERE%scd_dark.c" "%HERE%scd_test.c" /link /SUBSYSTEM:CONSOLE /MANIFEST:EMBED /MANIFESTINPUT:"%HERE%scd.manifest"
+    cl /nologo /O2 /W4 /D_CRT_SECURE_NO_WARNINGS /Fo"%OBJ%/" /Fe"%OUT%" "%HERE%scd_main.c" "%HERE%scd_cli.c" "%HERE%scd_core.c" "%HERE%scd_docs.c" "%HERE%scd_floc.c" "%HERE%scd_ui.c" "%HERE%scd_doc.c" "%HERE%scd_edit.c" "%HERE%scd_assist.c" "%HERE%scd_panes.c" "%HERE%scd_dlg.c" "%HERE%scd_dark.c" "%HERE%scd_test.c" "%HERE%..\ui\ui_modern.c" /link /SUBSYSTEM:CONSOLE /MANIFEST:EMBED /MANIFESTINPUT:"%HERE%scd.manifest"
 )
 if errorlevel 1 (
     echo scd: build failed

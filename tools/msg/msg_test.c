@@ -150,7 +150,7 @@ static int tokenize(const char* line, char* buf, size_t cap, char** argv, int ma
             break;
         }
         /* only the text of type and settext has escapes: paths keep their backslashes */
-        escapes = n && (!strcmp(argv[0], "type") || !strcmp(argv[0], "settext"));
+        escapes = n && (!strcmp(argv[0], "type") || !strcmp(argv[0], "settext") || !strcmp(argv[0], "memo"));
         argv[n++] = buf + k;
         while (*p && (inq || (*p != ' ' && *p != '\t')) && k + 2 < cap)
         {
@@ -391,6 +391,22 @@ static int run(int argc, char** argv, char* msg, size_t cap)
             return dlg_set(quoted);
         }
         return !strcmp(v, "set") ? dlg_set(argc > 2 ? argv[2] : "") : dlg_press(v);
+    }
+    if (!strcmp(c, "memo") && argc > 2)
+    {
+        return dlg_memo_set(v, argv[2]);
+    }
+    if (!strcmp(c, "fieldkey") && argc > 1)
+    {
+        /* Ctrl+key on the text field of the memo window, or of the editor without one */
+        HWND e = A.dlg ? GetDlgItem(A.dlg, 10) : A.edit;
+        unsigned vk = !_stricmp(v, "backspace") ? VK_BACK : !_stricmp(v, "delete") ? VK_DELETE
+                                                     : (unsigned)(v[0] & ~0x20);
+        if (argc > 2)
+        {
+            SendMessageW(e, EM_SETSEL, (WPARAM)atoi(argv[2]), (LPARAM)atoi(argv[2]));
+        }
+        return e && ui_edit_key(e, vk, 1, 0);
     }
     if (!strcmp(c, "cmd"))
     {

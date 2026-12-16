@@ -210,6 +210,7 @@ static void settings_defaults(void)
     s->bottomh = 150;
     s->showleft = 1;
     s->showbottom = 1;
+    s->railopen = 0;
     s->showstatus = 1;
 }
 
@@ -269,6 +270,7 @@ void settings_load(void)
     s->bottomtab = ini_int(L"Window", L"BottomTab", 0);
     s->showleft = ini_int(L"Window", L"ShowLeft", 1);
     s->showbottom = ini_int(L"Window", L"ShowBottom", 1);
+    s->railopen = ini_int(L"Window", L"RailOpen", 0);
     s->showstatus = ini_int(L"Window", L"ShowStatus", 1);
     for (i = 0; i < 10; i++)
     {
@@ -354,6 +356,7 @@ void settings_save(void)
     ini_put_int(L"Window", L"BottomTab", s->bottomtab);
     ini_put_int(L"Window", L"ShowLeft", s->showleft);
     ini_put_int(L"Window", L"ShowBottom", s->showbottom);
+    ini_put_int(L"Window", L"RailOpen", s->railopen);
     ini_put_int(L"Window", L"ShowStatus", s->showstatus);
     for (i = 0; i < 10; i++)
     {
@@ -775,6 +778,7 @@ static HMENU build_menu(void)
     AppendMenuW(m, MF_SEPARATOR, 0, NULL);
     add_item(m, ID_VIEW_SHOWLEFT, L"Show Left &Pane");
     add_item(m, ID_VIEW_SHOWBOTTOM, L"Show Bottom Pa&ne");
+    add_item(m, ID_VIEW_RAIL, L"Activity Bar La&bels");
     add_item(m, ID_VIEW_LINENUMS, L"&Line Numbers");
     add_item(m, ID_VIEW_WORDWRAP, L"&Word Wrap");
     add_item(m, ID_VIEW_STATUSBAR, L"&Status Bar");
@@ -931,101 +935,75 @@ int accel_lookup(int vk, int ctrl, int shift)
     return 0;
 }
 
-/* ------------------------------------------------------------------------------- toolbar */
+/* ----------------------------------------------------------------- activity bar, toolbar */
 
-typedef struct
-{
-    int id;
-    int image;
-    const wchar_t* text;
-    const wchar_t* tip;
-} TbBtn;
+/* the activity bar: file and edit actions, under them the switches of the panels */
+static const UiItem kRail[] = {
+    {ID_VIEW_RAIL, 0xE700, L"Collapse", L"Show or hide labels", 0},
+    {0},
+    {ID_FILE_NEW, 0xE8A5, L"New", L"New (Ctrl+N)", 0},
+    {ID_FILE_OPEN, 0xE8E5, L"Open file", L"Open (Ctrl+O)", 0},
+    {ID_FILE_SAVE, 0xE74E, L"Save", L"Save (Ctrl+S)", 0},
+    {ID_EDIT_UNDO, 0xE7A7, L"Undo", L"Undo (Ctrl+Z)", 0},
+    {ID_EDIT_REDO, 0xE7A6, L"Redo", L"Redo (Ctrl+Y)", 0},
+    {ID_EDIT_FIND, 0xE721, L"Find", L"Find (Ctrl+F)", 0},
+    {ID_EDIT_REPLACE, 0xE8AB, L"Replace", L"Replace (Ctrl+H)", 0},
+    {0},
+    {ID_RAIL_OUTLINE, 0xE8FD, L"Outline", L"Scripts of the room", 0},
+    {ID_RAIL_OPCODES, 0xE943, L"Opcodes", L"Opcode list", 0},
+    {ID_RAIL_CONSTS, 0xE8EC, L"Constants", L"Constants of the headers", 0},
+    {ID_VIEW_SHOWBOTTOM, 0xE90E, L"Panel", L"Show or hide the bottom panel", 1},
+};
 
-static const TbBtn kTb[] = {
-    {ID_FILE_NEW, STD_FILENEW, NULL, L"New (Ctrl+N)"},
-    {ID_FILE_OPEN, STD_FILEOPEN, NULL, L"Open (Ctrl+O)"},
-    {ID_FILE_SAVE, STD_FILESAVE, NULL, L"Save (Ctrl+S)"},
-    {0, 0, NULL, NULL},
-    {ID_EDIT_UNDO, STD_UNDO, NULL, L"Undo (Ctrl+Z)"},
-    {ID_EDIT_REDO, STD_REDOW, NULL, L"Redo (Ctrl+Y)"},
-    {0, 0, NULL, NULL},
-    {ID_EDIT_FIND, STD_FIND, NULL, L"Find (Ctrl+F)"},
-    {ID_EDIT_REPLACE, STD_REPLACE, NULL, L"Replace (Ctrl+H)"},
-    {0, 0, NULL, NULL},
-    {ID_SCRIPT_CHECK, -1, L"Check", L"Compile the script now (F5)"},
-    {ID_SCRIPT_BUILDRDT, -1, L"Build RDT...", L"Compile and write a room file (F6)"},
-    {ID_SCRIPT_COMPARE, -1, L"Compare", L"Show what saving would change in the room file"},
-    {0, 0, NULL, NULL},
-    {ID_TOOLS_VERIFY, -1, L"Verify folder...", L"Round-trip every room of a folder"},
+/* the toolbar widget: what is done with the script */
+static const UiItem kTool[] = {
+    {ID_SCRIPT_CHECK, 0xE73E, L"Check", L"Compile the script now (F5)", 0},
+    {ID_SCRIPT_BUILDRDT, 0xE90F, L"Build RDT...", L"Compile and write a room file (F6)", 0},
+    {ID_SCRIPT_COMPARE, 0xE89A, L"Compare", L"Show what saving would change in the room file", 0},
+    {0},
+    {ID_TOOLS_VERIFY, 0xE9D5, L"Verify folder...", L"Round-trip every room of a folder", 0},
 };
 
 static void toolbar_create(void)
 {
-    int i;
-    TBBUTTON b[sizeof(kTb) / sizeof(kTb[0])];
-    A.tb = CreateWindowExW(0, TOOLBARCLASSNAMEW, NULL, WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_LIST | TBSTYLE_TOOLTIPS | CCS_NODIVIDER,
-                           0, 0, 0, 0, A.hwnd, (HMENU)(INT_PTR)ID_CTL_TB, A.hinst, NULL);
-    SendMessageW(A.tb, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
-    SendMessageW(A.tb, TB_SETEXTENDEDSTYLE, 0, TBSTYLE_EX_MIXEDBUTTONS);
-    if (dpi_of() >= 144)
-    {
-        SendMessageW(A.tb, TB_SETBITMAPSIZE, 0, MAKELONG(24, 24));
-        SendMessageW(A.tb, TB_LOADIMAGES, IDB_STD_LARGE_COLOR, (LPARAM)HINST_COMMCTRL);
-    }
-    else
-    {
-        SendMessageW(A.tb, TB_LOADIMAGES, IDB_STD_SMALL_COLOR, (LPARAM)HINST_COMMCTRL);
-    }
-    memset(b, 0, sizeof(b));
-    for (i = 0; i < (int)(sizeof(kTb) / sizeof(kTb[0])); i++)
-    {
-        if (!kTb[i].id)
-        {
-            b[i].fsStyle = BTNS_SEP;
-            b[i].iBitmap = 6;
-            continue;
-        }
-        b[i].idCommand = kTb[i].id;
-        b[i].fsState = TBSTATE_ENABLED;
-        if (kTb[i].image >= 0)
-        {
-            b[i].iBitmap = kTb[i].image;
-            b[i].fsStyle = BTNS_BUTTON;
-        }
-        else
-        {
-            b[i].iBitmap = I_IMAGENONE;
-            b[i].fsStyle = BTNS_BUTTON | BTNS_SHOWTEXT | BTNS_AUTOSIZE;
-            b[i].iString = (INT_PTR)kTb[i].text;
-        }
-    }
-    SendMessageW(A.tb, TB_ADDBUTTONSW, (WPARAM)(sizeof(kTb) / sizeof(kTb[0])), (LPARAM)b);
-    SendMessageW(A.tb, TB_AUTOSIZE, 0, 0);
+    ui_set_look(A.dark, dpi_of());
+    A.rail = ui_bar_create(A.hwnd, A.hinst, ID_CTL_RAIL, kRail, (int)(sizeof(kRail) / sizeof(kRail[0])), 1);
+    A.tool = ui_bar_create(A.hwnd, A.hinst, ID_CTL_TOOL, kTool, (int)(sizeof(kTool) / sizeof(kTool[0])), 0);
+    ui_bar_expand(A.rail, A.S.railopen);
 }
 
 void tb_state_update(void)
 {
-    if (!A.tb)
+    if (!A.rail || !A.edit)
     {
         return;
     }
-    SendMessageW(A.tb, TB_ENABLEBUTTON, ID_EDIT_UNDO, MAKELONG(SendMessageW(A.edit, EM_CANUNDO, 0, 0) ? TRUE : FALSE, 0));
-    SendMessageW(A.tb, TB_ENABLEBUTTON, ID_EDIT_REDO, MAKELONG(SendMessageW(A.edit, EM_CANREDO, 0, 0) ? TRUE : FALSE, 0));
-    SendMessageW(A.tb, TB_ENABLEBUTTON, ID_SCRIPT_COMPARE, MAKELONG(A.doc.kind == DOC_RDT ? TRUE : FALSE, 0));
+    ui_bar_enable(A.rail, ID_EDIT_UNDO, SendMessageW(A.edit, EM_CANUNDO, 0, 0) != 0);
+    ui_bar_enable(A.rail, ID_EDIT_REDO, SendMessageW(A.edit, EM_CANREDO, 0, 0) != 0);
+    ui_bar_enable(A.tool, ID_SCRIPT_COMPARE, A.doc.kind == DOC_RDT);
 }
 
-static void toolbar_tip(NMTBGETINFOTIPW* t)
+void rail_update(void)
 {
-    int i;
-    for (i = 0; i < (int)(sizeof(kTb) / sizeof(kTb[0])); i++)
+    ui_bar_check(A.rail, ID_RAIL_OUTLINE, A.S.showleft && A.S.lefttab == 0);
+    ui_bar_check(A.rail, ID_RAIL_OPCODES, A.S.showleft && A.S.lefttab == 1);
+    ui_bar_check(A.rail, ID_RAIL_CONSTS, A.S.showleft && A.S.lefttab == 2);
+    ui_bar_check(A.rail, ID_VIEW_SHOWBOTTOM, A.S.showbottom);
+}
+
+/* a panel button of the activity bar opens its tab of the left pane, or closes the pane it shows */
+static void rail_left(int tab)
+{
+    if (A.S.showleft && A.S.lefttab == tab)
     {
-        if (kTb[i].id == t->iItem && kTb[i].tip)
-        {
-            wcsncpy(t->pszText, kTb[i].tip, (size_t)t->cchTextMax - 1);
-            t->pszText[t->cchTextMax - 1] = 0;
-            return;
-        }
+        A.S.showleft = 0;
+        ui_relayout(A.hwnd);
     }
+    else
+    {
+        pn_show_left(tab);
+    }
+    rail_update();
 }
 
 /* ---------------------------------------------------------------------- fonts and themes */
@@ -1078,6 +1056,7 @@ void apply_theme(void)
     A.dark = A.S.theme == 2 || (A.S.theme == 0 && system_dark());
     dark = A.dark ? TRUE : FALSE;
     DwmSetWindowAttribute(A.hwnd, 20, &dark, sizeof(dark));
+    ui_set_look(A.dark, dpi_of());
     if (A.bk_brush)
     {
         DeleteObject(A.bk_brush);
@@ -1101,34 +1080,38 @@ void apply_settings(void)
 
 /* ---------------------------------------------------------------------------------- layout */
 
+static RECT g_card[3];          /* the panels behind the controls */
+static int g_ncard;
+
 static int split_w(void)
 {
-    return dp(5);
+    return dp(UI_GAP);
 }
 
 void layout(void)
 {
     RECT rc;
-    int tbh = 0;
     int sbh = 0;
     int y0;
     int y1;
+    int x0;
+    int right;
     int lw = 0;
     int bh = 0;
     int sp = split_w();
+    int pad = dp(UI_PAD);
     int cap = dp(24);
     int ex;
     int ey;
     int gw;
+    int toolw;
     RECT r;
     if (!A.hwnd || !A.edit || A.closing)
     {
         return;
     }
+    ui_set_look(A.dark, dpi_of());
     GetClientRect(A.hwnd, &rc);
-    SendMessageW(A.tb, TB_AUTOSIZE, 0, 0);
-    GetWindowRect(A.tb, &r);
-    tbh = r.bottom - r.top;
     if (A.S.showstatus)
     {
         ShowWindow(A.status, SW_SHOW);
@@ -1140,8 +1123,14 @@ void layout(void)
     {
         ShowWindow(A.status, SW_HIDE);
     }
-    y0 = tbh;
-    y1 = rc.bottom - sbh;
+    x0 = ui_bar_width(A.rail);
+    SetWindowPos(A.rail, NULL, 0, 0, x0, rc.bottom - sbh, SWP_NOZORDER);
+    right = rc.right - dp(UI_GAP);
+    toolw = ui_bar_width(A.tool);
+    toolw = toolw > right - x0 ? right - x0 : toolw;
+    SetWindowPos(A.tool, NULL, x0, dp(UI_GAP), toolw, dp(UI_TOOLBAR_H), SWP_NOZORDER);
+    y0 = dp(UI_GAP) + dp(UI_TOOLBAR_H) + dp(UI_GAP);
+    y1 = rc.bottom - sbh - dp(UI_GAP);
     if (y1 < y0 + 50)
     {
         y1 = y0 + 50;
@@ -1153,17 +1142,17 @@ void layout(void)
         {
             lw = dp(160);
         }
-        if (lw > (rc.right - rc.left) / 2)
+        if (lw > (right - x0) / 2)
         {
-            lw = (rc.right - rc.left) / 2;
+            lw = (right - x0) / 2;
         }
     }
     if (A.S.showbottom)
     {
         bh = dp(A.S.bottomh);
-        if (bh < dp(80))
+        if (bh < dp(96))
         {
-            bh = dp(80);
+            bh = dp(96);
         }
         if (bh > (y1 - y0) * 6 / 10)
         {
@@ -1174,35 +1163,62 @@ void layout(void)
         int top_h = y1 - y0 - (bh ? bh + sp : 0);
         RECT lr;
         RECT br;
-        lr.left = 0;
-        lr.top = y0;
-        lr.right = lw;
-        lr.bottom = y0 + top_h;
+        g_ncard = 0;
         ShowWindow(A.tabl, lw ? SW_SHOW : SW_HIDE);
         ShowWindow(A.split_l, lw ? SW_SHOW : SW_HIDE);
         if (lw)
         {
+            SetRect(&lr, x0, y0, x0 + lw, y0 + top_h);
+            g_card[g_ncard++] = lr;
+            InflateRect(&lr, -pad, -pad);
             pn_layout_left(&lr);
-            SetWindowPos(A.split_l, NULL, lw, y0, sp, top_h, SWP_NOZORDER);
+            SetWindowPos(A.split_l, NULL, x0 + lw, y0, sp, top_h, SWP_NOZORDER);
         }
-        ex = lw ? lw + sp : 0;
-        SetWindowPos(A.caption, NULL, ex, y0, rc.right - ex, cap, SWP_NOZORDER);
+        else
+        {
+            pn_hide_left();
+        }
+        ex = lw ? x0 + lw + sp : x0;
+        SetRect(&r, ex, y0, right, y0 + top_h);
+        g_card[g_ncard++] = r;
+        InflateRect(&r, -pad, -pad);
+        SetWindowPos(A.caption, NULL, r.left, r.top, r.right - r.left, cap, SWP_NOZORDER);
         gw = A.S.linenums ? ed_gutter_width() : 0;
-        ey = y0 + cap;
+        ey = r.top + cap;
         ShowWindow(A.gutter, gw ? SW_SHOW : SW_HIDE);
-        SetWindowPos(A.gutter, NULL, ex, ey, gw, top_h - cap, SWP_NOZORDER);
-        ed_layout(ex + gw, ey, rc.right - ex - gw, top_h - cap);
+        SetWindowPos(A.gutter, NULL, r.left, ey, gw, r.bottom - ey, SWP_NOZORDER);
+        ed_layout(r.left + gw, ey, r.right - r.left - gw, r.bottom - ey);
         ShowWindow(A.split_b, bh ? SW_SHOW : SW_HIDE);
         ShowWindow(A.tabb, bh ? SW_SHOW : SW_HIDE);
         if (bh)
         {
-            SetWindowPos(A.split_b, NULL, 0, y0 + top_h, rc.right, sp, SWP_NOZORDER);
-            br.left = 0;
-            br.top = y0 + top_h + sp;
-            br.right = rc.right;
-            br.bottom = y1;
+            SetWindowPos(A.split_b, NULL, x0, y0 + top_h, right - x0, sp, SWP_NOZORDER);
+            SetRect(&br, x0, y0 + top_h + sp, right, y1);
+            g_card[g_ncard++] = br;
+            InflateRect(&br, -pad, -pad);
             pn_layout_bottom(&br);
         }
+        else
+        {
+            pn_hide_bottom();
+        }
+    }
+    rail_update();
+    InvalidateRect(A.hwnd, NULL, TRUE);
+}
+
+/* the window behind the cards, painted on WM_ERASEBKGND */
+static void paint_background(HDC dc)
+{
+    RECT r;
+    int i;
+    ui_set_look(A.dark, dpi_of());
+    GetClientRect(A.hwnd, &r);
+    SetDCBrushColor(dc, ui_color(UI_C_WINDOW));
+    FillRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
+    for (i = 0; i < g_ncard; i++)
+    {
+        ui_card(dc, &g_card[i]);
     }
 }
 
@@ -1229,7 +1245,7 @@ static LRESULT CALLBACK split_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
             GetClientRect(A.hwnd, &rc);
             if (vertical)
             {
-                A.S.leftw = p.x * 96 / dpi_of();
+                A.S.leftw = (p.x - ui_bar_width(A.rail)) * 96 / dpi_of();
             }
             else
             {
@@ -1240,7 +1256,7 @@ static LRESULT CALLBACK split_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
                     GetWindowRect(A.status, &sb);
                     sbh = sb.bottom - sb.top;
                 }
-                A.S.bottomh = (rc.bottom - sbh - p.y) * 96 / dpi_of();
+                A.S.bottomh = (rc.bottom - sbh - dp(UI_GAP) - p.y) * 96 / dpi_of();
             }
             layout();
         }
@@ -1260,12 +1276,12 @@ static LRESULT CALLBACK split_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         {
             A.S.bottomh = A.S.bottomh > 120 ? 80 : 150;
         }
-        layout();
+        ui_relayout(A.hwnd);
         return 0;
     case WM_ERASEBKGND:
     {
         RECT rc;
-        HBRUSH br = CreateSolidBrush(ed_color(5));
+        HBRUSH br = CreateSolidBrush(ui_color(UI_C_WINDOW));
         GetClientRect(h, &rc);
         FillRect((HDC)wp, &rc, br);
         DeleteObject(br);
@@ -1280,7 +1296,10 @@ static LRESULT CALLBACK split_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
 static void caption_paint(HWND h)
 {
     PAINTSTRUCT ps;
-    HDC dc = BeginPaint(h, &ps);
+    HDC screen = BeginPaint(h, &ps);
+    HDC dc = CreateCompatibleDC(screen);
+    HBITMAP bmp;
+    HGDIOBJ old;
     RECT rc;
     HBRUSH br;
     char t[MAXP + 64];
@@ -1288,6 +1307,8 @@ static void caption_paint(HWND h)
     const char* badge;
     int ne;
     GetClientRect(h, &rc);
+    bmp = CreateCompatibleBitmap(screen, rc.right ? rc.right : 1, rc.bottom ? rc.bottom : 1);
+    old = SelectObject(dc, bmp);
     br = CreateSolidBrush(ed_color(6));
     FillRect(dc, &rc, br);
     DeleteObject(br);
@@ -1328,6 +1349,10 @@ static void caption_paint(HWND h)
         SetTextColor(dc, ed_color(7));
         DrawTextW(dc, L"decompiled text does not reproduce the original", -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
+    BitBlt(screen, 0, 0, rc.right, rc.bottom, dc, 0, 0, SRCCOPY);
+    SelectObject(dc, old);
+    DeleteObject(bmp);
+    DeleteDC(dc);
     EndPaint(h, &ps);
 }
 
@@ -1706,11 +1731,10 @@ void cmd_dispatch(int id)
         break;
     case ID_VIEW_BYTES:
         pn_show_bottom(2);
-        pn_bytes_update();
         break;
     case ID_VIEW_LINENUMS:
         A.S.linenums = !A.S.linenums;
-        layout();
+        ui_relayout(A.hwnd);
         break;
     case ID_VIEW_WORDWRAP:
         A.S.wordwrap = !A.S.wordwrap;
@@ -1718,15 +1742,25 @@ void cmd_dispatch(int id)
         break;
     case ID_VIEW_STATUSBAR:
         A.S.showstatus = !A.S.showstatus;
-        layout();
+        ui_relayout(A.hwnd);
+        break;
+    case ID_VIEW_RAIL:
+        A.S.railopen = !A.S.railopen;
+        ui_bar_expand(A.rail, A.S.railopen);
+        ui_relayout(A.hwnd);
+        break;
+    case ID_RAIL_OUTLINE:
+    case ID_RAIL_OPCODES:
+    case ID_RAIL_CONSTS:
+        rail_left(id - ID_RAIL_OUTLINE);
         break;
     case ID_VIEW_SHOWLEFT:
         A.S.showleft = !A.S.showleft;
-        layout();
+        ui_relayout(A.hwnd);
         break;
     case ID_VIEW_SHOWBOTTOM:
         A.S.showbottom = !A.S.showbottom;
-        layout();
+        ui_relayout(A.hwnd);
         break;
     case ID_VIEW_THEME_AUTO:
     case ID_VIEW_THEME_LIGHT:
@@ -2047,7 +2081,7 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     {
         MINMAXINFO* mi = (MINMAXINFO*)lp;
         mi->ptMinTrackSize.x = dp(560);
-        mi->ptMinTrackSize.y = dp(420);
+        mi->ptMinTrackSize.y = dp(540);
         return 0;
     }
     case WM_DPICHANGED:
@@ -2062,11 +2096,26 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
         layout();
         return 0;
     }
+    case UI_WM_RELAYOUT:
+        /* popups placed on the editor would stay behind when it moves */
+        ed_assist_hide();
+        layout();
+        /* what would else be drawn late, after the new arrangement is shown */
+        KillTimer(h, TM_HL);
+        ed_highlight(0);
+        if (A.S.showbottom && A.S.bottomtab == 2)
+        {
+            pn_bytes_flush();
+        }
+        return 0;
+    case WM_ERASEBKGND:
+        paint_background((HDC)wp);
+        return 1;
     case WM_COMMAND:
     {
         int id = LOWORD(wp);
         int code = HIWORD(wp);
-        if (id > ID_CMD_BASE && id < ID_CMD_LAST && (lp == 0 || (HWND)lp == A.tb))
+        if (id > ID_CMD_BASE && id < ID_CMD_LAST && (lp == 0 || (HWND)lp == A.rail || (HWND)lp == A.tool))
         {
             cmd_dispatch(id);
             return 0;
@@ -2101,15 +2150,6 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
                 ed_caret_changed();
             }
             return 0;
-        }
-        if (n->hwndFrom == A.tb && n->code == TBN_GETINFOTIPW)
-        {
-            toolbar_tip((NMTBGETINFOTIPW*)lp);
-            return 0;
-        }
-        if (n->hwndFrom == A.tb && n->code == NM_CUSTOMDRAW)
-        {
-            return dark_toolbar_draw((NMTBCUSTOMDRAW*)lp);
         }
         if (n->hwndFrom == A.status)
         {
@@ -2201,7 +2241,7 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_CTLCOLOREDIT:
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORSTATIC:
-        if (A.dark)
+        if (A.bk_brush)
         {
             SetTextColor((HDC)wp, ed_color(1));
             SetBkColor((HDC)wp, ed_color(0));
@@ -2290,13 +2330,14 @@ static int register_classes(void)
     {
         return 0;
     }
-    c.style = 0;
+    c.style = CS_HREDRAW | CS_VREDRAW;
     c.lpfnWndProc = caption_proc;
     c.lpszClassName = kCapClass;
     if (!RegisterClassExW(&c))
     {
         return 0;
     }
+    c.style = 0;
     c.lpfnWndProc = gutter_proc;
     c.lpszClassName = kGutterClass;
     c.hCursor = LoadCursorW(NULL, CURSOR_ARROW);
@@ -2517,10 +2558,12 @@ int gui_main(int argc, char** argv)
     }
     apply_theme();
     pn_headers_loaded();
+    /* the panes come back as they were left: the tabs are selected, layout shows what is open */
+    SendMessageW(A.tabl, TCM_SETCURSEL, (WPARAM)A.S.lefttab, 0);
+    SendMessageW(A.tabb, TCM_SETCURSEL, (WPARAM)A.S.bottomtab, 0);
     layout();
+    rail_update();
     ed_zoom(-1000);
-    pn_show_left(A.S.lefttab);
-    pn_show_bottom(A.S.bottomtab);
     ShowWindow(A.hwnd, A.offscreen ? SW_SHOWNOACTIVATE : (A.S.maximized && !A.test_mode ? SW_SHOWMAXIMIZED : SW_SHOW));
     UpdateWindow(A.hwnd);
     if (nfiles == 0 && !A.test_mode)
@@ -2557,6 +2600,10 @@ int gui_main(int argc, char** argv)
     }
     while (GetMessageW(&msg, NULL, 0, 0) > 0)
     {
+        if (ui_edit_message(&msg))
+        {
+            continue;
+        }
         if (A.find_dlg && IsDialogMessageW(A.find_dlg, &msg))
         {
             continue;

@@ -1776,6 +1776,7 @@
     <ClCompile Include="tools\msg\msg_cli.c" />
     <ClCompile Include="tools\msg\msg_core.c" />
     <ClCompile Include="tools\msg\msg_font.c" />
+    <ClCompile Include="tools\msg\msg_memo.c" />
     <ClCompile Include="tools\msg\msg_main.c" />
     <ClCompile Include="tools\msg\msg_tables.c" />
     <ClCompile Include="tools\msg\msg_text.c" />
@@ -1799,6 +1800,7 @@
     <ClCompile Include="tools\scd\scd_panes.c" />
     <ClCompile Include="tools\scd\scd_test.c" />
     <ClCompile Include="tools\scd\scd_ui.c" />
+    <ClCompile Include="tools\ui\ui_modern.c" />
     <ClCompile Include="tools\sdklibbuild.c" />
     <ClCompile Include="tools\sld\sld.c" />
   </ItemGroup>
@@ -1851,9 +1853,11 @@
     <ClInclude Include="src\CONFIG.H" />
     <ClInclude Include="Bio2\input\PAD_DEF.H" />
     <ClInclude Include="Bio2\input\PAD_CONFIG.H" />
+    <ClInclude Include="tools\ui\ui_modern.h" />
     <ClInclude Include="tools\msg\msg_cli.h" />
     <ClInclude Include="tools\msg\msg_core.h" />
     <ClInclude Include="tools\msg\msg_font.h" />
+    <ClInclude Include="tools\msg\msg_memo.h" />
     <ClInclude Include="tools\msg\msg_text.h" />
     <ClInclude Include="tools\msg\msg_gui.h" />
     <ClInclude Include="tools\gen_msg\gen_msg.h" />

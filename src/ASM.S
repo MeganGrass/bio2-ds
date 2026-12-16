@@ -130,13 +130,13 @@ Desld_proc:
     addiu   $17,$0,-256            # s1 = 0xffffff00, mask used below to build off - 2048
 # resume table, indexed by Desld_st.state: DESLD_ST_START, _SHORT_TAIL, _LIT_TAIL, _MATCH_LEN, _LONG_LEN (SLD.H)
 Desld_resume_tbl:
-    .word   FUN_80010184
-    .word   L_80010264
-    .word   L_80010380
-    .word   L_80010234
-    .word   L_8001035C
+    .word   Desld_decode
+    .word   Desld_resume_short_tail
+    .word   Desld_resume_lit_tail
+    .word   Desld_resume_match_len
+    .word   Desld_resume_long_len
 
-# FUN_80010184
+# Desld_decode
 # token decoder, the body of Desld_proc. Registers: t1 input cursor, t2 chunk end, t3 output cursor,
 # s4 control byte or count, s5 match source. Tokens (c = control byte):
 #   bit 4 clear: back-reference of (c & 0xf) + 3 bytes (nibble 15: 18 + one extra byte after the offset
@@ -147,8 +147,8 @@ Desld_resume_tbl:
 # between tokens src is also reset to the scratchpad base. A cut token saves what its resume needs:
 # the control byte or remaining literal count in pending, the match source in src. A literal run that
 # ends exactly at the chunk end leaves the state unchanged.
-    .globl  FUN_80010184
-FUN_80010184:
+    .globl  Desld_decode
+Desld_decode:
     lui     $1,0x0
     addiu   $1,$1,0x8              # Desld_st.src
     addu    $1,$1,$8
@@ -157,19 +157,19 @@ FUN_80010184:
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
     lw      $11,0x0($1)
-L_800101A4:
+Desld_next_token:
     lbu     $20,0x0($9)
     addiu   $9,$9,0x1
     andi    $13,$20,0x10
-    bne     $13,$0,L_80010200
+    bne     $13,$0,Desld_literal_token
     nop
-    bne     $9,$10,L_8001028C
+    bne     $9,$10,Desld_match_offset
     nop
     lui     $1,0x0
     addiu   $1,$1,0x14             # Desld_st.pending
     addu    $1,$1,$8
     sw      $20,0x0($1)
-    jal     FUN_800104d8
+    jal     Desld_leave
     addiu   $13,$0,0x4
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
@@ -181,13 +181,13 @@ L_800101A4:
     sw      $11,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
-L_80010200:
+Desld_literal_token:
     addiu   $12,$0,0xFF
-    bne     $20,$12,L_800103AC
+    bne     $20,$12,Desld_lit_count
     nop
     ori     $1,$0,0xffff
     add     $2,$0,$1
-    jal     FUN_800104e8
+    jal     Desld_restore
     lui     $1,0x0
     addiu   $1,$1,0x24             # Desld_st.saved_regs[1]
     addu    $1,$1,$8
@@ -195,7 +195,7 @@ L_80010200:
     jr      $15
     ori     $1,$0,0xffff
     add     $2,$0,$1
-L_80010234:
+Desld_resume_match_len:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -206,9 +206,9 @@ L_80010234:
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
     lw      $11,0x0($1)
-    j       L_800102FC
+    j       Desld_match_extra
     addiu   $20,$0,0xF
-L_80010264:
+Desld_resume_short_tail:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -219,7 +219,7 @@ L_80010264:
     addiu   $1,$1,0x14             # Desld_st.pending
     addu    $1,$1,$8
     lw      $20,0x0($1)
-L_8001028C:
+Desld_match_offset:
     lbu     $13,0x0($9)            # next byte: low 8 bits of off
     andi    $12,$20,0xe0           # top 3 bits of off, from bits 5-7 of the control byte
     or      $12,$12,$17            # merge with the mask: sign-extends off
@@ -228,15 +228,15 @@ L_8001028C:
     addu    $21,$11,$13            # s5 = match source = dst cursor + (off - 2048)
     andi    $20,$20,0xf            # low nibble is the length code (0-15)
     sltiu   $15,$20,0xf            # 15 means an extra length byte follows
-    bne     $0,$15,L_80010308
+    bne     $0,$15,Desld_match_copy
     addiu   $9,$9,0x1
-    bne     $9,$10,L_800102FC
+    bne     $9,$10,Desld_match_extra
     nop
     lui     $1,0x0
     addiu   $1,$1,0x8              # Desld_st.src
     addu    $1,$1,$8
     sw      $21,0x0($1)
-    jal     FUN_800104d8
+    jal     Desld_leave
     addiu   $13,$0,0xC
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
@@ -248,14 +248,14 @@ L_8001028C:
     sw      $11,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
-L_800102FC:
+Desld_match_extra:
     lbu     $13,0x0($9)
     addiu   $9,$9,0x1
     addu    $20,$13,$20
-L_80010308:
-    jal     FUN_80010560
+Desld_match_copy:
+    jal     Desld_copy_loop
     addiu   $20,$20,0x3
-    bne     $9,$10,L_800101A4
+    bne     $9,$10,Desld_next_token
     nop
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
@@ -265,7 +265,7 @@ L_80010308:
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
     sw      $11,0x0($1)
-    jal     FUN_800104d8
+    jal     Desld_leave
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -274,7 +274,7 @@ L_80010308:
     sw      $9,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
-L_8001035C:
+Desld_resume_long_len:
     lui     $9,0x1f80
     ori     $9,$9,0x0
     addiu   $21,$9,0x1
@@ -282,9 +282,9 @@ L_8001035C:
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
     lw      $11,0x0($1)
-    j       L_800103FC
+    j       Desld_lit_extra
     addiu   $20,$0,0x10
-L_80010380:
+Desld_resume_lit_tail:
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
@@ -294,19 +294,19 @@ L_80010380:
     addu    $1,$1,$8
     lw      $20,0x0($1)
     lui     $9,0x1f80
-    j       L_8001046C
+    j       Desld_lit_copy
     ori     $9,$9,0x0
-L_800103AC:
+Desld_lit_count:
     # count = 16 - (c & 0xf), by negating the low 5 bits of c
     ori     $20,$20,0xffe0
     xori    $20,$20,0xffff
     addiu   $20,$20,0x1
     addiu   $12,$20,-0x10
-    bne     $12,$0,L_80010408
+    bne     $12,$0,Desld_lit_split
     nop
-    bne     $9,$10,L_800103FC
+    bne     $9,$10,Desld_lit_extra
     nop
-    jal     FUN_800104d8
+    jal     Desld_leave
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
@@ -318,26 +318,26 @@ L_800103AC:
     sw      $11,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
-L_800103FC:
+Desld_lit_extra:
     lbu     $13,0x0($9)
     addiu   $9,$9,0x1
     addu    $20,$20,$13
-L_80010408:
+Desld_lit_split:
     addu    $12,$20,$9
     subu    $13,$12,$10
-    blez    $13,L_8001046C
+    blez    $13,Desld_lit_copy
     subu    $12,$12,$10
     lui     $1,0x0
     addiu   $1,$1,0x14             # Desld_st.pending
     addu    $1,$1,$8
     sw      $12,0x0($1)
     subu    $20,$10,$9
-    beq     $10,$9,L_8001043C
+    beq     $10,$9,Desld_lit_split_done
     add     $21,$9,$0
-    jal     FUN_80010560
+    jal     Desld_copy_loop
     nop
-L_8001043C:
-    jal     FUN_800104d8
+Desld_lit_split_done:
+    jal     Desld_leave
     addiu   $12,$0,0x8
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
@@ -349,27 +349,27 @@ L_8001043C:
     sw      $11,0x0($1)
     jr      $15
     addiu   $2,$0,0x0
-L_8001046C:
-    jal     FUN_80010560
+Desld_lit_copy:
+    jal     Desld_copy_loop
     add     $21,$9,$0
     addu    $9,$9,$20
-    beq     $9,$10,L_800104A4      # run ends at the chunk end: this path skips the state store
+    beq     $9,$10,Desld_chunk_end      # run ends at the chunk end: this path skips the state store
     lui     $1,0x0
     addiu   $1,$1,0x10             # Desld_st.state
     addu    $1,$1,$8
     sw      $0,0x0($1)
-    j       L_800101A4
+    j       Desld_next_token
     nop
     lui     $1,0x0                 # unreachable
     addiu   $1,$1,0x10             # Desld_st.state
     addu    $1,$1,$8
     sw      $0,0x0($1)
-L_800104A4:
+Desld_chunk_end:
     lui     $1,0x0
     addiu   $1,$1,0x0              # Desld_st.dst
     addu    $1,$1,$8
     sw      $11,0x0($1)
-    jal     FUN_800104d8
+    jal     Desld_leave
     lui     $9,0x1f80
     ori     $9,$9,0x0
     lui     $1,0x0
@@ -379,20 +379,20 @@ L_800104A4:
     jr      $15
     addiu   $2,$0,0x0
 
-# FUN_800104d8
-# called before each return of 0; loads s1 from Desld_st.saved_regs[1] and falls into FUN_800104e8
-    .globl  FUN_800104d8
-FUN_800104d8:
+# Desld_leave
+# called before each return of 0; loads s1 from Desld_st.saved_regs[1] and falls into Desld_restore
+    .globl  Desld_leave
+Desld_leave:
     lui     $1,0x0
     addiu   $1,$1,0x24             # Desld_st.saved_regs[1]
     addu    $1,$1,$8
     lw      $17,0x0($1)
 
-# FUN_800104e8
+# Desld_restore
 # restore and return: t7 = s6 (the return address Desld_proc saved, used by the decoder's "jr t7"
 # exits), restores s0 and s2-s6 from Desld_st.saved_regs, returns through ra
-    .globl  FUN_800104e8
-FUN_800104e8:
+    .globl  Desld_restore
+Desld_restore:
     addu    $15,$0,$22
     lui     $1,0x0
     addiu   $1,$1,0x20             # Desld_st.saved_regs[0]
@@ -425,21 +425,21 @@ FUN_800104e8:
     .word   0x00280821
     .word   0x8C370000
 
-# FUN_80010560
+# Desld_copy_loop
 # loop head of Desld_copy: s0 = bytes left to copy (from s4), s2 = block size (32), s3 = Desld_copy.
 # Each pass copies min(s0, 32) bytes by jumping into Desld_copy at the matching pair, with s5 and t3
 # moved back by the skipped bytes; Desld_copy returns here while s0 is not 0
-    .globl  FUN_80010560
-FUN_80010560:
+    .globl  Desld_copy_loop
+Desld_copy_loop:
     addu    $16,$20,$0
-L_80010564:
+Desld_copy_pass:
     addu    $12,$16,$0
     subu    $14,$12,$18
-    bltz    $14,L_8001057C
+    bltz    $14,Desld_copy_enter
     subu    $14,$18,$12
     addiu   $14,$0,0x0
     addiu   $12,$18,0x0
-L_8001057C:
+Desld_copy_enter:
     sll     $15,$14,0x3
     sll     $13,$14,0x2
     addu    $15,$15,$13
@@ -554,7 +554,7 @@ Desld_copy:
     addu    $21,$21,$12
     addu    $11,$11,$12
     subu    $16,$16,$12
-    bne     $16,$0,L_80010564
+    bne     $16,$0,Desld_copy_pass
     addu    $11,$11,$14
     jr      $31
     nop
@@ -569,7 +569,7 @@ Desld_st:
     .globl  memcpy16
 memcpy16:
     addu    $6,$5,$6
-L_8001077C:
+memcpy16_loop:
     lw      $8,0x0($5)
     lw      $9,0x4($5)
     lw      $10,0x8($5)
@@ -580,7 +580,7 @@ L_8001077C:
     sw      $10,0x8($4)
     sw      $11,0xc($4)
     sltu    $2,$5,$6
-    bne     $2,$0,L_8001077C
+    bne     $2,$0,memcpy16_loop
     addiu   $4,$4,0x10
     jr      $31
     nop

@@ -85,7 +85,7 @@ static int start_detached(void)
 
 int main(int argc, char** argv)
 {
-    static const char* const verbs[] = {"-l", "-d", "-c", "-x", "-r", "-t", "-h", "--help", "/?"};
+    static const char* const verbs[] = {"-l", "-d", "-c", "-x", "-r", "-t", "-m", "-h", "--help", "/?"};
     int test = 0;
     int detached = 0;
     int a;

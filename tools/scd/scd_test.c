@@ -1364,22 +1364,15 @@ static int hotshot(const char* what, int index, const char* path, char* msg, siz
     int ok;
     if (!strcmp(what, "tb") || !strcmp(what, "tbdown"))
     {
-        TBBUTTON b;
-        if (!SendMessageW(A.tb, TB_GETBUTTON, (WPARAM)index, (LPARAM)&b))
+        if (!ui_bar_show_state(A.rail, index, what[2] != 0))
         {
             snprintf(msg, cap, "no button %d", index);
             return 1;
         }
-        SendMessageW(A.tb, TB_SETHOTITEM, (WPARAM)index, 0);
-        if (what[2])
-        {
-            SendMessageW(A.tb, TB_PRESSBUTTON, (WPARAM)b.idCommand, TRUE);
-        }
         RedrawWindow(A.hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
         settle();
         ok = screenshot(path, NULL);
-        SendMessageW(A.tb, TB_PRESSBUTTON, (WPARAM)b.idCommand, FALSE);
-        SendMessageW(A.tb, TB_SETHOTITEM, (WPARAM)-1, 0);
+        ui_bar_show_state(A.rail, -1, 0);
         settle();
         return !ok;
     }

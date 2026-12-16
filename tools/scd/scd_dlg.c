@@ -385,7 +385,7 @@ void goto_dialog(void)
     INT_PTR r;
     dlg_begin(&d, L"Go to Line", 0, 0, 150, 56);
     dlg_ctrl(&d, NULL, STC, L"Line (or line:column):", 100, 8, 8, 134, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 20, 134, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 20, 134, 12, ES_AUTOHSCROLL | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"OK", IDOK, 38, 37, 50, 14, BS_DEFPUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Cancel", IDCANCEL, 92, 37, 50, 14, BS_PUSHBUTTON | WS_TABSTOP);
     r = run_dialog(dlg_finish(&d), goto_proc, 0);
@@ -737,7 +737,7 @@ void options_dialog(void)
     g_edit = A.S;
     dlg_begin(&d, L"Options", 0, 0, 310, 254);
     dlg_ctrl(&d, NULL, STC, L"Header directory (empty: ..\\..\\Bio2\\locale next to scd.exe):", 100, 8, 6, 294, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 18, 250, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 101, 8, 18, 250, 12, ES_AUTOHSCROLL | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Browse...", 115, 262, 17, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Include directories (the -I option, searched before the header directory):", 116, 8, 36, 294, 10, SS_LEFT);
     dlg_ctrl(&d, NULL, LBX, L"", 102, 8, 48, 250, 62, LBS_NOTIFY | WS_VSCROLL | WS_TABSTOP | WS_BORDER);
@@ -751,14 +751,14 @@ void options_dialog(void)
     dlg_ctrl(&d, NULL, STC, L"Theme:", 118, 180, 124, 30, 10, SS_LEFT);
     dlg_ctrl(&d, NULL, CMB, L"", 106, 214, 122, 60, 60, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL);
     dlg_ctrl(&d, NULL, STC, L"Editor font:", 119, 8, 144, 90, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 107, 100, 142, 70, 12, ES_AUTOHSCROLL | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 107, 100, 142, 70, 12, ES_AUTOHSCROLL | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Choose...", 127, 174, 141, 40, 14, BS_PUSHBUTTON | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Size:", 120, 220, 144, 20, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 108, 242, 142, 30, 12, ES_NUMBER | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 108, 242, 142, 30, 12, ES_NUMBER | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Check delay (ms):", 121, 8, 164, 90, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 109, 100, 162, 40, 12, ES_NUMBER | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 109, 100, 162, 40, 12, ES_NUMBER | WS_TABSTOP);
     dlg_ctrl(&d, NULL, STC, L"Recent files (1-10):", 125, 160, 164, 70, 10, SS_LEFT);
-    dlg_ctrl(&d, NULL, EDT, L"", 124, 232, 162, 24, 12, ES_NUMBER | WS_TABSTOP | WS_BORDER);
+    dlg_ctrl(&d, NULL, EDT, L"", 124, 232, 162, 24, 12, ES_NUMBER | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Check the script while typing", 110, 8, 182, 140, 10, BS_AUTOCHECKBOX | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Keep a .bak of a file on the first save", 111, 8, 194, 160, 10, BS_AUTOCHECKBOX | WS_TABSTOP);
     dlg_ctrl(&d, NULL, BTN, L"Also write a .c file beside a saved RDT", 112, 8, 206, 160, 10, BS_AUTOCHECKBOX | WS_TABSTOP);

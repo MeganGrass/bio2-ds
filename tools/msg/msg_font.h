@@ -144,6 +144,21 @@ void msg_draw(const MsgFont* f, const unsigned char* body, int n, const MsgDrawO
               unsigned char* rgb, MsgLayout* info);
 
 /*
+    lays out body[0..n) as msg_draw does and writes the palette index of every drawn texel
+
+    f         fonts
+    body      message bytes
+    n         length of body
+    opt       draw options; kind is MSG_DRAW_SET, color is not used
+    idx       w * h bytes, or NULL to only lay out
+    w         width of idx
+    h         height of idx
+    info      receives the layout
+ */
+void msg_draw_index(const MsgFont* f, const unsigned char* body, int n, const MsgDrawOpt* opt, unsigned char* idx,
+                    int w, int h, MsgLayout* info);
+
+/*
     writes the PNG file of an RGB image, each pixel repeated scale times each way
 
     rgb       w * h * 3 bytes

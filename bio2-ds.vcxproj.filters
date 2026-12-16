@@ -379,6 +379,9 @@
     <Filter Include="tools\scd">
       <UniqueIdentifier>{ef733366-ef3b-46be-b1d3-bd9dd39ae3eb}</UniqueIdentifier>
     </Filter>
+    <Filter Include="tools\ui">
+      <UniqueIdentifier>{3b7f2d14-9c6a-4e58-a1d2-5f8e0c4b7a96}</UniqueIdentifier>
+    </Filter>
     <Filter Include="tools\sld">
       <UniqueIdentifier>{934d27bb-3386-4bb0-8fe6-700eb9c7ca4e}</UniqueIdentifier>
     </Filter>
@@ -1389,6 +1392,9 @@
     <ClCompile Include="tools\msg\msg_font.c">
       <Filter>tools\msg</Filter>
     </ClCompile>
+    <ClCompile Include="tools\msg\msg_memo.c">
+      <Filter>tools\msg</Filter>
+    </ClCompile>
     <ClCompile Include="tools\msg\msg_main.c">
       <Filter>tools\msg</Filter>
     </ClCompile>
@@ -1454,6 +1460,9 @@
     </ClCompile>
     <ClCompile Include="tools\scd\scd_test.c">
       <Filter>tools\scd</Filter>
+    </ClCompile>
+    <ClCompile Include="tools\ui\ui_modern.c">
+      <Filter>tools\ui</Filter>
     </ClCompile>
     <ClCompile Include="tools\scd\scd_ui.c">
       <Filter>tools\scd</Filter>
@@ -1904,7 +1913,13 @@
     <ClInclude Include="tools\msg\msg_core.h">
       <Filter>tools\msg</Filter>
     </ClInclude>
+    <ClInclude Include="tools\ui\ui_modern.h">
+      <Filter>tools\ui</Filter>
+    </ClInclude>
     <ClInclude Include="tools\msg\msg_font.h">
+      <Filter>tools\msg</Filter>
+    </ClInclude>
+    <ClInclude Include="tools\msg\msg_memo.h">
       <Filter>tools\msg</Filter>
     </ClInclude>
     <ClInclude Include="tools\msg\msg_text.h">

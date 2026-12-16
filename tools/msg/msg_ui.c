@@ -30,6 +30,9 @@ App A;
 static const wchar_t kMainClass[] = L"MsgToolMain";
 static int g_drag;              /* 1 left, 2 right, 3 bottom, 4 editor splitter */
 static RECT g_split[4];
+static RECT g_card[6];          /* the panels behind the controls */
+static int g_ncard;
+static RECT g_toolcard;         /* the rounded toolbar widget */
 
 void u8w(const char* s, wchar_t* w, int cap)
 {
@@ -93,7 +96,15 @@ void status_msg(const char* fmt, ...)
 static void enable(int id, int on)
 {
     EnableMenuItem(GetMenu(A.hwnd), (UINT)id, MF_BYCOMMAND | (on ? MF_ENABLED : MF_GRAYED));
-    SendMessageW(A.tb, TB_ENABLEBUTTON, (WPARAM)id, MAKELPARAM(on, 0));
+    ui_bar_enable(A.rail, id, on);
+}
+
+void ui_refresh_rail(void)
+{
+    int tab = A.tabb ? TabCtrl_GetCurSel(A.tabb) : -1;
+    ui_bar_check(A.rail, ID_VIEW_EXPLORER, A.S.showleft);
+    ui_bar_check(A.rail, ID_VIEW_CODES, A.S.showbottom && tab == TAB_CODES);
+    ui_bar_check(A.rail, ID_VIEW_PANEL, A.S.showbottom && tab != TAB_CODES);
 }
 
 const char* ui_guard_root(void)
@@ -167,6 +178,7 @@ void ui_refresh(void)
     enable(ID_FINDPREV, on);
     CheckMenuRadioItem(m, ID_THEME_AUTO, ID_THEME_DARK, (UINT)(ID_THEME_AUTO + A.S.theme), MF_BYCOMMAND);
     CheckMenuRadioItem(m, ID_STAGE_AUTO, ID_STAGE_7, (UINT)(ID_STAGE_AUTO + A.stage_choice), MF_BYCOMMAND);
+    ui_refresh_rail();
 }
 
 /* ------------------------------------------------------------------------------ settings */
@@ -182,10 +194,12 @@ static void settings_defaults(void)
     A.S.rightw = 660;
     A.S.bottomh = 200;
     A.S.edith = 240;
+    A.S.showleft = 1;
+    A.S.showbottom = 1;
 }
 
 #define INT_SETTINGS(X)                                                                                          \
-    X(theme) X(stage) X(win_x) X(win_y) X(win_w) X(win_h) X(maximized) X(leftw) X(rightw) X(bottomh) X(edith)
+    X(theme) X(stage) X(win_x) X(win_y) X(win_w) X(win_h) X(maximized) X(leftw) X(rightw) X(bottomh) X(edith) X(showleft) X(showbottom) X(railopen)
 
 static void settings_load(void)
 {
@@ -334,8 +348,15 @@ void ui_apply_theme(void)
     int i;
     A.dark = A.S.theme == 2 || (A.S.theme == 0 && system_dark());
     dark = A.dark;
-    back = A.dark ? RGB(0x1E, 0x1E, 0x1E) : GetSysColor(COLOR_WINDOW);
-    fore = A.dark ? RGB(0xD4, 0xD4, 0xD4) : GetSysColor(COLOR_WINDOWTEXT);
+    ui_set_look(A.dark, A.dpi);
+    back = ui_color(UI_C_CARD);
+    fore = ui_color(UI_C_TEXT);
+    DeleteObject(A.br_panel);
+    DeleteObject(A.br_back);
+    DeleteObject(A.br_widget);
+    A.br_panel = CreateSolidBrush(ui_color(UI_C_WINDOW));
+    A.br_back = CreateSolidBrush(back);
+    A.br_widget = CreateSolidBrush(ui_color(UI_C_WIDGET));
     DwmSetWindowAttribute(A.hwnd, 20, &dark, sizeof(dark));
     lists[0] = A.list;
     lists[1] = A.problems;
@@ -354,11 +375,6 @@ void ui_apply_theme(void)
     SetWindowTheme(A.edit, A.dark ? L"DarkMode_Explorer" : NULL, NULL);
     SetWindowTheme(A.output, A.dark ? L"DarkMode_Explorer" : NULL, NULL);
     SetWindowTheme(A.bytes, A.dark ? L"DarkMode_Explorer" : NULL, NULL);
-    SetWindowTheme(A.table, A.dark ? L"DarkMode_CFD" : NULL, NULL);
-    SetWindowTheme(A.stage, A.dark ? L"DarkMode_CFD" : NULL, NULL);
-    SetWindowTheme(A.item, A.dark ? L"DarkMode_CFD" : NULL, NULL);
-    SetWindowTheme(A.prev, A.dark ? L"DarkMode_Explorer" : NULL, NULL);
-    SetWindowTheme(A.next, A.dark ? L"DarkMode_Explorer" : NULL, NULL);
     dark_apply();
     if (A.dlg)
     {
@@ -379,12 +395,21 @@ void ui_layout(void)
 {
     RECT c;
     RECT r;
+    RECT head;
+    RECT left = {0, 0, 0, 0};
+    RECT mid_top;
+    RECT mid_edit;
+    RECT view;
+    RECT panel = {0, 0, 0, 0};
+    int gap = dp(UI_GAP);
+    int pad = dp(UI_PAD);
+    int row = dp(26);
+    int rail;
+    int x0;
+    int right;
     int top;
     int bottom;
-    int w;
-    int gap = dp(5);
-    int row = dp(26);
-    int head;
+    int end;
     int lw;
     int rw;
     int bh;
@@ -393,21 +418,20 @@ void ui_layout(void)
     int cw;
     int x;
     int y;
-    int upper;
+    int w;
     int parts[3];
     int pw;
     int ph;
     RECT page;
     HWND panes[TAB_COUNT];
     int i;
-    if (!A.status)
+    int tab;
+    if (!A.status || !A.tabb)
     {
         return;
     }
+    ui_set_look(A.dark, A.dpi);
     GetClientRect(A.hwnd, &c);
-    SendMessageW(A.tb, TB_AUTOSIZE, 0, 0);
-    GetWindowRect(A.tb, &r);
-    top = r.bottom - r.top + dp(2);
     SendMessageW(A.status, WM_SIZE, 0, 0);
     GetWindowRect(A.status, &r);
     bottom = c.bottom - (r.bottom - r.top);
@@ -417,91 +441,146 @@ void ui_layout(void)
     parts[2] = -1;
     SendMessageW(A.status, SB_SETPARTS, 3, (LPARAM)parts);
 
-    lw = dp(A.S.leftw);
-    rw = dp(A.S.rightw);
+    rail = ui_bar_width(A.rail);
+    place(A.rail, 0, 0, rail, bottom);
+    x0 = rail;
+    right = w - gap;
+    SetRect(&head, x0, gap, right, gap + dp(UI_TOOLBAR_H));
+    top = head.bottom + gap;
+    end = bottom - gap;
+
+    memset(g_split, 0, sizeof(g_split));
     bh = dp(A.S.bottomh);
+    if (A.S.showbottom)
+    {
+        /* a small window gives up bottom pane height before the preview falls under 320x240 */
+        int room = end - top - gap - MSG_SCREEN_H - dp(72);
+        bh = bh > (end - top) / 2 ? (end - top) / 2 : bh;
+        if (bh > room)
+        {
+            bh = room > dp(96) ? room : dp(96);
+        }
+        SetRect(&panel, x0, end - bh, right, end);
+        SetRect(&g_split[2], x0, panel.top - gap, right, panel.top);
+        end = panel.top - gap;
+    }
+
+    lw = dp(A.S.leftw);
     lw = lw > w / 4 ? w / 4 : lw;
     /* a narrow window gives the message list room before the tree and the preview */
     if (w < dp(1100) && lw > dp(160))
     {
         lw = dp(160);
     }
-    rw = rw > w - lw - 2 * gap - dp(420) ? w - lw - 2 * gap - dp(420) : rw;
+    lw = A.S.showleft ? lw : 0;
+    cx = x0 + (lw ? lw + gap : 0);
+    rw = dp(A.S.rightw);
+    rw = rw > right - cx - gap - dp(360) ? right - cx - gap - dp(360) : rw;
     rw = rw < dp(332) ? dp(332) : rw;
-    /* under this width the item box takes a second row */
-    head = rw < dp(440) ? 2 * row : row;
-    bh = bh > (bottom - top) / 2 ? (bottom - top) / 2 : bh;
-    /* a small window gives up bottom pane height before the preview falls under 320x240 */
-    upper = bottom - top - gap - head - MSG_SCREEN_H - dp(72);
-    if (bh > upper)
+    cw = right - rw - gap - cx;
+
+    if (lw)
     {
-        bh = upper > dp(80) ? upper : dp(80);
+        SetRect(&left, x0, top, x0 + lw, end);
+        SetRect(&g_split[0], left.right, top, cx, end);
     }
-    upper = bottom - top - bh - gap;
-
-    place(A.tree, 0, top, lw, upper);
-    SetRect(&g_split[0], lw, top, lw + gap, top + upper);
-    cx = lw + gap;
-    cw = w - cx - rw - gap;
-    SetRect(&g_split[1], cx + cw, top, cx + cw + gap, top + upper);
-    SetRect(&g_split[2], 0, top + upper, w, top + upper + gap);
-
     eh = dp(A.S.edith);
-    eh = eh > upper - dp(180) ? upper - dp(180) : eh;
+    eh = eh > end - top - dp(150) ? end - top - dp(150) : eh;
     eh = eh < dp(80) ? dp(80) : eh;
-    place(A.table_label, cx, top + dp(4), dp(44), row - dp(4));
-    place(A.table, cx + dp(46), top, cw - dp(46), dp(300));
-    place(A.list, cx, top + row + dp(2), cw, upper - eh - gap - row - dp(2));
-    y = top + upper - eh - gap;
-    SetRect(&g_split[3], cx, y, cx + cw, y + gap);
-    y += gap;
-    place(A.edit_label, cx, y, cw, dp(20));
-    place(A.edit, cx, y + dp(20), cw, eh - dp(20));
+    SetRect(&mid_top, cx, top, cx + cw, end - eh - gap);
+    SetRect(&mid_edit, cx, end - eh, cx + cw, end);
+    SetRect(&g_split[3], cx, mid_top.bottom, cx + cw, mid_edit.top);
+    SetRect(&view, right - rw, top, right, end);
+    SetRect(&g_split[1], cx + cw, top, view.left, end);
 
-    x = cx + cw + gap;
-    place(A.stage_label, x, top + dp(4), dp(64), row - dp(4));
-    place(A.stage, x + dp(66), top, dp(80), dp(300));
-    place(A.prev, x + dp(154), top, dp(28), row - dp(2));
-    place(A.page_label, x + dp(186), top + dp(4), dp(74), row - dp(4));
-    place(A.next, x + dp(262), top, dp(28), row - dp(2));
-    if (head > row)
+    g_ncard = 0;
+    g_card[g_ncard++] = mid_top;
+    g_card[g_ncard++] = mid_edit;
+    g_card[g_ncard++] = view;
+    if (lw)
     {
-        place(A.item_label, x, top + row + dp(4), dp(64), row - dp(4));
-        place(A.item, x + dp(66), top + row, dp(224), dp(400));
+        g_card[g_ncard++] = left;
     }
-    else
+    if (A.S.showbottom)
     {
-        place(A.item_label, x + dp(298), top + dp(4), dp(32), row - dp(4));
-        place(A.item, x + dp(332), top, rw - dp(332) > dp(200) ? dp(200) : rw - dp(332), dp(400));
+        g_card[g_ncard++] = panel;
     }
-    pw = rw;
+    g_toolcard = head;
+
+    ShowWindow(A.tree, lw ? SW_SHOWNA : SW_HIDE);
+    place(A.tree, left.left + pad, left.top + pad, left.right - left.left - 2 * pad, left.bottom - left.top - 2 * pad);
+    place(A.list, mid_top.left + pad, mid_top.top + pad, cw - 2 * pad, mid_top.bottom - mid_top.top - 2 * pad);
+    place(A.edit_label, mid_edit.left + pad + dp(2), mid_edit.top + pad, cw - 2 * pad - dp(2), dp(20));
+    place(A.edit, mid_edit.left + pad, mid_edit.top + pad + dp(22), cw - 2 * pad, mid_edit.bottom - mid_edit.top - 2 * pad - dp(22));
+
+    /* the toolbar widget: the table at the left, the preview settings at the right */
+    y = (head.top + head.bottom - row) / 2;
+    x = head.right - dp(8) - dp(168);
+    place(A.item, x, y, dp(168), dp(400));
+    x -= dp(36);
+    place(A.item_label, x, y + dp(4), dp(32), row - dp(4));
+    x -= dp(40);
+    place(A.next, x, y, dp(28), row);
+    x -= dp(78);
+    place(A.page_label, x, y + dp(4), dp(74), row - dp(4));
+    x -= dp(32);
+    place(A.prev, x, y, dp(28), row);
+    x -= dp(88);
+    place(A.stage, x, y, dp(76), dp(300));
+    x -= dp(68);
+    place(A.stage_label, x, y + dp(4), dp(66), row - dp(4));
+    place(A.table_label, head.left + dp(12), y + dp(4), dp(42), row - dp(4));
+    pw = x - dp(16) - (head.left + dp(56));
+    place(A.table, head.left + dp(56), y, pw > dp(420) ? dp(420) : pw, dp(300));
+
+    pw = view.right - view.left - 2 * pad;
     ph = pw * MSG_SCREEN_H / MSG_SCREEN_W;
-    if (ph > upper - head - dp(70))
+    if (ph > view.bottom - view.top - dp(70))
     {
-        ph = upper - head - dp(70);
+        ph = view.bottom - view.top - dp(70);
     }
     /* the smallest window keeps the whole picture and gives up room of the line under it */
-    if (ph < MSG_SCREEN_H && pw >= MSG_SCREEN_W && upper - head - dp(36) >= MSG_SCREEN_H)
+    if (ph < MSG_SCREEN_H && pw >= MSG_SCREEN_W && view.bottom - view.top - dp(36) >= MSG_SCREEN_H)
     {
         ph = MSG_SCREEN_H;
     }
-    place(A.preview, x, top + head + dp(2), pw, ph);
-    place(A.info, x + dp(4), top + head + ph + dp(6), pw - dp(8), upper - head - ph - dp(6));
+    place(A.preview, view.left + pad, view.top + pad, pw, ph);
+    place(A.info, view.left + pad + dp(4), view.top + pad + ph + dp(6), pw - dp(8), view.bottom - view.top - ph - 2 * pad - dp(6));
 
-    y = top + upper + gap;
-    place(A.tabb, 0, y, w, bottom - y);
-    SetRect(&page, 0, y, w, bottom);
-    TabCtrl_AdjustRect(A.tabb, FALSE, &page);
     panes[TAB_PROBLEMS] = A.problems;
     panes[TAB_CODES] = A.codes;
     panes[TAB_BYTES] = A.bytes;
     panes[TAB_OUTPUT] = A.output;
     panes[TAB_RESULTS] = A.results;
+    ShowWindow(A.tabb, A.S.showbottom ? SW_SHOWNA : SW_HIDE);
+    tab = TabCtrl_GetCurSel(A.tabb);
+    InflateRect(&panel, -pad, -pad);
+    place(A.tabb, panel.left, panel.top, panel.right - panel.left, panel.bottom - panel.top);
+    page = panel;
+    TabCtrl_AdjustRect(A.tabb, FALSE, &page);
     for (i = 0; i < TAB_COUNT; i++)
     {
+        ShowWindow(panes[i], A.S.showbottom && i == tab ? SW_SHOWNA : SW_HIDE);
         SetWindowPos(panes[i], HWND_TOP, page.left, page.top, page.right - page.left, page.bottom - page.top, SWP_NOACTIVATE);
     }
+    ui_refresh_rail();
     InvalidateRect(A.hwnd, NULL, TRUE);
+}
+
+/* the window behind the cards, painted on WM_ERASEBKGND */
+static void paint_background(HDC dc)
+{
+    RECT r;
+    int i;
+    ui_set_look(A.dark, A.dpi);
+    GetClientRect(A.hwnd, &r);
+    SetDCBrushColor(dc, ui_color(UI_C_WINDOW));
+    FillRect(dc, &r, (HBRUSH)GetStockObject(DC_BRUSH));
+    ui_round(dc, &g_toolcard, ui_px(10), ui_color(UI_C_WIDGET), ui_color(UI_C_BORDER));
+    for (i = 0; i < g_ncard; i++)
+    {
+        ui_card(dc, &g_card[i]);
+    }
 }
 
 static int split_at(int x, int y)
@@ -523,29 +602,31 @@ static int split_at(int x, int y)
 static void drag_to(int x, int y)
 {
     RECT c;
+    RECT s;
     int dpi = A.dpi ? A.dpi : 96;
+    int end;
     int v;
     GetClientRect(A.hwnd, &c);
+    GetWindowRect(A.status, &s);
+    end = c.bottom - (s.bottom - s.top) - dp(UI_GAP);
     if (g_drag == 1)
     {
-        v = MulDiv(x, 96, dpi);
+        v = MulDiv(x - ui_bar_width(A.rail), 96, dpi);
         A.S.leftw = v < 100 ? 100 : v;
     }
     else if (g_drag == 2)
     {
-        v = MulDiv(c.right - x, 96, dpi);
+        v = MulDiv(c.right - dp(UI_GAP) - x, 96, dpi);
         A.S.rightw = v < 332 ? 332 : v;
     }
     else if (g_drag == 3)
     {
-        RECT s;
-        GetWindowRect(A.status, &s);
-        v = MulDiv(c.bottom - (s.bottom - s.top) - y, 96, dpi);
-        A.S.bottomh = v < 80 ? 80 : v;
+        v = MulDiv(end - y, 96, dpi);
+        A.S.bottomh = v < 96 ? 96 : v;
     }
     else if (g_drag == 4)
     {
-        v = MulDiv(g_split[2].top - y, 96, dpi);
+        v = MulDiv((A.S.showbottom ? g_split[2].top : end) - y, 96, dpi);
         A.S.edith = v < 80 ? 80 : v;
     }
     ui_layout();
@@ -749,6 +830,30 @@ void ui_command(int id)
         A.S.theme = id - ID_THEME_AUTO;
         ui_apply_theme();
         break;
+    case ID_VIEW_EXPLORER:
+        A.S.showleft = !A.S.showleft;
+        ui_relayout(A.hwnd);
+        break;
+    case ID_VIEW_PANEL:
+        A.S.showbottom = !A.S.showbottom;
+        ui_relayout(A.hwnd);
+        break;
+    case ID_VIEW_CODES:
+        if (A.S.showbottom && TabCtrl_GetCurSel(A.tabb) == TAB_CODES)
+        {
+            A.S.showbottom = 0;
+            ui_relayout(A.hwnd);
+        }
+        else
+        {
+            view_show_tab(TAB_CODES);
+        }
+        break;
+    case ID_VIEW_RAIL:
+        A.S.railopen = !A.S.railopen;
+        ui_bar_expand(A.rail, A.S.railopen);
+        ui_relayout(A.hwnd);
+        break;
     case ID_TAB_PROBLEMS:
     case ID_TAB_CODES:
     case ID_TAB_BYTES:
@@ -756,9 +861,12 @@ void ui_command(int id)
     case ID_TAB_RESULTS:
         view_show_tab(id - ID_TAB_PROBLEMS);
         break;
+    case ID_NEW_MEMO:
+        dlg_memo();
+        break;
     case ID_SHORTCUTS:
         dlg_text(L"Keyboard shortcuts",
-                 L"Ctrl+O\tOpen a file\r\nCtrl+S\tSave\r\nCtrl+Shift+S\tSave as\r\nCtrl+Z / Ctrl+Y\tUndo / redo\r\n"
+                 L"Ctrl+B / Ctrl+J\tShow or hide the explorer / panel\r\nCtrl+N\tNew memo (file)\r\nCtrl+O\tOpen a file\r\nCtrl+S\tSave\r\nCtrl+Shift+S\tSave as\r\nCtrl+Z / Ctrl+Y\tUndo / redo\r\n"
                  L"Ctrl+F\tFind\r\nF3 / Shift+F3\tFind next / previous\r\nCtrl+Up / Ctrl+Down\tPrevious / next message\r\n"
                  L"Ctrl+PgUp / Ctrl+PgDn\tPrevious / next preview page\r\nF8\tNext problem\r\nF1\tControl codes");
         break;
@@ -790,6 +898,7 @@ static HMENU make_menu(void)
     wchar_t s[32];
     int i;
     item(f, ID_OPEN, L"&Open file...\tCtrl+O");
+    item(f, ID_NEW_MEMO, L"&New memo (file)...\tCtrl+N");
     item(f, ID_ROOT, L"Change &root folder...");
     item(f, 0, NULL);
     item(f, ID_SAVE, L"&Save\tCtrl+S");
@@ -833,6 +942,10 @@ static HMENU make_menu(void)
     item(v, ID_NEXTPAGE, L"Next page\tCtrl+PgDn");
     item(v, ID_NEXTPROB, L"Next problem\tF8");
     item(v, 0, NULL);
+    item(v, ID_VIEW_EXPLORER, L"&Explorer\tCtrl+B");
+    item(v, ID_VIEW_PANEL, L"Pane&l\tCtrl+J");
+    item(v, ID_VIEW_RAIL, L"Activity bar &labels");
+    item(v, 0, NULL);
     item(v, ID_TAB_PROBLEMS, L"&Problems");
     item(v, ID_TAB_CODES, L"&Control codes\tF1");
     item(v, ID_TAB_BYTES, L"&Bytes");
@@ -852,6 +965,7 @@ static HACCEL make_accel(void)
 {
     static ACCEL a[] = {
         {FCONTROL | FVIRTKEY, 'O', ID_OPEN},
+        {FCONTROL | FVIRTKEY, 'N', ID_NEW_MEMO},
         {FCONTROL | FVIRTKEY, 'S', ID_SAVE},
         {FCONTROL | FSHIFT | FVIRTKEY, 'S', ID_SAVEAS},
         {FCONTROL | FVIRTKEY, 'Z', ID_UNDO},
@@ -866,71 +980,27 @@ static HACCEL make_accel(void)
         {FCONTROL | FVIRTKEY, VK_NEXT, ID_NEXTPAGE},
         {FVIRTKEY, VK_F8, ID_NEXTPROB},
         {FVIRTKEY, VK_F1, ID_TAB_CODES},
+        {FCONTROL | FVIRTKEY, 'B', ID_VIEW_EXPLORER},
+        {FCONTROL | FVIRTKEY, 'J', ID_VIEW_PANEL},
     };
     return CreateAcceleratorTableW(a, (int)(sizeof(a) / sizeof(a[0])));
 }
 
-/* the images of src, each size pixels square */
-static HIMAGELIST scaled_images(HIMAGELIST src, int size)
-{
-    int n = ImageList_GetImageCount(src);
-    HIMAGELIST il = ImageList_Create(size, size, ILC_COLOR32 | ILC_MASK, n, 0);
-    int i;
-    for (i = 0; il && i < n; i++)
-    {
-        HICON icon = ImageList_GetIcon(src, i, ILD_TRANSPARENT);
-        HICON big = (HICON)CopyImage(icon, IMAGE_ICON, size, size, 0);
-        ImageList_AddIcon(il, big ? big : icon);
-        if (big)
-        {
-            DestroyIcon(big);
-        }
-        DestroyIcon(icon);
-    }
-    return il;
-}
-
-static void make_toolbar(HWND h)
-{
-    static const struct
-    {
-        int image;
-        int id;
-        const wchar_t* tip;
-    } btn[] = {{STD_FILEOPEN, ID_OPEN, L"Open file (Ctrl+O)"}, {STD_FILESAVE, ID_SAVE, L"Save (Ctrl+S)"}, {-1, 0, NULL},
-               {STD_UNDO, ID_UNDO, L"Undo (Ctrl+Z)"}, {STD_REDOW, ID_REDO, L"Redo (Ctrl+Y)"}, {-1, 0, NULL},
-               {STD_FIND, ID_FIND, L"Find (Ctrl+F)"}, {STD_HELP, ID_TAB_CODES, L"Control codes (F1)"}};
-    TBADDBITMAP std;
-    TBBUTTON b[8];
-    HIMAGELIST il;
-    HIMAGELIST src;
-    int i;
-    A.tb = CreateWindowExW(0, TOOLBARCLASSNAMEW, NULL, WS_CHILD | WS_VISIBLE | TBSTYLE_FLAT | TBSTYLE_TOOLTIPS | CCS_NODIVIDER,
-                           0, 0, 0, 0, h, (HMENU)ID_CTL_TB, A.hinst, NULL);
-    SendMessageW(A.tb, TB_BUTTONSTRUCTSIZE, sizeof(TBBUTTON), 0);
-    SendMessageW(A.tb, TB_SETEXTENDEDSTYLE, 0, TBSTYLE_EX_MIXEDBUTTONS);
-    std.hInst = HINST_COMMCTRL;
-    std.nID = IDB_STD_SMALL_COLOR;
-    SendMessageW(A.tb, TB_ADDBITMAP, 0, (LPARAM)&std);
-    /* the standard images become an image list, scaled to the DPI, that the dark theme can recolour */
-    src = (HIMAGELIST)SendMessageW(A.tb, TB_GETIMAGELIST, 0, 0);
-    il = src ? scaled_images(src, dp(16)) : NULL;
-    if (il)
-    {
-        SendMessageW(A.tb, TB_SETIMAGELIST, 0, (LPARAM)il);
-    }
-    memset(b, 0, sizeof(b));
-    for (i = 0; i < 8; i++)
-    {
-        b[i].iBitmap = btn[i].image < 0 ? 6 : btn[i].image;
-        b[i].idCommand = btn[i].id;
-        b[i].fsState = TBSTATE_ENABLED;
-        b[i].fsStyle = btn[i].image < 0 ? BTNS_SEP : BTNS_BUTTON | BTNS_AUTOSIZE;
-        b[i].iString = (INT_PTR)btn[i].tip;
-    }
-    SendMessageW(A.tb, TB_SETMAXTEXTROWS, 0, 0);
-    SendMessageW(A.tb, TB_ADDBUTTONSW, 8, (LPARAM)b);
-}
+/* the activity bar: file and edit actions, under them the switches of the panels */
+static const UiItem kRail[] = {
+    {ID_VIEW_RAIL, 0xE700, L"Collapse", L"Show or hide labels", 0},
+    {0},
+    {ID_NEW_MEMO, 0xE70B, L"New memo", L"New memo, a file of the file menu (Ctrl+N)", 0},
+    {ID_OPEN, 0xE8E5, L"Open file", L"Open file (Ctrl+O)", 0},
+    {ID_SAVE, 0xE74E, L"Save", L"Save (Ctrl+S)", 0},
+    {ID_UNDO, 0xE7A7, L"Undo", L"Undo (Ctrl+Z)", 0},
+    {ID_REDO, 0xE7A6, L"Redo", L"Redo (Ctrl+Y)", 0},
+    {ID_FIND, 0xE721, L"Find", L"Find (Ctrl+F)", 0},
+    {0},
+    {ID_VIEW_EXPLORER, 0xE8B7, L"Explorer", L"Explorer (Ctrl+B)", 0},
+    {ID_VIEW_CODES, 0xE943, L"Control codes", L"Control codes (F1)", 0},
+    {ID_VIEW_PANEL, 0xE90E, L"Panel", L"Show or hide the panel (Ctrl+J)", 1},
+};
 
 /* ------------------------------------------------------------------------------- window */
 
@@ -946,12 +1016,20 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_CREATE:
         A.hwnd = h;
         SetMenu(h, make_menu());
-        make_toolbar(h);
+        A.rail = ui_bar_create(h, A.hinst, ID_CTL_RAIL, kRail, (int)(sizeof(kRail) / sizeof(kRail[0])), 1);
+        ui_bar_expand(A.rail, A.S.railopen);
         A.status = CreateWindowExW(0, STATUSCLASSNAMEW, NULL, WS_CHILD | WS_VISIBLE | SBARS_SIZEGRIP, 0, 0, 0, 0, h,
                                    (HMENU)ID_CTL_STATUS, A.hinst, NULL);
         view_create(h);
         view_fonts();
         return 0;
+    case UI_WM_RELAYOUT:
+        ui_layout();
+        ui_refresh();
+        return 0;
+    case WM_ERASEBKGND:
+        paint_background((HDC)wp);
+        return 1;
     case WM_SIZE:
         ui_layout();
         return 0;
@@ -1028,10 +1106,6 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_NOTIFY:
     {
         NMHDR* n = (NMHDR*)lp;
-        if (n->hwndFrom == A.tb && n->code == NM_CUSTOMDRAW)
-        {
-            return dark_toolbar_draw((NMTBCUSTOMDRAW*)lp);
-        }
         if (view_notify(n, &res))
         {
             return res;
@@ -1042,20 +1116,15 @@ static LRESULT CALLBACK main_proc(HWND h, UINT m, WPARAM wp, LPARAM lp)
     case WM_CTLCOLOREDIT:
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLORBTN:
-        if (A.dark)
-        {
-            /* a read-only edit control asks with WM_CTLCOLORSTATIC */
-            int field = m == WM_CTLCOLOREDIT || m == WM_CTLCOLORLISTBOX || (HWND)lp == A.output || (HWND)lp == A.bytes;
-            SetTextColor((HDC)wp, RGB(0xD4, 0xD4, 0xD4));
-            SetBkColor((HDC)wp, field ? RGB(0x1E, 0x1E, 0x1E) : RGB(0x25, 0x25, 0x26));
-            return (LRESULT)(field ? A.br_back : A.br_panel);
-        }
-        if ((HWND)lp == A.output || (HWND)lp == A.bytes)
-        {
-            SetBkColor((HDC)wp, GetSysColor(COLOR_WINDOW));
-            return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
-        }
-        break;
+    {
+        /* a read-only edit control asks with WM_CTLCOLORSTATIC */
+        HWND c = (HWND)lp;
+        int field = m == WM_CTLCOLOREDIT || m == WM_CTLCOLORLISTBOX || c == A.output || c == A.bytes || c == A.edit_label || c == A.info;
+        int tool = c == A.table_label || c == A.stage_label || c == A.page_label || c == A.item_label;
+        SetTextColor((HDC)wp, ui_color(UI_C_TEXT));
+        SetBkColor((HDC)wp, ui_color(field ? UI_C_CARD : tool ? UI_C_WIDGET : UI_C_WINDOW));
+        return (LRESULT)(field ? A.br_back : tool ? A.br_widget : A.br_panel);
+    }
     case WM_SETTINGCHANGE:
         if (A.S.theme == 0 && A.status)
         {
@@ -1196,8 +1265,6 @@ int gui_main(int argc, char** argv)
     icc.dwSize = sizeof(icc);
     icc.dwICC = ICC_BAR_CLASSES | ICC_TAB_CLASSES | ICC_LISTVIEW_CLASSES | ICC_TREEVIEW_CLASSES | ICC_STANDARD_CLASSES;
     InitCommonControlsEx(&icc);
-    A.br_panel = CreateSolidBrush(RGB(0x25, 0x25, 0x26));
-    A.br_back = CreateSolidBrush(RGB(0x1E, 0x1E, 0x1E));
     A.dpi = dpi_percent ? dpi_percent * 96 / 100 : (int)GetDpiForSystem();
     memset(&wc, 0, sizeof(wc));
     wc.cbSize = sizeof(wc);
@@ -1267,7 +1334,13 @@ int gui_main(int argc, char** argv)
     {
         /* a multiline edit answers Escape with WM_CLOSE to its parent, which would close the editor */
         if (msg.message == WM_KEYDOWN && msg.wParam == VK_ESCAPE
-            && (msg.hwnd == A.edit || msg.hwnd == A.bytes || msg.hwnd == A.output))
+            && (msg.hwnd == A.edit || msg.hwnd == A.bytes || msg.hwnd == A.output
+                || (A.dlg && GetParent(msg.hwnd) == A.dlg && (GetWindowLongPtrW(msg.hwnd, GWL_STYLE) & ES_MULTILINE)
+                    && GetDlgCtrlID(msg.hwnd) != 0)))
+        {
+            continue;
+        }
+        if (ui_edit_message(&msg))
         {
             continue;
         }

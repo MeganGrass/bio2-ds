@@ -42,6 +42,7 @@
 #include <stdarg.h>
 
 #include "scd_core.h"
+#include "../ui/ui_modern.h"
 
 #define APP_NAME L"scd"
 #define MAXP 1040
@@ -64,6 +65,7 @@
     X(ID_VIEW_PROBLEMS) X(ID_VIEW_OUTPUT) X(ID_VIEW_BYTES) X(ID_VIEW_LINENUMS) X(ID_VIEW_WORDWRAP)                     \
     X(ID_VIEW_STATUSBAR) X(ID_VIEW_THEME_AUTO) X(ID_VIEW_THEME_LIGHT) X(ID_VIEW_THEME_DARK) X(ID_VIEW_ZOOMIN)         \
     X(ID_VIEW_ZOOMOUT) X(ID_VIEW_ZOOMRESET) X(ID_VIEW_RELOAD) X(ID_VIEW_SHOWLEFT) X(ID_VIEW_SHOWBOTTOM)               \
+    X(ID_VIEW_RAIL) X(ID_RAIL_OUTLINE) X(ID_RAIL_OPCODES) X(ID_RAIL_CONSTS)                                            \
     X(ID_SCRIPT_CHECK) X(ID_SCRIPT_NEXTPROB) X(ID_SCRIPT_PREVPROB) X(ID_SCRIPT_NEW_INIT) X(ID_SCRIPT_NEW_EVENT)        \
     X(ID_SCRIPT_INSERTOP) X(ID_INS_IF) X(ID_INS_IFELSE) X(ID_INS_WHILE) X(ID_INS_DO) X(ID_INS_FOR) X(ID_INS_SWITCH)   \
     X(ID_INS_GOTO) X(ID_SCRIPT_COMPLETE) X(ID_SCRIPT_SIGHELP) X(ID_SCRIPT_BUILDRDT) X(ID_SCRIPT_REDECOMP)             \
@@ -78,7 +80,8 @@ enum
     CMD_LIST(X)
 #undef X
     ID_CMD_LAST,
-    ID_CTL_TB = 2000,
+    ID_CTL_RAIL = 2000,
+    ID_CTL_TOOL,
     ID_CTL_TABL,
     ID_CTL_TABB,
     ID_CTL_STATUS,
@@ -132,6 +135,7 @@ typedef struct
     int leftw, bottomh;         // device independent pixels
     int lefttab, bottomtab;
     int showleft, showbottom, showstatus;
+    int railopen;               // the activity bar shows labels
     char recent[10][MAXP];
     char last_open_dir[MAXP];
     char last_save_dir[MAXP];
@@ -193,7 +197,7 @@ typedef struct
 typedef struct
 {
     HINSTANCE hinst;
-    HWND hwnd, tb, tabl, tabb, status, caption, gutter, edit, split_l, split_b;
+    HWND hwnd, rail, tool, tabl, tabb, status, caption, gutter, edit, split_l, split_b;
     HWND tree, opfilter, oplist, opdoc, cfilter, cgroup, clist;
     HWND problems, output, bytes_list, bytes_hex, bytes_hdr;
     HACCEL accel;
@@ -326,6 +330,17 @@ int dpi_of(void);
  */
 void make_default_def(void);
 void tb_state_update(void);
+
+/*
+    marks the activity bar items whose panel is open
+ */
+void rail_update(void);
+
+/*
+    hides every control of the left pane, or of the bottom panel, when it is closed
+ */
+void pn_hide_left(void);
+void pn_hide_bottom(void);
 extern volatile LONG g_verify_running;
 extern int g_verify_total, g_verify_fail;
 void status_msg(const char* fmt, ...);
@@ -430,7 +445,6 @@ int message_dialog(const wchar_t* text, const wchar_t* caption, UINT flags);
 /* ----------------------------------------------------------------------------- scd_dark.c */
 
 int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res);
-LRESULT dark_toolbar_draw(NMTBCUSTOMDRAW* cd);
 void dark_popup_theme(HWND list);
 void dark_apply(void);
 void dark_dialog(HWND h);
@@ -524,6 +538,11 @@ void pn_follow_caret(void);
 void pn_select_problem(int row);
 void pn_next_problem(int dir);
 void pn_bytes_update(void);
+
+/*
+    fills the Bytes pane again only when what it shows is out of date
+ */
+void pn_bytes_flush(void);
 void pn_bytes_follow_caret(void);
 void pn_fill_problems(void);
 void pn_output_append(const char* text);

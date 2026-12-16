@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "msg_cli.h"
+#include "msg_memo.h"
 #include "msg_text.h"
 #include "msg_font.h"
 
@@ -462,6 +463,7 @@ static int usage(void)
             "       msg -r <file> <table> <entry> --root <disc> -o <out.png>\n"
             "              [--stage n] [--page n] [--item n] [--scale n]    render a message\n"
             "       msg -t <disc folder>...                           verify that every message round trips\n"
+            "       msg -m <memo.txt> --root <disc> -o <folder>       make a file menu memo: FILES.TIM and table lines\n"
             "files: a room (.RDT), SLUS_007.48 or .56, SLPS_015.10 or .11, SLES_009.75, SLES_109.75, SLES_009.74, SLES_109.74, SLES_009.73,\n"
             "SLES_109.73, SLES_009.76, SLES_109.76, SLES_009.72 or SLES_109.72, MEM_CARD.BIN,\n"
             "ENDING.BIN, STAGE6.BIN, TITLE.BIN, or a raw table (.msg). Disc folders: USA (SLUS-00748, SLUS-00756),\n"
@@ -785,6 +787,28 @@ int msg_cli_main(int argc, char** argv)
     if (!strcmp(verb, "-r") && narg == 3)
     {
         return cmd_render(arg[0], arg[1], atoi(arg[2]), &o);
+    }
+    if (!strcmp(verb, "-m") && narg == 1 && o.root && o.out)
+    {
+        unsigned char* spec;
+        long n;
+        char err[MSG_ERR];
+        char report[MSG_PATH + 600];
+        int version = msg_version_of_root(o.root);
+        int lang = version < 0 ? MSG_LANG_ENGLISH
+                   : version / 2 == MSG_REGION_JP ? MSG_LANG_JAPANESE
+                   : MSG_REGION_FOREIGN(version / 2) ? MSG_LANG_ITALIAN
+                                                     : MSG_LANG_ENGLISH;
+        int ok;
+        if (!msg_read_file(arg[0], &spec, &n, err))
+        {
+            fprintf(stderr, "msg: %s\n", err);
+            return 1;
+        }
+        ok = memo_run((const char*)spec, o.root, o.out, lang, report, (int)sizeof(report), err);
+        free(spec);
+        fprintf(ok ? stdout : stderr, "msg: %s\n", ok ? report : err);
+        return ok ? 0 : 1;
     }
     if (!strcmp(verb, "-t") && narg >= 1)
     {

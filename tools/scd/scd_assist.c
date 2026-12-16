@@ -1913,4 +1913,7 @@ void ed_assist_create(HWND parent)
     }
     g_sig = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kTipClass, NULL, WS_POPUP, 0, 0, 10, 10, parent, NULL, A.hinst, NULL);
     g_hov = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, kTipClass, NULL, WS_POPUP, 0, 0, 10, 10, parent, NULL, A.hinst, NULL);
+    ui_round_window(g_list, 1);
+    ui_round_window(g_sig, 1);
+    ui_round_window(g_hov, 1);
 }

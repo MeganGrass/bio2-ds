@@ -13,20 +13,20 @@
  */
 
 /*
-    The dark theme of the parts Windows draws light: menu bar, drop-down menus, toolbar, tab controls, list
-    headers, status bar, control borders, tooltips and dialogs. Every hook passes the message on untouched
-    while the light theme is active, so the light theme is drawn by Windows alone.
+    The parts of the program Windows draws in its own style: menu bar, drop-down menus, tab controls, list
+    headers, status bar, tooltips and dialogs. They are painted from the palette of tools\ui\ui_modern.c in
+    both themes, so the light and dark theme have the same rounded look.
 
-    Documented means are used where they exist: custom draw (toolbar, check boxes), window subclassing with
-    own painting (tabs, headers, status bar, borders) and WM_CTLCOLOR* (dialogs). The theme class names
-    "DarkMode_Explorer" and "DarkMode_CFD" (dark scrollbars, buttons and combo boxes) and DWM attribute 20
-    (title bar) are used by Windows itself but not documented for applications. Two further things are
-    undocumented and are used only as follows:
+    Documented means are used where they exist: custom draw (check boxes), window subclassing with own
+    painting (tabs, headers, status bar, borders) and WM_CTLCOLOR* (dialogs). The theme class names
+    "DarkMode_Explorer" and "DarkMode_CFD" (dark scrollbars) and DWM attribute 20 (title bar) are used by
+    Windows itself but not documented for applications. Two further things are undocumented and are used
+    only as follows:
 
         uxtheme.dll ordinals 133, 135, 136   dark drop-down and context menus; looked up at run time and only
                                              on Windows 10 build 18362 or later, else the menus stay light
         WM_UAHDRAWMENU, WM_UAHDRAWMENUITEM   menu bar painting; a Windows that does not send them leaves the
-                                             menu bar light
+                                             menu bar as Windows draws it
 */
 
 #include "msg_gui.h"
@@ -56,19 +56,15 @@ typedef struct
 #define SUB_DIALOG 5
 #define SUB_GROUP 6
 
-#define DK_BACK RGB(0x1E, 0x1E, 0x1E)
-#define DK_PANEL RGB(0x25, 0x25, 0x26)
-#define DK_CHROME RGB(0x2D, 0x2D, 0x30)
-#define DK_HOT RGB(0x3E, 0x3E, 0x42)
-#define DK_DOWN RGB(0x55, 0x55, 0x5A)
-#define DK_BORDER RGB(0x46, 0x46, 0x4A)
-#define DK_TEXT RGB(0xD4, 0xD4, 0xD4)
-#define DK_DIM RGB(0x80, 0x80, 0x80)
-#define DK_ACCENT RGB(0x4E, 0xA1, 0xE8)
+#define TH_WINDOW ui_color(UI_C_WINDOW)
+#define TH_CARD ui_color(UI_C_CARD)
+#define TH_HOT ui_color(UI_C_HOT)
+#define TH_DOWN ui_color(UI_C_DOWN)
+#define TH_BORDER ui_color(UI_C_BORDER)
+#define TH_TEXT ui_color(UI_C_TEXT)
+#define TH_DIM ui_color(UI_C_DIM)
+#define TH_ACCENT ui_color(UI_C_ACCENT)
 
-static HIMAGELIST g_tb_light;
-static HIMAGELIST g_tb_dark;
-static HIMAGELIST g_tb_off;
 static int g_app_dark;                  /* the application mode of uxtheme was set to dark */
 static int g_hooked;                    /* the dark theme has been active in this session */
 static HBRUSH g_br_panel;
@@ -165,16 +161,13 @@ static void menubar_line(HWND h)
     line.bottom = p.y - win.top;
     line.top = line.bottom - 1;
     dc = GetWindowDC(h);
-    fill(dc, &line, DK_CHROME);
+    fill(dc, &line, TH_WINDOW);
     ReleaseDC(h, dc);
 }
 
 int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res)
 {
-    if (!A.dark)
-    {
-        return 0;
-    }
+    ui_set_look(A.dark, A.dpi);
     if (m == WM_UAHDRAWMENU)
     {
         UahMenu* u = (UahMenu*)lp;
@@ -190,7 +183,7 @@ int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res)
         GetWindowRect(h, &win);
         r = mbi.rcBar;
         OffsetRect(&r, -win.left, -win.top);
-        fill(u->hdc, &r, DK_CHROME);
+        fill(u->hdc, &r, TH_WINDOW);
         *res = TRUE;
         return 1;
     }
@@ -207,8 +200,8 @@ int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res)
         {
             format |= DT_HIDEPREFIX;
         }
-        fill(u->um.hdc, &r, (st & ODS_SELECTED) ? DK_DOWN : (st & ODS_HOTLIGHT) ? DK_HOT : DK_CHROME);
-        text(u->um.hdc, s, &r, (st & (ODS_GRAYED | ODS_DISABLED | ODS_INACTIVE)) ? DK_DIM : DK_TEXT, format);
+        fill(u->um.hdc, &r, (st & ODS_SELECTED) ? TH_DOWN : (st & ODS_HOTLIGHT) ? TH_HOT : TH_WINDOW);
+        text(u->um.hdc, s, &r, (st & (ODS_GRAYED | ODS_DISABLED | ODS_INACTIVE)) ? TH_DIM : TH_TEXT, format);
         *res = TRUE;
         return 1;
     }
@@ -218,216 +211,7 @@ int dark_main_message(HWND h, UINT m, WPARAM wp, LPARAM lp, LRESULT* res)
         menubar_line(h);
         return 1;
     }
-    if (m == WM_ERASEBKGND)
-    {
-        RECT r;
-        GetClientRect(h, &r);
-        fill((HDC)wp, &r, DK_PANEL);
-        *res = 1;
-        return 1;
-    }
     return 0;
-}
-
-/* ---------------------------------------------------------------------------------- toolbar */
-
-/*
-    The dark variant of the standard toolbar images: grey pixels (outlines, paper) have their lightness
-    inverted, coloured pixels are brightened; the disabled set is grey and faint. Alpha is recovered by
-    drawing each image on black and on white.
-*/
-static HIMAGELIST images_variant(HIMAGELIST src, int disabled)
-{
-    int cx = 0;
-    int cy = 0;
-    int n = ImageList_GetImageCount(src);
-    int i;
-    HIMAGELIST out;
-    BITMAPINFO bi;
-    HDC dc;
-    HBITMAP bmp[3];
-    unsigned char* bits[3];
-    ImageList_GetIconSize(src, &cx, &cy);
-    out = ImageList_Create(cx, cy, ILC_COLOR32, n, 0);
-    memset(&bi, 0, sizeof(bi));
-    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
-    bi.bmiHeader.biWidth = cx;
-    bi.bmiHeader.biHeight = -cy;
-    bi.bmiHeader.biPlanes = 1;
-    bi.bmiHeader.biBitCount = 32;
-    dc = CreateCompatibleDC(NULL);
-    for (i = 0; i < 3; i++)
-    {
-        bmp[i] = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void**)&bits[i], NULL, 0);
-    }
-    for (i = 0; i < n; i++)
-    {
-        HGDIOBJ old;
-        RECT r = {0, 0, 0, 0};
-        int k;
-        int p;
-        r.right = cx;
-        r.bottom = cy;
-        for (k = 0; k < 2; k++)
-        {
-            old = SelectObject(dc, bmp[k]);
-            fill(dc, &r, k ? RGB(255, 255, 255) : RGB(0, 0, 0));
-            ImageList_Draw(src, i, dc, 0, 0, ILD_TRANSPARENT);
-            SelectObject(dc, old);
-        }
-        GdiFlush();
-        for (p = 0; p < cx * cy; p++)
-        {
-            const unsigned char* b = bits[0] + p * 4;
-            const unsigned char* w = bits[1] + p * 4;
-            unsigned char* o = bits[2] + p * 4;
-            int a = 255 - (w[1] - b[1]);
-            int c[3];
-            int lo;
-            int hi;
-            if (a <= 0)
-            {
-                o[0] = o[1] = o[2] = o[3] = 0;
-                continue;
-            }
-            a = a > 255 ? 255 : a;
-            for (k = 0; k < 3; k++)
-            {
-                c[k] = b[k] * 255 / a;
-                c[k] = c[k] > 255 ? 255 : c[k];
-            }
-            lo = c[0] < c[1] ? (c[0] < c[2] ? c[0] : c[2]) : (c[1] < c[2] ? c[1] : c[2]);
-            hi = c[0] > c[1] ? (c[0] > c[2] ? c[0] : c[2]) : (c[1] > c[2] ? c[1] : c[2]);
-            if (hi - lo < 48)
-            {
-                int v = 224 - (c[0] + c[1] + c[2]) / 3 * 176 / 255;
-                c[0] = c[1] = c[2] = v;
-            }
-            else
-            {
-                for (k = 0; k < 3; k++)
-                {
-                    c[k] += (255 - c[k]) / 4;
-                }
-            }
-            if (disabled)
-            {
-                int v = (c[0] + c[1] + c[2]) / 3;
-                c[0] = c[1] = c[2] = v;
-                a = a * 2 / 5;
-            }
-            o[0] = (unsigned char)c[0];
-            o[1] = (unsigned char)c[1];
-            o[2] = (unsigned char)c[2];
-            o[3] = (unsigned char)a;
-        }
-        ImageList_Add(out, bmp[2], NULL);
-    }
-    for (i = 0; i < 3; i++)
-    {
-        DeleteObject(bmp[i]);
-    }
-    DeleteDC(dc);
-    return out;
-}
-
-static void toolbar_images(void)
-{
-    /* without a theme the control does not cross-fade hover states over what custom draw paints */
-    SetWindowTheme(A.tb, A.dark ? L"" : NULL, A.dark ? L"" : NULL);
-    if (!g_tb_light)
-    {
-        g_tb_light = (HIMAGELIST)SendMessageW(A.tb, TB_GETIMAGELIST, 0, 0);
-    }
-    if (!g_tb_light)
-    {
-        return;
-    }
-    if (A.dark && !g_tb_dark)
-    {
-        g_tb_dark = images_variant(g_tb_light, 0);
-        g_tb_off = images_variant(g_tb_light, 1);
-    }
-    SendMessageW(A.tb, TB_SETIMAGELIST, 0, (LPARAM)(A.dark ? g_tb_dark : g_tb_light));
-    SendMessageW(A.tb, TB_SETDISABLEDIMAGELIST, 0, (LPARAM)(A.dark ? g_tb_off : NULL));
-}
-
-LRESULT dark_toolbar_draw(NMTBCUSTOMDRAW* cd)
-{
-    HDC dc = cd->nmcd.hdc;
-    RECT r;
-    if (!A.dark)
-    {
-        return CDRF_DODEFAULT;
-    }
-    GetClientRect(A.tb, &r);
-    if (cd->nmcd.dwDrawStage == CDDS_PREERASE)
-    {
-        fill(dc, &r, DK_CHROME);
-        return CDRF_SKIPDEFAULT;
-    }
-    if (cd->nmcd.dwDrawStage == CDDS_PREPAINT)
-    {
-        fill(dc, &r, DK_CHROME);
-        return CDRF_NOTIFYITEMDRAW | CDRF_NOTIFYPOSTPAINT;
-    }
-    if (cd->nmcd.dwDrawStage == CDDS_ITEMPREPAINT)
-    {
-        int id = (int)cd->nmcd.dwItemSpec;
-        int enabled = (SendMessageW(A.tb, TB_GETSTATE, (WPARAM)id, 0) & TBSTATE_ENABLED) != 0;
-        int down = (cd->nmcd.uItemState & (CDIS_SELECTED | CDIS_CHECKED)) != 0;
-        int hot = (cd->nmcd.uItemState & CDIS_HOT) != 0;
-        TBBUTTONINFOW bi;
-        RECT b = cd->nmcd.rc;
-        memset(&bi, 0, sizeof(bi));
-        bi.cbSize = sizeof(bi);
-        bi.dwMask = TBIF_IMAGE;
-        SendMessageW(A.tb, TB_GETBUTTONINFOW, (WPARAM)id, (LPARAM)&bi);
-        fill(dc, &b, DK_CHROME);
-        if (enabled && (down || hot))
-        {
-            fill(dc, &b, down ? DK_DOWN : DK_HOT);
-            frame(dc, &b, down ? DK_ACCENT : DK_BORDER);
-        }
-        if (bi.iImage >= 0)
-        {
-            HIMAGELIST il = enabled ? g_tb_dark : g_tb_off;
-            int cx = 0;
-            int cy = 0;
-            ImageList_GetIconSize(il, &cx, &cy);
-            ImageList_Draw(il, bi.iImage, dc, (b.left + b.right - cx) / 2, (b.top + b.bottom - cy) / 2, ILD_TRANSPARENT);
-        }
-        else
-        {
-            wchar_t s[64];
-            HGDIOBJ old = SelectObject(dc, (HFONT)SendMessageW(A.tb, WM_GETFONT, 0, 0));
-            s[0] = 0;
-            SendMessageW(A.tb, TB_GETBUTTONTEXTW, (WPARAM)id, (LPARAM)s);
-            text(dc, s, &b, enabled ? DK_TEXT : DK_DIM, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-            SelectObject(dc, old);
-        }
-        return CDRF_SKIPDEFAULT;
-    }
-    if (cd->nmcd.dwDrawStage == CDDS_POSTPAINT)
-    {
-        int n = (int)SendMessageW(A.tb, TB_BUTTONCOUNT, 0, 0);
-        int i;
-        for (i = 0; i < n; i++)
-        {
-            TBBUTTON b;
-            RECT s;
-            if (SendMessageW(A.tb, TB_GETBUTTON, (WPARAM)i, (LPARAM)&b) && (b.fsStyle & BTNS_SEP) &&
-                SendMessageW(A.tb, TB_GETITEMRECT, (WPARAM)i, (LPARAM)&s))
-            {
-                fill(dc, &s, DK_CHROME);
-                s.left = (s.left + s.right) / 2;
-                s.right = s.left + 1;
-                InflateRect(&s, 0, -dp(3));
-                fill(dc, &s, DK_BORDER);
-            }
-        }
-    }
-    return CDRF_DODEFAULT;
 }
 
 /* ------------------------------------------------------------------- own painting: common */
@@ -466,45 +250,7 @@ static void buffered(HWND h, HDC target, PaintFn paint, int hot)
 
 static void tab_paint(HWND h, HDC dc, const RECT* rc, int hot)
 {
-    int n = (int)SendMessageW(h, TCM_GETITEMCOUNT, 0, 0);
-    int sel = (int)SendMessageW(h, TCM_GETCURSEL, 0, 0);
-    int i;
-    int strip = 0;
-    RECT r;
-    fill(dc, rc, DK_PANEL);
-    for (i = 0; i < n; i++)
-    {
-        TCITEMW it;
-        wchar_t s[80];
-        if (!SendMessageW(h, TCM_GETITEMRECT, (WPARAM)i, (LPARAM)&r))
-        {
-            continue;
-        }
-        strip = r.bottom > strip ? r.bottom : strip;
-        s[0] = 0;
-        memset(&it, 0, sizeof(it));
-        it.mask = TCIF_TEXT;
-        it.pszText = s;
-        it.cchTextMax = 80;
-        SendMessageW(h, TCM_GETITEMW, (WPARAM)i, (LPARAM)&it);
-        if (i == sel)
-        {
-            RECT a;
-            InflateRect(&r, dp(1), dp(1));
-            fill(dc, &r, DK_BACK);
-            a = r;
-            a.bottom = a.top + dp(2);
-            fill(dc, &a, DK_ACCENT);
-        }
-        else
-        {
-            fill(dc, &r, i == hot ? DK_HOT : DK_CHROME);
-        }
-        text(dc, s, &r, i == sel || i == hot ? RGB(0xFF, 0xFF, 0xFF) : DK_TEXT, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
-    }
-    r = *rc;
-    r.top = strip;
-    frame(dc, &r, DK_BORDER);
+    ui_paint_tabs(h, dc, rc, hot);
 }
 
 /* ------------------------------------------------------------------------------ list header */
@@ -514,7 +260,7 @@ static void header_paint(HWND h, HDC dc, const RECT* rc, int hot)
     int n = (int)SendMessageW(h, HDM_GETITEMCOUNT, 0, 0);
     int i;
     RECT bottom = *rc;
-    fill(dc, rc, DK_CHROME);
+    fill(dc, rc, TH_CARD);
     for (i = 0; i < n; i++)
     {
         HDITEMW it;
@@ -534,18 +280,19 @@ static void header_paint(HWND h, HDC dc, const RECT* rc, int hot)
         SendMessageW(h, HDM_GETITEMW, (WPARAM)i, (LPARAM)&it);
         if (i == hot)
         {
-            fill(dc, &r, (GetKeyState(VK_LBUTTON) < 0) ? DK_DOWN : DK_HOT);
+            fill(dc, &r, (GetKeyState(VK_LBUTTON) < 0) ? TH_DOWN : TH_HOT);
         }
         line = r;
         line.left = line.right - 1;
-        fill(dc, &line, DK_BORDER);
+        InflateRect(&line, 0, -dp(5));
+        fill(dc, &line, TH_BORDER);
         r.left += dp(6);
         r.right -= dp(6);
         format |= (it.fmt & HDF_JUSTIFYMASK) == HDF_RIGHT ? DT_RIGHT : (it.fmt & HDF_JUSTIFYMASK) == HDF_CENTER ? DT_CENTER : DT_LEFT;
-        text(dc, s, &r, DK_TEXT, format);
+        text(dc, s, &r, TH_DIM, format);
     }
     bottom.top = bottom.bottom - 1;
-    fill(dc, &bottom, DK_BORDER);
+    fill(dc, &bottom, TH_BORDER);
 }
 
 /* ------------------------------------------------------------------------------- status bar */
@@ -556,7 +303,7 @@ static void status_paint(HWND h, HDC dc, const RECT* rc, int hot)
     int i;
     RECT top = *rc;
     (void)hot;
-    fill(dc, rc, DK_CHROME);
+    fill(dc, rc, TH_WINDOW);
     for (i = 0; i < n; i++)
     {
         RECT r;
@@ -569,7 +316,7 @@ static void status_paint(HWND h, HDC dc, const RECT* rc, int hot)
         {
             RECT line = r;
             line.right = line.left + 1;
-            fill(dc, &line, DK_BORDER);
+            fill(dc, &line, TH_BORDER);
         }
         r.left += dp(3);
         info = (DWORD)SendMessageW(h, SB_GETTEXTLENGTHW, (WPARAM)i, 0);
@@ -595,11 +342,11 @@ static void status_paint(HWND h, HDC dc, const RECT* rc, int hot)
             {
                 SendMessageW(h, SB_GETTEXTW, (WPARAM)i, (LPARAM)s);
             }
-            text(dc, s, &r, DK_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            text(dc, s, &r, TH_TEXT, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         }
     }
     top.bottom = top.top + 1;
-    fill(dc, &top, DK_BORDER);
+    fill(dc, &top, TH_BORDER);
     if (!IsZoomed(GetParent(h)))
     {
         /* size grip: three rows of dots in the corner */
@@ -615,7 +362,7 @@ static void status_paint(HWND h, HDC dc, const RECT* rc, int hot)
                 g.bottom = rc->bottom - dp(2) - (2 - y) * d * 2;
                 g.left = g.right - d;
                 g.top = g.bottom - d;
-                fill(dc, &g, DK_DIM);
+                fill(dc, &g, TH_DIM);
             }
         }
     }
@@ -649,7 +396,7 @@ static LRESULT CALLBACK paint_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PT
     {
         RemoveWindowSubclass(h, paint_proc, kind);
     }
-    else if (A.dark)
+    else
     {
         if (m == WM_PAINT || m == WM_PRINTCLIENT)
         {
@@ -690,7 +437,7 @@ static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PT
     {
         RemoveWindowSubclass(h, frame_proc, kind);
     }
-    else if (A.dark && m == WM_NCPAINT)
+    else if (m == WM_NCPAINT)
     {
         LRESULT res = DefSubclassProc(h, m, wp, lp);
         RECT r;
@@ -704,7 +451,7 @@ static LRESULT CALLBACK frame_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PT
         OffsetRect(&r, -r.left, -r.top);
         for (i = 0; i < edge && i < 3; i++)
         {
-            frame(dc, &r, i ? DK_BACK : DK_BORDER);
+            frame(dc, &r, i ? TH_CARD : TH_BORDER);
             InflateRect(&r, -1, -1);
         }
         ReleaseDC(h, dc);
@@ -733,25 +480,13 @@ static void tooltip_theme(HWND owner, UINT msg)
 void dark_apply(void)
 {
     HWND lists[4];
-    HWND boxes[8];
     int i;
     lists[0] = A.list;
     lists[1] = A.problems;
     lists[2] = A.codes;
     lists[3] = A.results;
-    boxes[0] = A.tree;
-    boxes[1] = A.edit;
-    boxes[2] = A.bytes;
-    boxes[3] = A.output;
-    boxes[4] = A.list;
-    boxes[5] = A.problems;
-    boxes[6] = A.codes;
-    boxes[7] = A.results;
-    if (!A.dark && !g_hooked)
-    {
-        return;
-    }
     g_hooked = 1;
+    ui_set_look(A.dark, A.dpi);
     menu_mode(A.dark);
     SetWindowSubclass(A.tabb, paint_proc, SUB_TAB, 0);
     SetWindowSubclass(A.status, paint_proc, SUB_STATUS, 0);
@@ -764,13 +499,7 @@ void dark_apply(void)
         }
         tooltip_theme(lists[i], LVM_GETTOOLTIPS);
     }
-    for (i = 0; i < 8; i++)
-    {
-        frame_hook(boxes[i]);
-    }
     tooltip_theme(A.tree, TVM_GETTOOLTIPS);
-    tooltip_theme(A.tb, TB_GETTOOLTIPS);
-    toolbar_images();
     DrawMenuBar(A.hwnd);
 }
 
@@ -784,7 +513,7 @@ static LRESULT CALLBACK group_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PT
     {
         RemoveWindowSubclass(h, group_proc, kind);
     }
-    else if (A.dark && m == WM_PAINT)
+    else if (m == WM_PAINT)
     {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
@@ -797,14 +526,14 @@ static LRESULT CALLBACK group_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_PT
         GetTextMetricsW(dc, &tm);
         label = r;
         r.top += tm.tmHeight / 2;
-        frame(dc, &r, DK_BORDER);
+        frame(dc, &r, TH_BORDER);
         s[0] = 0;
         GetWindowTextW(h, s, 100);
         label.left += dp(6);
         DrawTextW(dc, s, -1, &label, DT_CALCRECT | DT_SINGLELINE);
-        SetBkColor(dc, DK_PANEL);
+        SetBkColor(dc, TH_WINDOW);
         SetBkMode(dc, OPAQUE);
-        SetTextColor(dc, DK_TEXT);
+        SetTextColor(dc, TH_TEXT);
         DrawTextW(dc, s, -1, &label, DT_LEFT | DT_SINGLELINE);
         SelectObject(dc, old);
         EndPaint(h, &ps);
@@ -843,11 +572,11 @@ static void check_draw(NMCUSTOMDRAW* cd, int kind)
     RECT box;
     RECT label;
     wchar_t s[200];
-    int side = GetSystemMetrics(SM_CXMENUCHECK) - 2;
+    int side = dp(15);
     int on = SendMessageW(h, BM_GETCHECK, 0, 0) == BST_CHECKED;
     int enabled = IsWindowEnabled(h);
     HGDIOBJ old = SelectObject(dc, (HFONT)SendMessageW(h, WM_GETFONT, 0, 0));
-    fill(dc, &r, DK_PANEL);
+    fill(dc, &r, TH_WINDOW);
     box.left = r.left;
     box.top = (r.top + r.bottom - side) / 2;
     box.right = box.left + side;
@@ -856,13 +585,13 @@ static void check_draw(NMCUSTOMDRAW* cd, int kind)
     {
         HGDIOBJ ob = SelectObject(dc, GetStockObject(DC_BRUSH));
         HGDIOBJ op = SelectObject(dc, GetStockObject(DC_PEN));
-        SetDCPenColor(dc, DK_DIM);
-        SetDCBrushColor(dc, DK_BACK);
+        SetDCPenColor(dc, TH_DIM);
+        SetDCBrushColor(dc, TH_CARD);
         Ellipse(dc, box.left, box.top, box.right, box.bottom);
         if (on)
         {
-            SetDCPenColor(dc, DK_ACCENT);
-            SetDCBrushColor(dc, DK_ACCENT);
+            SetDCPenColor(dc, TH_ACCENT);
+            SetDCBrushColor(dc, TH_ACCENT);
             Ellipse(dc, box.left + side / 4, box.top + side / 4, box.right - side / 4, box.bottom - side / 4);
         }
         SelectObject(dc, op);
@@ -870,11 +599,10 @@ static void check_draw(NMCUSTOMDRAW* cd, int kind)
     }
     else
     {
-        fill(dc, &box, DK_BACK);
-        frame(dc, &box, on ? DK_ACCENT : DK_DIM);
+        ui_round(dc, &box, dp(4), TH_CARD, on ? TH_ACCENT : TH_DIM);
         if (on)
         {
-            HPEN pen = CreatePen(PS_SOLID, side / 8 + 1, DK_ACCENT);
+            HPEN pen = CreatePen(PS_SOLID, side / 8 + 1, TH_ACCENT);
             HGDIOBJ op = SelectObject(dc, pen);
             MoveToEx(dc, box.left + side / 5, box.top + side / 2, NULL);
             LineTo(dc, box.left + side * 2 / 5, box.top + side * 7 / 10);
@@ -887,13 +615,13 @@ static void check_draw(NMCUSTOMDRAW* cd, int kind)
     GetWindowTextW(h, s, 200);
     label = r;
     label.left = box.right + side / 2;
-    text(dc, s, &label, enabled ? DK_TEXT : DK_DIM, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    text(dc, s, &label, enabled ? TH_TEXT : TH_DIM, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     if ((cd->uItemState & CDIS_FOCUS) && !(SendMessageW(h, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
     {
         RECT f = label;
         DrawTextW(dc, s, -1, &f, DT_CALCRECT | DT_SINGLELINE);
         OffsetRect(&f, 0, (r.top + r.bottom - f.bottom - f.top) / 2);
-        frame(dc, &f, DK_DIM);
+        frame(dc, &f, TH_DIM);
     }
     SelectObject(dc, old);
 }
@@ -912,16 +640,28 @@ static BOOL CALLBACK dialog_child(HWND h, LPARAM lp)
     else if (kind >= 0)
     {
         SetWindowTheme(h, th, NULL);
+        if (kind == 0)
+        {
+            ui_hook_button(h);
+        }
     }
     else if (!_wcsicmp(cls, L"Edit") || !_wcsicmp(cls, L"ListBox"))
     {
         SetWindowTheme(h, th, NULL);
-        frame_hook(h);
+        if (!_wcsicmp(cls, L"Edit") && !(GetWindowLongPtrW(h, GWL_STYLE) & ES_MULTILINE))
+        {
+            ui_hook_field(h);
+        }
+        else
+        {
+            frame_hook(h);
+        }
     }
     else if (!_wcsicmp(cls, L"ComboBox"))
     {
         COMBOBOXINFO ci;
         SetWindowTheme(h, A.dark ? L"DarkMode_CFD" : NULL, NULL);
+        ui_hook_combo(h);
         ci.cbSize = sizeof(ci);
         if (GetComboBoxInfo(h, &ci) && ci.hwndList)
         {
@@ -931,8 +671,8 @@ static BOOL CALLBACK dialog_child(HWND h, LPARAM lp)
     else if (!_wcsicmp(cls, PROGRESS_CLASSW))
     {
         SetWindowTheme(h, A.dark ? L"" : NULL, A.dark ? L"" : NULL);
-        SendMessageW(h, PBM_SETBKCOLOR, 0, (LPARAM)(A.dark ? DK_BACK : CLR_DEFAULT));
-        SendMessageW(h, PBM_SETBARCOLOR, 0, (LPARAM)(A.dark ? DK_ACCENT : CLR_DEFAULT));
+        SendMessageW(h, PBM_SETBKCOLOR, 0, (LPARAM)(A.dark ? TH_CARD : CLR_DEFAULT));
+        SendMessageW(h, PBM_SETBARCOLOR, 0, (LPARAM)(A.dark ? TH_ACCENT : CLR_DEFAULT));
     }
     return TRUE;
 }
@@ -944,13 +684,13 @@ static LRESULT CALLBACK dialog_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_P
     {
         RemoveWindowSubclass(h, dialog_proc, kind);
     }
-    else if (A.dark)
+    else
     {
         if (m == WM_CTLCOLORDLG || m == WM_CTLCOLORSTATIC || m == WM_CTLCOLORBTN || m == WM_CTLCOLOREDIT || m == WM_CTLCOLORLISTBOX)
         {
             int field = m == WM_CTLCOLOREDIT || m == WM_CTLCOLORLISTBOX;
-            SetTextColor((HDC)wp, DK_TEXT);
-            SetBkColor((HDC)wp, field ? DK_BACK : DK_PANEL);
+            SetTextColor((HDC)wp, TH_TEXT);
+            SetBkColor((HDC)wp, field ? TH_CARD : TH_WINDOW);
             return (LRESULT)(field ? g_br_back : g_br_panel);
         }
         if (m == WM_NOTIFY && ((NMHDR*)lp)->code == NM_CUSTOMDRAW)
@@ -970,16 +710,15 @@ static LRESULT CALLBACK dialog_proc(HWND h, UINT m, WPARAM wp, LPARAM lp, UINT_P
 void dark_dialog(HWND h)
 {
     BOOL dark = A.dark ? TRUE : FALSE;
-    DWORD_PTR ref;
-    if (!A.dark && !GetWindowSubclass(h, dialog_proc, SUB_DIALOG, &ref))
+    ui_set_look(A.dark, A.dpi);
+    if (g_br_panel)
     {
-        return;
+        DeleteObject(g_br_panel);
+        DeleteObject(g_br_back);
     }
-    if (!g_br_panel)
-    {
-        g_br_panel = CreateSolidBrush(DK_PANEL);
-        g_br_back = CreateSolidBrush(DK_BACK);
-    }
+    g_br_panel = CreateSolidBrush(TH_WINDOW);
+    g_br_back = CreateSolidBrush(TH_CARD);
+    ui_round_window(h, 0);
     SetWindowSubclass(h, dialog_proc, SUB_DIALOG, 0);
     DwmSetWindowAttribute(h, 20, &dark, sizeof(dark));
     EnumChildWindows(h, dialog_child, 0);

@@ -189,6 +189,9 @@ typedef struct
     MsgLayout* info;            /* receives the layout */
     int cell;                   /* width of a glyph cell */
     int italian;                /* page 0 is TEX_PAL.TIM, not TEX.TIM */
+    unsigned char* idx;         /* or palette indices drawn into, w x h */
+    int w;                      /* size of idx */
+    int h;
 } Canvas;
 
 static void glyph(Canvas* c, int pg, int u, int v, int x, int y, int color)
@@ -199,7 +202,7 @@ static void glyph(Canvas* c, int pg, int u, int v, int x, int y, int color)
     {
         c->info->max_right = x + c->cell;
     }
-    if (!c->rgb || !c->f || (c->italian && !pg && !c->f->have_pal))
+    if ((!c->rgb && !c->idx) || !c->f || (c->italian && !pg && !c->f->have_pal))
     {
         return;
     }
@@ -212,6 +215,14 @@ static void glyph(Canvas* c, int pg, int u, int v, int x, int y, int color)
             unsigned short px = c->italian && !pg ? c->f->pal_clut[(color * 2) % 19][idx]
                                                   : c->f->clut[(color * 2) % 19][idx];
             unsigned char* d;
+            if (c->idx)
+            {
+                if (px && x + i >= 0 && x + i < c->w && y + j >= 0 && y + j < c->h)
+                {
+                    c->idx[(y + j) * c->w + x + i] = (unsigned char)idx;
+                }
+                continue;
+            }
             if (!px || x + i < 0 || x + i >= MSG_SCREEN_W || y + j < 0 || y + j >= MSG_SCREEN_H)
             {
                 continue;
@@ -421,6 +432,7 @@ void msg_draw(const MsgFont* f, const unsigned char* body, int n, const MsgDrawO
     Pen pen;
     memset(info, 0, sizeof(*info));
     info->branch = -1;
+    memset(&c, 0, sizeof(c));
     c.f = f;
     c.rgb = rgb;
     c.info = info;
@@ -460,6 +472,28 @@ void msg_draw(const MsgFont* f, const unsigned char* body, int n, const MsgDrawO
     {
         glyph(&c, 0, GLYPH_MARKER % 18 * c.cell, GLYPH_MARKER / 18 * 14 + 28, opt->mark_x, opt->y + opt->mark_dy, 3);
     }
+}
+
+void msg_draw_index(const MsgFont* f, const unsigned char* body, int n, const MsgDrawOpt* opt, unsigned char* idx,
+                    int w, int h, MsgLayout* info)
+{
+    Canvas c;
+    Pen pen;
+    memset(info, 0, sizeof(*info));
+    info->branch = -1;
+    memset(&c, 0, sizeof(c));
+    c.f = f;
+    c.info = info;
+    c.cell = cell_of(opt->lang);
+    c.italian = opt->lang == MSG_LANG_ITALIAN;
+    c.idx = idx;
+    c.w = w;
+    c.h = h;
+    memset(&pen, 0, sizeof(pen));
+    pen.x = opt->x;
+    pen.y = pen.line_y = opt->y;
+    run(&c, opt, body, n, 0, &pen);
+    info->pages = pen.page + 1;
 }
 
 /* ------------------------------------------------------------------ where the game prints an entry */
